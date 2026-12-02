@@ -220,6 +220,7 @@ def test_upload_key_escaping(provider, tmp_path):
             expected_cmd_part,
         ]
     )
+
 def test_delete_key_escaping(provider):
     key_name = "my/key'name"
     vm_name = "test-vm"

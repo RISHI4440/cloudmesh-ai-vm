@@ -184,13 +184,26 @@ def save_benchmark(tag, config_path):
     results_dir = os.path.join(repo_root, username, "smoke")
     os.makedirs(results_dir, exist_ok=True)
 
+    # JSON files should be stored in a dedicated "json" subdirectory while the
+    # plain‑text files remain directly in the ``smoke`` directory.  This keeps the
+    # original layout for the .txt files (as required by existing CI scripts) but
+    # organizes the JSON payloads separately.  We therefore create the extra
+    # directory here.
+    json_dir = os.path.join(results_dir, "json")
+    os.makedirs(json_dir, exist_ok=True)
+
     # Sanitize tag for filename (use - instead of _ to match requested example)
     safe_tag = tag.replace(" ", "-").replace("/", "-").replace(":", "-")
 
-    # Format: <safe_tag>-<username>-<date>--<time>
-    filename_base = f"{safe_tag}-{username}-{date_short}--{time_short}".lower()
+    # Include the git branch in the filename for easier identification.
+    # ``git_data`` may be empty if the repository is not a git repo, so we fall
+    # back to "unknown". The branch string is sanitized the same way as ``safe_tag``.
+    raw_branch = git_data.get("branch", "unknown")
+    safe_branch = raw_branch.replace(" ", "-").replace("/", "-").replace(":", "-")
+    # Format: <safe_tag>-<username>-<branch>-<date>--<time>
+    filename_base = f"{safe_tag}-{username}-{safe_branch}-{date_short}--{time_short}".lower()
 
-    # Text version
+    # Text version – written directly into the ``smoke`` results directory.
     txt_filename = f"{filename_base}.txt"
     txt_file_path = os.path.join(results_dir, txt_filename)
     with open(txt_file_path, "w") as rf:
@@ -201,9 +214,9 @@ def save_benchmark(tag, config_path):
         rf.write("-" * 40 + "\n")
         rf.write(benchmark_output)
 
-    # JSON version
+    # JSON version – written into the ``json`` sub‑directory.
     json_filename = f"{filename_base}.json"
-    json_file_path = os.path.join(results_dir, json_filename)
+    json_file_path = os.path.join(json_dir, json_filename)
 
     results_data = create_benchmark_payload(benchmark_name=tag, user=username)
 

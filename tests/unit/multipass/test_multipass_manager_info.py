@@ -15,7 +15,7 @@ from cloudmesh.ai.vm.local.MultipassManager import Provider
 
 @pytest.fixture
 def mock_config():
-    """Return a minimal configuration dictionary for Multipass.
+    """Return a minimal configuration dict for Multipass.
 
     The configuration mirrors the structure used throughout the test suite –
     only the fields required by the provider are included.
@@ -40,8 +40,8 @@ def provider(mock_config):
     appropriate stdout payload for the scenario under test.
     """
     p = Provider(mock_config)
-    # ``exists`` checks are performed before calling ``info`` – monkey‑patch to
-    # always report that the VM exists.
+    p._run_command = MagicMock()
+    # Mock the existence check to always return True for info parsing tests.
     p.exists = MagicMock(return_value=True)
     return p
 

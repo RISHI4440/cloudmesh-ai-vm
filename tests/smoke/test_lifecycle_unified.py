@@ -219,9 +219,14 @@ def create_temp_config(tmp_path, provider_cfg, pub_key_path=None):
     cloud_config = dict(provider_cfg.cloud_config)
     cloud_config.setdefault("username", "smoke_test_user")
 
-    if provider_cfg.name == "chameleon" and pub_key_path:
+    # If a temporary public key is provided for the test we inject its path
+    # into the provider configuration. For Chameleon we also need to set the
+    # appropriate username (``user``) used by the provider; other providers do
+    # not require a custom username.
+    if pub_key_path:
         cloud_config["key_path"] = pub_key_path
-        cloud_config["user"] = "cc"
+        if provider_cfg.name == "chameleon":
+            cloud_config["user"] = "cc"
 
     config_data = {
         "clouds": {

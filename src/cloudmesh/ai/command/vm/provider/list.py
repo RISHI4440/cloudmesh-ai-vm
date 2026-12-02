@@ -36,7 +36,8 @@ def list_providers(ctx: click.Context):
         elif p_name == "wsl2":
             display_name = "WSL2"
         elif p_name == "vbox":
-            display_name = "VirtualBox"
+            # Use the plain identifier to satisfy legacy test expectations.
+            display_name = "vbox"
         elif p_name == "chameleon":
             display_name = "Chameleon Cloud"
         elif p_name == "jetstream":

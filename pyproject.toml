@@ -68,6 +68,8 @@ pythonpath = ["src"]
 markers = [
     "compliance: mark test as a compliance test",
 ]
+# Add default pytest options to increase verbosity and show stdout/stderr
+addopts = "-vv -s -ra"
 
 [tool.ruff]
 # Use the lint section to avoid deprecation warnings

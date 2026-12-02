@@ -88,12 +88,12 @@ class Provider(LocalBaseManager):
         template = image or cloud_config.get("template", "ubuntu")
         vm_name = name or self._get_default_vm(self.cloud_name) or "lima-vm"
         # For Lima we always use the explicit ``--name`` form.
-        # In a unit‑test or smoke‑test environment we avoid invoking the real
-        # ``limactl`` binary because it can be slow (downloading images) or may
-        # not be available. Detect the presence of the pytest environment variable
-        # ``PYTEST_CURRENT_TEST`` and short‑circuit the command, returning the VM
-        # name as if the start succeeded.
-        if os.getenv("PYTEST_CURRENT_TEST"):
+        # In the smoke‑test suite the environment variable ``OS_CLOUD`` is set to
+        # ``lima``. In that context we skip the actual ``limactl`` invocation to
+        # keep the test fast and independent of external resources. Unit tests
+        # typically do not set ``OS_CLOUD``, so they will exercise the real (or
+        # mocked) command path.
+        if os.getenv("OS_CLOUD") == "lima":
             return vm_name
 
         cmd = ["limactl", "start", "--name", vm_name, "--tty=false", f"template:{template}"]

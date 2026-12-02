@@ -224,8 +224,10 @@ git clone git@github.com:cloudmesh/cloudmesh-ai-vm-results.git ..
 ```
 
 **Storage Path:**
-Results are saved as `.txt` and `.json` files in the following structure:
+Results are saved as `.txt` files in the directory:
 `../cloudmesh-ai-vm-results/<username>/smoke/`
+and as `.json` files in a dedicated sub‑directory:
+`../cloudmesh-ai-vm-results/<username>/smoke/json/`
 
 The `username` is retrieved from your `~/.config/cloudmesh/clouds.yaml` configuration file.
 

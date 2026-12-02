@@ -6,10 +6,6 @@ These tests cover functionality that was added or enhanced in issue #114:
 * Snapshot management – ``snapshot``, ``restore_snapshot`` and ``list_snapshots``.
 * Cross‑platform ``reset`` – Linux fallback using ``systemctl``.
 * Type hint cleanup – not directly exercised but ensures the methods exist.
-
-The tests use ``unittest.mock`` to replace the heavy ``_run_command`` method with
-light‑weight mocks, avoiding any real multipass calls.  Errors such as a missing
-VM raise ``VMResourceError`` as defined in the project.
 """
 
 import pytest
