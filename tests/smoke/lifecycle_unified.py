@@ -394,6 +394,20 @@ def run_provider_lifecycle(provider_cfg, tmp_path, ssh_key):
 
         print(f"\nSmoke test for {provider_cfg.name} passed successfully!")
 
+        # Verify that all timers recorded during the test have a defined value.
+        # The StopWatch class returns the string "undefined" for timers that were
+        # never stopped or whose elapsed time could not be calculated. If any such
+        # timers exist we report them and fail the test, because missing timer values
+        # indicate that parts of the benchmark were not measured correctly.
+        missing_timers = [t for t in StopWatch.keys() if StopWatch.get(t) == "undefined"]
+        if missing_timers:
+            # Print a warning with the list of timers that failed to record a value.
+            print("\nWARNING: The following timers have undefined values:")
+            for tm in missing_timers:
+                print(f" - {tm}")
+            # Fail the test to surface the issue.
+            assert False, f"Timers missing values: {missing_timers}"
+
     finally:
         save_benchmark(tag=f"{provider_cfg.name}-smoke", config_path=temp_config)
         try:
