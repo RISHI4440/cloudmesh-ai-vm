@@ -12,7 +12,7 @@ project_root = Path(__file__).resolve().parents[2]
 if str(project_root) not in sys.path:
     sys.path.insert(0, str(project_root))
 
-from benchmark_helper import save_benchmark
+from tests.smoke.benchmark_helper import save_benchmark
 from cloudmesh.ai.common.dotdict import DotDict
 from cloudmesh.ai.common.io import banner
 from cloudmesh.ai.common.stopwatch import StopWatch
