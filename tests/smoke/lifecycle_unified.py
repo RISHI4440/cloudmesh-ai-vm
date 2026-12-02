@@ -241,11 +241,15 @@ def create_temp_config(tmp_path, provider_cfg, pub_key_path=None):
     return str(config_file)
 
 
-# --- Unified Test ---
+# --- Helper function used by both the parametrized test and the Multipass specific test ---
+def run_provider_lifecycle(provider_cfg, tmp_path, ssh_key):
+    """Execute the full provider lifecycle test for a given ``provider_cfg``.
 
-
-@pytest.mark.parametrize("provider_cfg", PROVIDER_CONFIGS, ids=lambda x: x.name)
-def test_provider_lifecycle(provider_cfg, tmp_path, ssh_key):
+    This function contains the original body of ``test_provider_lifecycle``.
+    It is factored out so that other test modules (e.g. ``tests/smoke/multipass``)
+    can invoke the same logic without triggering the ``@pytest.mark.parametrize``
+    collection on the imported function.
+    """
     # Clear previous timers to prevent cross-provider pollution
     StopWatch.clear()
 
@@ -283,7 +287,7 @@ def test_provider_lifecycle(provider_cfg, tmp_path, ssh_key):
     vm_name = f"test-{username}-smoke-{uuid.uuid4().hex[:6]}"
 
     try:
-        # 0. Cleanup
+        # 0. Cleanup any stale VM from previous runs
         try:
             provider.delete(vm_name)
         except Exception:
@@ -292,7 +296,6 @@ def test_provider_lifecycle(provider_cfg, tmp_path, ssh_key):
         # 1. Start VM
         with StopWatch.timer(f"{provider_cfg.name}_start"):
             print(f"\nStarting VM {vm_name}...")
-            # Some providers return server ID, some return None
             provider.start(name=vm_name)
 
         # Wait for running status
