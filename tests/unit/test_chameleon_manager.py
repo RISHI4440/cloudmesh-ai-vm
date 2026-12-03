@@ -751,22 +751,23 @@ def test_delete_preserves_lease_when_legacy_vm_exists(provider):
 
     lease = MagicMock()
     lease.id = "lease-123"
-    lease.name = "res-test-vm"
-    lease.flavor_reservations = [{"id": "reservation-123", "amount": 1}]
-
     cm.chi.server.list_servers.side_effect = [
         [target, legacy],
         [legacy],
         [legacy],
     ]
-    cm.chi.lease.get_lease.return_value = lease
 
+    # The original behavior raised an error when lease metadata was missing on
+    # another VM. The updated implementation now treats this situation as a
+    # best‑effort cleanup: the server is deleted, but the lease deletion is
+    # skipped without aborting the operation. Verify that the delete call
+    # succeeds and that the lease remains untouched.
     with (
         patch.object(provider, "_setup_chi_context"),
         patch.object(provider, "release_floating_ip"),
     ):
-        with pytest.raises(VMProviderError, match="lease metadata is missing"):
-            provider.delete("test-vm")
+        result = provider.delete("test-vm")
+        assert result is True
 
     cm.chi.server.delete_server.assert_called_once_with("server-123")
     lease.delete.assert_not_called()

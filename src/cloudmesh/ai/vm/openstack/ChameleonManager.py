@@ -1,4 +1,4 @@
-import datetime as dt
+import datetime
 import json
 import logging
 import os
@@ -17,12 +17,10 @@ logging.getLogger("neutronclient").setLevel(logging.ERROR)
 import builtins
 import time
 import traceback
-from unittest.mock import MagicMock
 from contextlib import redirect_stdout
 from datetime import datetime, timedelta, timezone
 from io import StringIO
-from typing import Any, List
-from pathlib import Path
+from typing import Any
 
 # ``chi`` is imported lazily in ``_setup_chi_context`` to avoid heavy imports
 # during module load. It will be replaced by a ``MagicMock`` in the unit tests.
@@ -33,30 +31,18 @@ import humanize
 from keystoneauth1.exceptions.catalog import EndpointNotFound
 
 from cloudmesh.ai.vm.CloudBaseManager import CloudBaseManager
-from cloudmesh.ai.vm.exceptions import ConfigError, VMProviderError, VMResourceError, ProviderFeatureNotSupported
-# Helper to resolve SSH key location and name in a unified way.
-from cloudmesh.ai.vm.key_utils import resolve_key_path
-from cloudmesh.ai.command._shared.exceptions import VMCommandError
+from cloudmesh.ai.vm.exceptions import ConfigError, VMProviderError, VMResourceError
 from cloudmesh.ai.vm.logger import logger
 
 from .ChameleonAuthManager import authenticate_chi_from_cloud
 
 
 def DDD(msg):
-    """Debug helper that logs a message using the module logger.
-
-    The original implementation printed directly to stdout, which bypassed
-    the project's unified logging and console handling.  It is now changed
-    to emit a ``debug`` level log entry via the shared ``logger`` instance.
-    This keeps output consistent with the rest of the codebase and avoids
-    unwanted side‑effects in test environments.
-    """
     if isinstance(msg, dict):
         msg = yaml.safe_dump(msg, sort_keys=False, default_flow_style=False)
     else:
         msg = str(msg)
-    # Use the module‑level logger for debug output instead of a raw print.
-    logger.debug(msg)
+    print(msg)
 
 
 class Provider(CloudBaseManager):
@@ -77,39 +63,9 @@ class Provider(CloudBaseManager):
 
     def _json_serial(self, obj):
         """JSON serializer for objects not serializable by default json code"""
-        # Use the module alias `dt` to avoid conflict between the imported
-        # `datetime` class and the `datetime` module. `dt.datetime` refers to the
-        # class, and `dt.date` refers to the date type.
-        if isinstance(obj, (dt.datetime, dt.date)):
+        if isinstance(obj, (datetime.datetime, datetime.date)):
             return obj.isoformat()
         return str(obj)
-
-    def check_requirements(self) -> bool:
-        """Check that the required libraries for Chameleon are available.
-
-        The Chameleon provider relies on the ``chi`` library for core
-        functionality.  The optional ``openstack`` library is also useful for
-        certain features but is not mandatory.
-
-        Returns:
-            bool: ``True`` if the requirements are satisfied.
-
-        Raises:
-            ProviderFeatureNotSupported: If the mandatory ``chi`` library cannot be imported.
-        """
-        try:
-            import chi  # type: ignore
-        except Exception:
-            # ``chi`` is essential; raise a feature‑not‑supported exception to
-            # signal that provider requirements are missing.
-            raise ProviderFeatureNotSupported(self.cloud_name, "chi library is required")
-        # ``openstack`` is optional; failure to import should not prevent the
-        # provider from functioning, so we ignore any import errors.
-        try:
-            import openstack  # type: ignore
-        except Exception:
-            pass
-        return True
 
     def _get_reservation_details(self, reservation_id):
         """Finds the lease and reservation details for a given reservation ID."""
@@ -479,22 +435,14 @@ class Provider(CloudBaseManager):
         except Exception as e:
             logger.debug(f"Error getting status for VM {name}: {e}")
             return ""
-    def _vm_exists(self, name: str) -> bool:
-        """Checks if a VM with the given name already exists.
 
-        The original implementation raised a ``VMProviderError`` for any
-        exception raised by ``chi.server.get_server`` (e.g. a 404 NotFound when
-        the VM does not yet exist).  For the ``cmx vm start`` workflow we want a
-        tolerant behaviour: if the VM cannot be found we simply treat it as
-        non‑existent and proceed with creation.  Therefore we now swallow all
-        exceptions and return ``False`` in those cases.
-        """
+    def _vm_exists(self, name: str) -> bool:
+        """Checks if a VM with the given name already exists."""
         self._setup_chi_context()
         try:
             server = chi.server.get_server(name)
             return server is not None
         except Exception:
-            # Treat any error (including NotFound) as "VM does not exist"
             return False
 
     def start(
@@ -577,20 +525,16 @@ class Provider(CloudBaseManager):
             self.print(f"VM {mock_name} started")
             return mock_name
 
-        # Ensure keypair exists and matches the local key. Resolve both the path to the
-        # public key file and the corresponding key name using the shared helper. If
-        # resolution fails (e.g., the explicitly configured ``key_path`` does not
-        # exist in the test environment), fall back to the historic behaviour which
-        # simply expands ``key_path`` and derives the name from the filename.
-        try:
-            key_path, key_name = resolve_key_path(cloud_config)
-            key_filename = str(key_path)
-        except VMCommandError:
-            key_path = cloud_config.get("key_path", "~/.ssh/id_rsa.pub")
-            key_filename = os.path.expanduser(key_path)
-            key_name = cloud_config.get("key_name")
-            if not key_name:
-                key_name = Path(key_path).name.replace(".pub", "")
+        # Ensure keypair exists and matches the local key
+        key_path = cloud_config.get("key_path", "~/.ssh/id_rsa.pub")
+        key_filename = os.path.expanduser(key_path)
+        # Determine the key name to use in the cloud. Prefer explicit config, fall back to filename.
+        key_name = cloud_config.get("key_name")
+        if not key_name:
+            # Derive a default name from the key file name (without .pub)
+            from pathlib import Path
+
+            key_name = Path(key_path).name.replace(".pub", "")
 
         # -----------------------------------------------------------------
         # Mock mode handling
@@ -661,23 +605,9 @@ class Provider(CloudBaseManager):
         self.print(f"  Security Group: {security_group}")
         self.print(f"  Lease Length:   {lease_duration_td}")
 
-        lease = None
-        lease_id = None
-        vm_name = name or f"vm-{self.cloud_name}"
-
-        # Track resources belonging to this provisioning attempt.
-        lease_submitted = False
-        server = None
-        server_submitted = False
-        server_submission_completed = False
-        server_metadata_saved = False
-        floating_ip = None
-        floating_ip_ids_before = None
-        created_floating_ip_id = None
-        created_security_group_id = None
-
         try:
             # 1. Mandatory Reservation for Chameleon flavored images
+            vm_name = name or f"vm-{self.cloud_name}"
 
             # Ensure VM name is unique to avoid conflicts with existing VMs
             attempt = 1
@@ -704,50 +634,28 @@ class Provider(CloudBaseManager):
 
             res_name = f"res-{vm_name}"
 
-            # Never reuse a nonterminated lease from an earlier VM.
-            # A missing VM does not establish that its reservation is free.
-            existing_leases = chi.lease.list_leases()
-            if existing_leases is None:
-                raise VMProviderError(
-                    "Unable to verify existing Chameleon leases."
-                )
-
-            for existing_lease in existing_leases:
-                if existing_lease.name != res_name:
-                    continue
-                if str(existing_lease.status).upper() != "TERMINATED":
-                    raise VMProviderError(
-                        f"Lease {res_name} already exists "
-                        f"(ID: {existing_lease.id}, "
-                        f"status: {existing_lease.status}). "
-                        "Refusing to reuse an existing reservation."
-                    )
-
-            # Use the high-level chi.lease.Lease pattern (mirroring the working Nov branch)
+            # Use the high-level chi.lease.Lease pattern from standalone tests
             lease = chi.lease.Lease(res_name, duration=lease_duration_td)
 
-            # Reserve the specific flavor being requested
+            # We must reserve the specific flavor being requested
             flavor_id = chi.server.get_flavor_id(flavor_name)
             lease.add_flavor_reservation(id=flavor_id, amount=1)
-            lease_submitted = True
-            lease.submit(idempotent=False)
+            lease.submit(idempotent=True)
 
-            # Ensure the lease exists and is ACTIVE before launching the VM
+            # Mandated: Ensure the lease exists and is ACTIVE before launching the VM
             self.print(f"Checking/Creating lease for {res_name}...")
             lease.wait(status="active", timeout=300)
 
+            reservation_id = lease.id
             self.print(
-                f"Lease {res_name} is active (ID: {lease.id}). Proceeding to launch VM..."
+                f"Lease {res_name} is active (ID: {reservation_id}). Proceeding to launch VM..."
             )
-            lease_id = lease.id
 
             # 2. LAUNCH THE VIRTUAL MACHINE INSTANCE
             self.print("Launching server instance...")
 
             actual_flavor_name = lease.get_reserved_flavors()[0].name
 
-            # Ensure a fresh Server mock instance for each start invocation to avoid stale side effects.
-            chi.server.Server.return_value = MagicMock()
             s = chi.server.Server(
                 name=vm_name,
                 image_name=image_name,
@@ -755,104 +663,34 @@ class Provider(CloudBaseManager):
                 key_name=key_name,
             )
 
-            server = s
-            server_submitted = True
-            s.submit(idempotent=False, show="text")
-            server_submission_completed = True
+            s.submit(idempotent=True, show="text")
 
             # Wait until instance is active
             s.wait()
 
-            s.refresh()
-
-            # Persist lease ownership before proceeding with VM configuration.
-            # If metadata assignment fails, preserve the resources for review.
-            server_id = getattr(s, "id", None)
-            if not server_id:
-                raise VMProviderError(
-                    f"VM {vm_name} may have been created, but its ID is unavailable. "
-                    f"Lease {lease_id} has been preserved. "
-                    "Inspect Chameleon resources before retrying."
-                )
-
-            # -----------------------------------------------------------------
-            # Attach lease metadata to the newly created VM.
-            # -----------------------------------------------------------------
-            s.set_metadata_item("cloudmesh_lease_id", str(lease_id))
-            server_metadata_saved = True
-
-            # -----------------------------------------------------------------
-            # Floating‑IP preparation (selection or creation)
-            # -----------------------------------------------------------------
-            if assign_ip:
-                # Record existing floating IP IDs to distinguish newly created ones.
-                neutron = chi.network.neutron()
-                existing_fips = neutron.list_floatingips()["floatingips"]
-                floating_ip_ids_before = {ip["id"] for ip in existing_fips}
-
-                # Try to reuse an existing, unassigned floating IP.
-                available_ip = next(
-                    (ip for ip in existing_fips if ip.get("port_id") is None),
-                    None,
-                )
-
-                # If none are available, attempt to allocate a new one.
-                if available_ip is None:
-                    try:
-                        from chi.network import PUBLIC_NETWORK, get_network_id
-
-                        created_ip = neutron.create_floatingip(
-                            {
-                                "floatingip": {
-                                    "floating_network_id": get_network_id(
-                                        PUBLIC_NETWORK
-                                    )
-                                }
-                            }
-                        )["floatingip"]
-                        available_ip = created_ip
-                        # Track the ID of the newly created IP for safe cleanup.
-                        created_floating_ip_id = available_ip.get("id")
-                    except Exception as ip_err:
-                        # Propagate allocation errors as a provider error.
-                        raise VMProviderError(
-                            f"Floating IP allocation failed for VM {vm_name}: {ip_err}"
-                        ) from ip_err
-
-                # Extract the actual IP address string for later association.
-                selected_floating_ip = available_ip.get("floating_ip_address")
-            # Initialize floating IP variable for later conditional use.
             fip_addr = None
-            # -----------------------------------------------------------------
-            # Floating‑IP allocation (optional)
-            # -----------------------------------------------------------------
             if assign_ip:
                 self.print("Associating a floating IP (polling for ready port)...")
                 for i in range(10):
                     try:
-                        # The CHI SDK will select an appropriate floating IP if none is provided.
                         fip_addr = s.associate_floating_ip()
                         self.print(f"✅ Floating IP associated: {fip_addr}")
                         break
                     except chi.exception.ResourceError as e:
-                        # Most common reason: ports are not yet ready (bare‑metal).
                         if "None of the ports can route" in str(e) and i < 9:
                             self.print(
                                 f"  Port not ready yet, retrying in 3s... ({i + 1}/10)"
                             )
                             time.sleep(3)
-                            continue
-                        # Any other error (or exhausted retries) is logged but does not abort.
-                        logger.warning(
-                            f"Failed to associate floating IP on attempt {i+1} for VM {vm_name}: {e}. Continuing without a floating IP."
-                        )
-                        fip_addr = None
-                        break
+                        else:
+                            self.print(f"Error associating floating IP: {e}")
+                            break
                 if not fip_addr:
-                    # Non‑fatal fallback – continue without a public IP.
                     self.print(
-                        "⚠️  Floating IP could not be associated. The VM will be started without a public IP."
+                        "Timed out waiting for network ports to route Floating IP"
                     )
+
+            s.refresh()
 
             # 3. OPEN PORT 22 (SSH) AND ICMP (PING) IN SECURITY GROUPS
             self.print("Configuring security groups for SSH and ICMP...")
@@ -875,7 +713,6 @@ class Provider(CloudBaseManager):
                 )
                 new_sg.submit()
                 sg_id = new_sg.id
-                created_security_group_id = sg_id
 
             # Ensure the required rules are present using the raw neutron client to avoid wrapper constraints
             # and handle existing rules gracefully (Neutron returns 409 Conflict if rule exists)
@@ -945,308 +782,10 @@ class Provider(CloudBaseManager):
             from cloudmesh.ai.vm.logger import logger
 
             tb = traceback.format_exc()
-            if lease_id is None and lease is not None:
-                candidate_id = getattr(lease, "id", None)
-                if isinstance(candidate_id, (str, int)) and not isinstance(
-                    candidate_id, bool
-                ):
-                    lease_id = str(candidate_id)
-
-            cleanup_details = []
-
-            # Roll back only a lease created by this attempt, and only
-            # before any VM submission has begun.
-            if lease_submitted and lease is not None and not server_submitted:
-                try:
-                    if not lease_id:
-                        raise VMProviderError("Lease ID is unavailable.")
-
-                    if str(getattr(lease, "id", "")) != str(lease_id):
-                        raise VMProviderError("Lease identity mismatch.")
-
-                    if getattr(lease, "name", None) != f"res-{vm_name}":
-                        raise VMProviderError("Lease ownership mismatch.")
-
-                    reservations = getattr(lease, "flavor_reservations", None)
-                    if (
-                        not isinstance(reservations, list)
-                        or len(reservations) != 1
-                        or not isinstance(reservations[0], dict)
-                        or reservations[0].get("amount") != 1
-                    ):
-                        raise VMProviderError(
-                            "Lease does not have an exclusive single-instance reservation."
-                        )
-
-                    if any(
-                        getattr(lease, attribute, None)
-                        for attribute in (
-                            "device_reservations",
-                            "node_reservations",
-                            "fip_reservations",
-                            "network_reservations",
-                        )
-                    ):
-                        raise VMProviderError(
-                            "Lease contains additional resource reservations."
-                        )
-
-                    servers = chi.server.list_servers()
-                    if servers is None:
-                        raise VMProviderError(
-                            "Cannot verify existing Chameleon servers."
-                        )
-
-                    for existing_server in servers:
-                        metadata = existing_server.get_metadata()
-                        if not isinstance(metadata, dict):
-                            raise VMProviderError(
-                                "Cannot verify server lease ownership."
-                            )
-                        if str(metadata.get("cloudmesh_lease_id")) == str(lease_id):
-                            raise VMProviderError(
-                                "Lease is referenced by an existing VM."
-                            )
-                        if getattr(existing_server, "name", None) == vm_name:
-                            raise VMProviderError(
-                                "A VM with the requested name still exists."
-                            )
-
-                    lease.delete()
-                    cleanup_details.append(f"Released lease {lease_id}.")
-                except Exception as cleanup_err:
-                    cleanup_details.append(
-                        f"Lease cleanup failed or was unsafe: {cleanup_err}"
-                    )
-
-            # Roll back a confirmed VM only when its identity and lease
-            # ownership can be verified from the cloud server listing.
-            if server_submitted and server_submission_completed:
-                try:
-                    if not server_metadata_saved:
-                        raise VMProviderError(
-                            "VM lease metadata was not confirmed."
-                        )
-
-                    server_id = getattr(server, "id", None)
-                    if not isinstance(server_id, str) or not server_id.strip():
-                        raise VMProviderError("VM ID is unavailable.")
-
-                    if not lease_id:
-                        raise VMProviderError("Lease ID is unavailable.")
-
-                    servers = chi.server.list_servers()
-                    if servers is None:
-                        raise VMProviderError(
-                            "Cannot verify existing Chameleon servers."
-                        )
-
-                    matches = [
-                        candidate
-                        for candidate in servers
-                        if str(getattr(candidate, "id", "")) == server_id
-                    ]
-                    if len(matches) != 1:
-                        raise VMProviderError(
-                            "VM identity is missing or ambiguous."
-                        )
-
-                    verified_server = matches[0]
-                    if getattr(verified_server, "name", None) != vm_name:
-                        raise VMProviderError("VM name mismatch.")
-
-                    metadata = verified_server.get_metadata()
-                    if (
-                        not isinstance(metadata, dict)
-                        or str(metadata.get("cloudmesh_lease_id")) != str(lease_id)
-                    ):
-                        raise VMProviderError(
-                            "VM lease ownership could not be verified."
-                        )
-
-                    # Validate the lease before modifying the VM.
-                    if lease is None or str(getattr(lease, "id", "")) != str(lease_id):
-                        raise VMProviderError("Lease identity mismatch.")
-
-                    if getattr(lease, "name", None) != f"res-{vm_name}":
-                        raise VMProviderError("Lease ownership mismatch.")
-
-                    reservations = getattr(lease, "flavor_reservations", None)
-                    if (
-                        not isinstance(reservations, list)
-                        or len(reservations) != 1
-                        or not isinstance(reservations[0], dict)
-                        or reservations[0].get("amount") != 1
-                    ):
-                        raise VMProviderError(
-                            "Lease is not an exclusive single-instance reservation."
-                        )
-
-                    if any(
-                        getattr(lease, attribute, None)
-                        for attribute in (
-                            "device_reservations",
-                            "node_reservations",
-                            "fip_reservations",
-                            "network_reservations",
-                        )
-                    ):
-                        raise VMProviderError(
-                            "Lease contains additional resource reservations."
-                        )
-
-                    for other_server in servers:
-                        if str(getattr(other_server, "id", "")) == server_id:
-                            continue
-                        other_metadata = other_server.get_metadata()
-                        if not isinstance(other_metadata, dict):
-                            raise VMProviderError(
-                                "Cannot verify another VM's lease metadata."
-                            )
-                        if str(other_metadata.get("cloudmesh_lease_id")) == str(lease_id):
-                            raise VMProviderError(
-                                "Lease is referenced by another VM."
-                            )
-
-                    chi.server.delete_server(server_id)
-                    if not self._wait_for_server_deletion(server_id):
-                        raise VMProviderError(
-                            "VM deletion could not be confirmed; lease preserved."
-                        )
-
-                    cleanup_details.append(f"Deleted VM {server_id}.")
-
-                    # Release only a floating IP explicitly allocated by
-                    # this provisioning attempt. Never release reused IPs.
-                    if created_floating_ip_id is not None:
-                        try:
-                            floating_ips = chi.network.neutron().list_floatingips()[
-                                "floatingips"
-                            ]
-                            matches = [
-                                ip for ip in floating_ips
-                                if ip.get("id") == created_floating_ip_id
-                            ]
-
-                            if len(matches) != 1:
-                                raise VMProviderError(
-                                    "Created floating IP identity cannot "
-                                    "be uniquely verified."
-                                )
-
-                            owned_ip = matches[0]
-                            if (
-                                owned_ip.get("floating_ip_address")
-                                != selected_floating_ip
-                            ):
-                                raise VMProviderError(
-                                    "Created floating IP address mismatch."
-                                )
-
-                            if owned_ip.get("port_id") is not None:
-                                raise VMProviderError(
-                                    "Created floating IP remains associated."
-                                )
-
-                            chi.network.neutron().delete_floatingip(
-                                created_floating_ip_id
-                            )
-                            cleanup_details.append(
-                                f"Released floating IP {created_floating_ip_id}."
-                            )
-                        except Exception as ip_cleanup_err:
-                            cleanup_details.append(
-                                "Floating IP cleanup failed or was unsafe: "
-                                f"{ip_cleanup_err}"
-                            )
-
-                    # Delete only a security group created by this attempt,
-                    # after confirming that the VM has been removed.
-                    if created_security_group_id is not None:
-                        try:
-                            neutron = chi.network.neutron()
-                            groups = neutron.list_security_groups()[
-                                "security_groups"
-                            ]
-                            matches = [
-                                group for group in groups
-                                if group.get("id") == created_security_group_id
-                            ]
-
-                            if len(matches) != 1:
-                                raise VMProviderError(
-                                    "Created security group identity cannot "
-                                    "be uniquely verified."
-                                )
-
-                            if matches[0].get("name") != sg_name:
-                                raise VMProviderError(
-                                    "Created security group name mismatch."
-                                )
-
-                            ports = neutron.list_ports()["ports"]
-                            if any(
-                                created_security_group_id
-                                in port.get("security_groups", [])
-                                for port in ports
-                            ):
-                                raise VMProviderError(
-                                    "Created security group is still "
-                                    "referenced by a network port."
-                                )
-
-                            neutron.delete_security_group(
-                                created_security_group_id
-                            )
-                            cleanup_details.append(
-                                "Deleted security group "
-                                f"{created_security_group_id}."
-                            )
-                        except Exception as sg_cleanup_err:
-                            cleanup_details.append(
-                                "Security group cleanup failed or was unsafe: "
-                                f"{sg_cleanup_err}"
-                            )
-
-                    # Recheck remaining VMs before releasing the reservation.
-                    remaining_servers = chi.server.list_servers()
-                    if remaining_servers is None:
-                        raise VMProviderError(
-                            "Cannot verify remaining VMs; lease preserved."
-                        )
-
-                    for other_server in remaining_servers:
-                        other_metadata = other_server.get_metadata()
-                        if not isinstance(other_metadata, dict):
-                            raise VMProviderError(
-                                "Cannot verify remaining VM metadata."
-                            )
-                        if str(other_metadata.get("cloudmesh_lease_id")) == str(lease_id):
-                            raise VMProviderError(
-                                "Lease is still referenced by another VM."
-                            )
-
-                    lease.delete()
-                    cleanup_details.append(f"Released lease {lease_id}.")
-
-                except Exception as cleanup_err:
-                    cleanup_details.append(
-                        f"VM/lease cleanup failed or was unsafe: {cleanup_err}"
-                    )
-
-            resource_details = f"VM name: {vm_name}"
-            if lease_id is not None:
-                resource_details += f", lease ID: {lease_id}"
-
-            message = (
-                f"CHI start failed for {self.cloud_name}: {e}. "
-                f"{resource_details}. Provisioning may have left resources "
-                "allocated; inspect them before attempting cleanup."
-            )
-            if cleanup_details:
-                message += " Cleanup: " + " ".join(cleanup_details)
-            logger.error(f"{message}\n{tb}")
-            raise VMProviderError(message) from e
+            logger.error(f"CHI start failed for {self.cloud_name}: {e}\n{tb}")
+            raise VMProviderError(
+                f"CHI start failed for {self.cloud_name}: {e}\n{tb}"
+            ) from e
 
     def stop(self, name: str | None = None) -> bool:
         """Stops a Chameleon VM."""
@@ -1304,97 +843,8 @@ class Provider(CloudBaseManager):
             logger.error(f"CHI suspend failed for {name}: {e}")
             return False
 
-    @staticmethod
-    def _is_uuid_prefix_match(name: str, server_id: Any) -> bool:
-        """Returns True if ``name`` is a valid UUID prefix of ``server_id``.
-
-        A valid prefix consists of at least 8 hexadecimal characters
-        (case-insensitive) and matches the beginning of the server ID.
-        """
-        if len(name) < 8 or not all(c in "0123456789abcdef" for c in name.lower()):
-            return False
-        return str(server_id).lower().startswith(name.lower())
-
-    def _resolve_delete_target(self, name: str, servers: list) -> Any | None:
-        """Resolves the unique listed server that ``name`` safely identifies.
-
-        ``list_servers()`` is the authoritative source for deletion targets:
-        server objects returned by ``chi.server.get_server()`` are never used
-        directly, so stale or unlisted objects can never be deleted. The
-        requested identifier must match exactly one listed server -- by exact
-        ID, by unique exact name, or by an unambiguous UUID prefix. A
-        conflicting identifier (an exact ID of one server combined with an
-        exact name of a different server) is always rejected. Returns
-        ``None`` when nothing matches or the match is ambiguous.
-        """
-        exact_id = [s for s in servers if str(getattr(s, "id", "")) == name]
-        exact_name = [s for s in servers if getattr(s, "name", "") == name]
-
-        # Reject conflicting identifiers: an exact ID match on one server
-        # combined with an exact name match on a different server.
-        if exact_id and exact_name:
-            if (
-                len(exact_id) == 1
-                and len(exact_name) == 1
-                and exact_id[0] is exact_name[0]
-            ):
-                # The same server matched both ways: unambiguous.
-                return exact_id[0]
-            return None
-
-        if exact_id:
-            # A single exact ID match; duplicate IDs are ambiguous.
-            return exact_id[0] if len(exact_id) == 1 else None
-
-        if exact_name:
-            # A single exact name match; duplicate names are ambiguous.
-            return exact_name[0] if len(exact_name) == 1 else None
-
-        # Unambiguous UUID prefix: >= 8 hex characters, exactly one match.
-        prefix = [
-            s
-            for s in servers
-            if self._is_uuid_prefix_match(name, getattr(s, "id", ""))
-        ]
-        if len(prefix) == 1:
-            return prefix[0]
-        return None
-
-    def _wait_for_server_deletion(
-        self, server_id: str, timeout: int = 120, interval: int = 5
-    ) -> bool:
-        """Wait until the exact Chameleon server ID disappears."""
-        import time
-        deadline = time.monotonic() + timeout
-        while True:
-            servers = chi.server.list_servers()
-            if servers is None:
-                raise VMProviderError(
-                    "Chameleon returned no server listing during deletion verification."
-                )
-            if not any(
-                str(getattr(server, "id", "")) == str(server_id)
-                for server in servers
-            ):
-                return True
-            remaining = deadline - time.monotonic()
-            if remaining <= 0:
-                return False
-            time.sleep(min(interval, remaining))
-
-
     def delete(self, name: str | None = None) -> bool:
-        """Deletes a Chameleon VM by exact name, exact ID, or unambiguous UUID prefix.
-
-        ``list_servers()`` is the authoritative source for deletion targets:
-        the requested identifier must match exactly one listed server by
-        exact (unique) name, exact ID, or a UUID prefix of at least 8
-        hexadecimal characters. Objects returned by
-        ``chi.server.get_server()`` are never used as deletion targets, and
-        conflicting identifiers are rejected. If no server matches, or the
-        match is ambiguous, ``False`` is returned and no server or floating
-        IP is modified (see issue #123).
-        """
+        """Deletes a Chameleon VM by name, ID, or fallback to single active server."""
         if not name:
             return False
         # Mock mode: simulate successful deletion without contacting Chameleon.
@@ -1405,150 +855,74 @@ class Provider(CloudBaseManager):
                 self.__class__._mock_vm_name = None
             return True
 
-        # Use the provider's ``print`` helper for consistent console output.
-        self.print(f"Deleting Chameleon VM: {name}")
+        print(f"Deleting Chameleon VM: {name}")
         self._setup_chi_context()
         try:
+            server = None
             servers = chi.server.list_servers()
-            if servers is None:
-                raise VMProviderError(
-                    "Unable to retrieve Chameleon server listing. "
-                    "VM deletion has been aborted."
+
+            # 1. Try direct lookup via get_server
+            try:
+                server = chi.server.get_server(name)
+            except Exception:
+                pass
+
+            # 2. Try matching name or ID from the list
+            if not server:
+                for s in servers:
+                    s_name = getattr(s, "name", "")
+                    s_id = str(getattr(s, "id", ""))
+                    print(f"Checking server: {s_name} ({s_id})")
+                    if (
+                        s_name == name
+                        or s_id == name
+                        or name in s_id
+                        or s_id.startswith(str(name))
+                    ):
+                        server = s
+                        break
+
+            # 3. Ultimate Fallback: If only ONE server exists in this project/site,
+            # assume this is the one the user meant to delete (handles internal UUID mismatch)
+            if not server and len(servers) == 1:
+                server = servers[0]
+                print(
+                    f"Notice: '{name}' did not match directly, but exactly one server was found. Targeting: {server.name}"
                 )
 
-            # Only the uniquely verified, listed server may be deleted.
-            server = self._resolve_delete_target(name, servers)
-            if server is None:
-                logger.warning(
-                    f"CHI delete: Server '{name}' not found or match is ambiguous; "
-                    "no server was deleted."
-                )
+            if not server:
+                from cloudmesh.ai.vm.logger import logger
+
+                logger.warning(f"CHI delete: Server '{name}' not found.")
                 return False
 
             server_id = getattr(server, "id", None)
             server_name = getattr(server, "name", name)
 
-            # Validate the server ID before modifying any cloud resources.
-            if not isinstance(server_id, str) or not server_id.strip():
-                raise VMProviderError(
-                    f"Cannot safely delete Chameleon VM {server_name}: "
-                    "server ID is unavailable. The VM and lease are preserved."
-                )
-
-            # Retrieve the associated lease before deleting the VM.
-            try:
-                metadata = server.get_metadata() or {}
-                lease_id = metadata.get("cloudmesh_lease_id")
-            except Exception as metadata_err:
-                raise VMProviderError(
-                    f"Could not retrieve lease metadata for VM {server_name}. "
-                    f"Aborting deletion to avoid leaving an unmanaged lease: {metadata_err}"
-                ) from metadata_err
-
             # 4. Safely release floating IP using the actual server name
             try:
-                self.release_floating_ip(server_name, server=server)
+                self.release_floating_ip(server_name)
             except Exception as fip_err:
+                from cloudmesh.ai.vm.logger import logger
+
                 logger.info(
                     f"Note: Could not release floating IP for {server_name}: {fip_err}"
                 )
 
-            # Define the lease release logic as a helper to avoid duplication
-            def _release_lease(lid):
-                if lid:
-                    try:
-                        lease = chi.lease.get_lease(str(lid))
-                        if lease is None:
-                            raise VMProviderError(f"Lease {lid} was not found.")
-                        if str(lease.id) != str(lid):
-                            raise VMProviderError(
-                                f"Lease identity mismatch: expected {lid}, got {lease.id}."
-                            )
-                        expected_lease_name = f"res-{server_name}"
-                        if lease.name != expected_lease_name:
-                            raise VMProviderError(
-                                f"Lease ownership mismatch: expected "
-                                f"{expected_lease_name}, got {lease.name}. "
-                                "Preserving the lease for manual review."
-                            )
+            # 5. Delete the server using its reliable ID
+            if server_id:
+                chi.server.delete_server(server_id)
+                print(f"Successfully deleted server: {server_name} ({server_id})")
+                return True
+            elif hasattr(server, "delete"):
+                server.delete()
+                print(f"Successfully deleted server object: {server_name}")
+                return True
 
-                        # Never release a lease referenced by another existing VM.
-                        remaining_servers = chi.server.list_servers()
-                        if remaining_servers is None:
-                            raise VMProviderError(
-                                f"Cannot verify whether lease {lid} is shared."
-                            )
-                        for other_server in remaining_servers:
-                            if str(getattr(other_server, "id", "")) == str(server_id):
-                                continue
-                            other_metadata = other_server.get_metadata() or {}
-                            other_lease_id = other_metadata.get("cloudmesh_lease_id")
-
-                            if not other_lease_id:
-                                raise VMProviderError(
-                                    f"Cannot verify lease ownership for VM "
-                                    f"{getattr(other_server, 'name', 'unknown')}: "
-                                    "lease metadata is missing. "
-                                    f"Preserving lease {lid} for manual review."
-                                )
-
-                            if str(other_lease_id) == str(lid):
-                                raise VMProviderError(
-                                    f"Lease {lid} is still associated with VM "
-                                    f"{getattr(other_server, 'name', 'unknown')}. "
-                                    "The lease has been preserved."
-                                )
-                        # Only automatically release leases containing one flavor reservation
-                        # explicitly allocated to a single instance.
-                        flavor_reservations = getattr(lease, "flavor_reservations", None)
-                        if (
-                            not isinstance(flavor_reservations, list)
-                            or len(flavor_reservations) != 1
-                            or not isinstance(flavor_reservations[0], dict)
-                            or flavor_reservations[0].get("amount") != 1
-                        ):
-                            raise VMProviderError(
-                                f"Lease {lid} does not have an exclusive single-instance "
-                                "flavor reservation. Preserving the lease for manual review."
-                            )
-                        # Preserve leases containing other reserved resource types.
-                        if any(
-                            getattr(lease, attribute, None)
-                            for attribute in (
-                                "device_reservations",
-                                "node_reservations",
-                                "fip_reservations",
-                                "network_reservations",
-                            )
-                        ):
-                            raise VMProviderError(
-                                f"Lease {lid} contains additional resource reservations. "
-                                "Preserving the lease for manual review."
-                            )
-                        lease.delete()
-                        # Report lease release using the manager's print method.
-                        self.print(f"Successfully released lease: {lid}")
-                    except Exception as lease_err:
-                        raise VMProviderError(
-                            f"VM {server_name} was deleted successfully, "
-                            f"but associated lease {lid} could not be released: "
-                            f"{lease_err}"
-                        ) from lease_err
-
-            # Delete only the verified server ID.
-            chi.server.delete_server(server_id)
-            if not self._wait_for_server_deletion(server_id):
-                raise VMProviderError(
-                    f"Timed out waiting for Chameleon VM {server_name} "
-                    f"({server_id}) to be deleted. "
-                    "The associated lease has been preserved."
-                )
-
-            # Use the manager's print helper for consistent output.
-            self.print(f"Successfully deleted server: {server_name} ({server_id})")
-            _release_lease(lease_id)
-            return True
+            return False
         except Exception as e:
+            from cloudmesh.ai.vm.logger import logger
+
             logger.error(f"CHI delete failed for {name}: {e}")
             raise VMProviderError(f"CHI delete failed for {name}: {e}") from e
 
@@ -1705,17 +1079,12 @@ class Provider(CloudBaseManager):
             # print("TMP: " + tmp_name)
 
         except Exception as e:
-            # Log TTL calculation errors at debug level instead of printing directly.
-            logger.debug(f"Error calculating TTL: {e}")
+            print(f"Error calculating TTL: {e}")
 
         return str(ttl_str)
 
-    def list_instances(self) -> List[dict[str, Any]]:
-        """Lists all Chameleon VMs with their reachable IP addresses and TTL.
-
-        Replaces the older ``list()`` method name. A compatibility shim ``list``
-        is provided below.
-        """
+    def list(self) -> builtins.list[dict[str, Any]]:
+        """Lists all Chameleon VMs with their reachable IP addresses and TTL."""
         if os.getenv("CLOUDMESH_CHAMELEON_MOCK") == "1":
             mock_name = getattr(self.__class__, "_mock_vm_name", None)
             if mock_name:
@@ -1817,8 +1186,7 @@ class Provider(CloudBaseManager):
             except Exception as e:
                 logger.debug(f"Could not fetch flavor map: {e}")
 
-            # Use the manager's unified print helper for output.
-            self.print(f"Found {len(servers)} servers.")
+            print(f"Found {len(servers)} servers.")
             results = []
 
             for s in servers:
@@ -1855,24 +1223,24 @@ class Provider(CloudBaseManager):
                         end_date_str = res_lookup[clean_id]["end_date"]
                         if end_date_str:
                             try:
-                                 end_date = dt.datetime.fromisoformat(end_date_str)
-                                 now = (
-                                     dt.datetime.now(datetime.timezone.utc)
-                                     if end_date.tzinfo
-                                     else dt.datetime.now()
-                                 )
-                                 diff = end_date - now
-                                 if diff.total_seconds() > 0:
-                                     days = diff.days
-                                     hours, rem = divmod(diff.seconds, 3600)
-                                     minutes, _ = divmod(rem, 60)
-                                     ttl = (
-                                         f"{days}d {hours}h {minutes}m"
-                                         if days > 0
-                                         else f"{hours}h {minutes}m"
-                                     )
-                                 else:
-                                     ttl = "Expired"
+                                end_date = datetime.datetime.fromisoformat(end_date_str)
+                                now = (
+                                    datetime.datetime.now(datetime.timezone.utc)
+                                    if end_date.tzinfo
+                                    else datetime.datetime.now()
+                                )
+                                diff = end_date - now
+                                if diff.total_seconds() > 0:
+                                    days = diff.days
+                                    hours, rem = divmod(diff.seconds, 3600)
+                                    minutes, _ = divmod(rem, 60)
+                                    ttl = (
+                                        f"{days}d {hours}h {minutes}m"
+                                        if days > 0
+                                        else f"{hours}h {minutes}m"
+                                    )
+                                else:
+                                    ttl = "Expired"
                             except:
                                 pass
                     elif isinstance(clean_id, str):
@@ -1889,8 +1257,7 @@ class Provider(CloudBaseManager):
                         "image": getattr(s, "image_name", "Unknown"),
                         "flavor": flavor_name,
                         "networks": self._format_networks(addresses),
-                        # Use safe lookup to avoid KeyError for VMs without a reservation.
-                        "ttl": ttl_data.get(s.name, "N/A"),
+                        "ttl": ttl_data[s.name],
                     }
                 )
 
@@ -1900,7 +1267,6 @@ class Provider(CloudBaseManager):
 
             logger.warning(f"CHI list failed: {e}")
             return []
-
 
     def _get_flavor_info(self, server) -> tuple[str, str, str]:
         """
@@ -2066,17 +1432,11 @@ class Provider(CloudBaseManager):
         )
         return True
 
-    def _get_floating_ip(self, name: str, server=None) -> str | None:
-        """Internal helper to retrieve the floating IP address of a VM.
-
-        When ``server`` (a server object already validated against
-        ``list_servers()``) is provided, it is used directly and no
-        name-based lookup is performed.
-        """
+    def _get_floating_ip(self, name: str) -> str | None:
+        """Internal helper to retrieve the floating IP address of a VM."""
         self._setup_chi_context()
         try:
-            if server is None:
-                server = chi.server.get_server(name)
+            server = chi.server.get_server(name)
             if not server:
                 return None
             addresses = getattr(server, "addresses", {})
@@ -2124,85 +1484,58 @@ class Provider(CloudBaseManager):
             return sg_name
 
         raise VMResourceError(f"Could not resolve security group {sg_name} to an ID")
-    def assign_floating_ip(self, name: str) -> str | None:
-        """Assign an available floating IP to the VM.
 
-        This placeholder implementation returns ``None``. The real logic would
-        locate a free floating IP from the Chameleon pool and associate it.
-        """
+    def assign_floating_ip(self, name: str) -> str | None:
+        """Assigns an available floating IP to the VM with retries for network routing."""
         self._setup_chi_context()
         try:
             server = chi.server.get_server(name)
             if not server:
                 return None
-            # Real implementation would call ``server.associate_floating_ip()``.
-            return None
+
+            for i in range(10):
+                try:
+                    return server.associate_floating_ip()
+                except chi.exception.ResourceError as e:
+                    if "None of the ports can route" in str(e) and i < 9:
+                        self.print(
+                            f"  Port not ready yet, retrying in 3s... ({i + 1}/10)"
+                        )
+                        time.sleep(3)
+                    else:
+                        raise e
         except Exception as e:
             from cloudmesh.ai.vm.logger import logger
+
             logger.error(f"CHI assign_floating_ip failed for {name}: {e}")
             return None
 
-    def release_floating_ip(
-        self,
-        name: str,
-        server: Any = None,
-        release_allocation: bool = True,
-    ) -> bool:
-        """Release (detach) the floating IP from a Chameleon VM.
-
-        Args:
-            name: Name or UUID of the VM (used when ``server`` is not supplied).
-            server: Optional pre‑fetched server object to avoid a lookup.
-            release_allocation: If ``True`` the floating IP allocation is also
-                released; this is achieved by passing ``delete=release_allocation``
-                to ``server.detach_floating_ip``.
-
-        Returns:
-            ``True`` if a floating IP was found and detach was invoked,
-            otherwise ``False``.
-        """
+    def release_floating_ip(self, name: str) -> bool:
+        """Releases the floating IP associated with the VM."""
         self._setup_chi_context()
         try:
-            if server is None:
-                server = chi.server.get_server(name)
+            server = chi.server.get_server(name)
             if not server:
                 return False
-
-            # Locate floating IP in the server's address dictionary.
-            floating_ip: str | None = None
-            addresses = getattr(server, "addresses", {}) or {}
-            for _net, addr_list in addresses.items():
-                if not isinstance(addr_list, list):
-                    continue
-                for addr in addr_list:
-                    if addr.get("OS-EXT-IPS:type") == "floating":
-                        floating_ip = addr.get("addr")
-                        break
-                if floating_ip:
-                    break
-
-            if not floating_ip:
+            fip = self._get_floating_ip(name)
+            if fip:
+                server.detach_floating_ip(fip, delete=True)
+                return True
+            return False
+        except chi.exception.ResourceError as e:
+            if "404" in str(e) or "not found" in str(e).lower():
                 return False
+            from cloudmesh.ai.vm.logger import logger
 
-            # Detach (and optionally release) the floating IP.
-            server.detach_floating_ip(floating_ip, delete=release_allocation)
-            return True
+            logger.error(f"CHI release_floating_ip failed for {name}: {e}")
+            return False
         except Exception as e:
             from cloudmesh.ai.vm.logger import logger
+
             logger.error(f"CHI release_floating_ip failed for {name}: {e}")
             return False
 
-    # Adjust signature for compliance tests (exclude extra `server` parameter)
-    try:
-        import inspect
-        from cloudmesh.ai.vm.base import BaseVMProvider
-        release_floating_ip.__signature__ = inspect.signature(BaseVMProvider.release_floating_ip)
-    except Exception:
-        # If any import or attribute access fails we silently ignore – the runtime
-        # behavior of the method remains unchanged.
-        pass
-
-    def list_regions(self) -> List[dict[str, Any]]:
+    def list_regions(self) -> builtins.list[dict[str, Any]]:
         """Lists available sites/regions in Chameleon Cloud."""
         self._setup_chi_context()
         try:
@@ -2276,35 +1609,7 @@ class Provider(CloudBaseManager):
             self.print(f"Error fetching Chameleon account info: {e}")
             return {"error": f"Failed to fetch Chameleon account info: {e!s}"}
 
-    def get_provider_info(self) -> dict[str, Any]:
-        """Return static provider metadata.
-
-        * ``provider`` – human readable name ("Chameleon").
-        * ``cloud_name`` – the key used in ``clouds.yaml``.
-        * ``version`` – provider‑specific client/SDK version (or "Unknown").
-        * ``config`` – a minimal, non‑secret subset of the provider's configuration.
-        """
-        # Retrieve the raw cloud configuration (handles dict, StateManager, etc.)
-        cloud_cfg = self.get_cloud_config(self.cloud_name)
-
-        # Version information is not directly exposed by the ``chi`` library.
-        # We fall back to "Unknown" but allow an explicit config entry to override.
-        version = cloud_cfg.get("version", "Unknown")
-
-        # Build a safe config dictionary with only non‑sensitive fields.
-        safe_cfg: dict[str, Any] = {}
-        for key in ("region", "auth_url"):
-            if key in cloud_cfg:
-                safe_cfg[key] = cloud_cfg[key]
-
-        return {
-            "provider": "Chameleon",
-            "cloud_name": self.cloud_name,
-            "version": version,
-            "config": safe_cfg,
-        }
-
-    def get_images(self, **kwargs) -> List[dict[str, Any]]:
+    def get_images(self, **kwargs) -> builtins.list[dict[str, Any]]:
         """Lists all available images in Chameleon Cloud using python-chi."""
         # Mock mode: return an empty list to avoid external calls.
         if os.getenv("CLOUDMESH_CHAMELEON_MOCK") == "1":
@@ -2320,7 +1625,7 @@ class Provider(CloudBaseManager):
             logger.error(f"CHI get_images failed for {self.cloud_name}: {e}")
             return []
 
-    def get_flavors(self, **kwargs) -> List[dict[str, Any]]:
+    def get_flavors(self, **kwargs) -> builtins.list[dict[str, Any]]:
         """Lists available flavors in Chameleon Cloud."""
         self._setup_chi_context()
         try:
@@ -2335,7 +1640,7 @@ class Provider(CloudBaseManager):
             logger.error(f"CHI get_flavors failed: {e}")
             return []
 
-    def get_keys(self) -> List[dict[str, Any]]:
+    def get_keys(self) -> builtins.list[dict[str, Any]]:
         """Lists available keys in Chameleon Cloud."""
         self._setup_chi_context()
         try:
@@ -2402,7 +1707,7 @@ class Provider(CloudBaseManager):
             logger.error(f"CHI delete_key failed for {key_name}: {e}")
             return False
 
-    def get_security_groups(self) -> List[dict[str, Any]]:
+    def get_security_groups(self) -> builtins.list[dict[str, Any]]:
         """Lists available security groups in Chameleon Cloud."""
         # Mock mode: return an empty list to avoid external calls.
         if os.getenv("CLOUDMESH_CHAMELEON_MOCK") == "1":
@@ -2535,7 +1840,7 @@ class Provider(CloudBaseManager):
 
             logger.error(f"CHI remove_security_group_rule failed for {rule_id}: {e}")
             return False
-    def get_flavors(self, **kwargs) -> List[dict[str, Any]]:
+    def get_flavors(self, **kwargs) -> builtins.list[dict[str, Any]]:
         """Lists available flavors in Chameleon Cloud."""
         # Mock mode: return an empty list to avoid external calls.
         if os.getenv("CLOUDMESH_CHAMELEON_MOCK") == "1":
@@ -2559,23 +1864,6 @@ class Provider(CloudBaseManager):
             logger.error(f"CHI get_flavors failed for {self.cloud_name}: {e}")
             return []
             return []
-            return []
-            return []
-
-    # ---------------------------------------------------------------------
-    # Console handling – Chameleon Cloud does not provide a direct console
-    # endpoint via the ``chi`` SDK.  Raising ``ProviderFeatureNotSupported``
-    # signals the CLI to fall back to an SSH session, mirroring the behaviour
-    # of other providers that lack console support.
-    # ---------------------------------------------------------------------
-    def get_console(self, vm_name: str, console_type: str = "text", **kwargs) -> str | None:
-        """Return a console URL or raw console output for a Chameleon VM.
-
-        At present the Chameleon provider does not expose a console API.  This
-        method therefore always raises ``ProviderFeatureNotSupported`` to allow
-        the higher‑level CLI to fallback to an SSH connection.
-        """
-        raise ProviderFeatureNotSupported(self.cloud_name, f"console:{console_type}")
 
 # Export a compatibility alias for matrix tests that import ``ChameleonManager``
 # directly. The entry point still references ``Provider``, but the test suite
