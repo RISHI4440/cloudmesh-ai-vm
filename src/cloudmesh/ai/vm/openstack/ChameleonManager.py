@@ -436,6 +436,16 @@ class Provider(CloudBaseManager):
             logger.debug(f"Error getting status for VM {name}: {e}")
             return ""
 
+
+    def _normalize_status(self, status: str) -> str:
+        """Normalizes status, treating 'active' as 'running' and 'shutoff' as 'stopped'."""
+        normalized = super()._normalize_status(status)
+        if normalized == "active":
+            return "running"
+        if normalized in ("shutoff", "shut down"):
+            return "stopped"
+        return normalized
+
     def _vm_exists(self, name: str) -> bool:
         """Checks if a VM with the given name already exists."""
         self._setup_chi_context()
@@ -1534,6 +1544,27 @@ class Provider(CloudBaseManager):
 
             logger.error(f"CHI release_floating_ip failed for {name}: {e}")
             return False
+    
+    def get_floating_ip_from_vm(self, name: str) -> str | None:
+        """
+        Returns the floating IP address of a Chameleon VM.
+        """
+        self._setup_chi_context()
+        try:
+            server = chi.server.get_server(name)
+            if server:
+                # chi servers typically have a get_floating_ip() method
+                if hasattr(server, "get_floating_ip"):
+                    return server.get_floating_ip()
+                
+                # Fallback: check addresses dictionary
+                addresses = getattr(server, "addresses", {})
+                if addresses and "floating" in addresses:
+                    fips = addresses["floating"]
+                    return fips[0] if fips else None
+        except Exception as e:
+            logger.error(f"Error getting floating IP for {name}: {e}")
+        return None
 
     def list_regions(self) -> builtins.list[dict[str, Any]]:
         """Lists available sites/regions in Chameleon Cloud."""
