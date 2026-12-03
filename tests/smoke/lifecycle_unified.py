@@ -10,6 +10,7 @@ import pytest
 import yaml
 from cloudmesh.ai.common.dotdict import DotDict
 from cloudmesh.ai.common.stopwatch import StopWatch
+from cloudmesh.ai.common.io import banner
 
 from cloudmesh.ai.vm.factory import factory
 from cloudmesh.ai.vm.state_manager import StateManager
@@ -250,6 +251,8 @@ def run_provider_lifecycle(provider_cfg, tmp_path, ssh_key):
     can invoke the same logic without triggering the ``@pytest.mark.parametrize``
     collection on the imported function.
     """
+
+    banner(f"Running provider lifecycle for {provider_cfg.name}")
     # Clear previous timers to prevent cross-provider pollution
     StopWatch.clear()
 
@@ -271,10 +274,14 @@ def run_provider_lifecycle(provider_cfg, tmp_path, ssh_key):
         with StopWatch.timer(f"{provider_cfg.name}_check_reqs"):
             assert provider.check_requirements() is True
 
+    banner(f"Provider {provider_cfg.name} requirements check completed")
+
+    banner(f"Provider {provider_cfg.name} images")
     with StopWatch.timer(f"{provider_cfg.name}_get_images"):
         images = provider.get_images()
         assert isinstance(images, list)
 
+    banner(f"Provider {provider_cfg.name} flavors")
     with StopWatch.timer(f"{provider_cfg.name}_get_flavors"):
         flavors = provider.get_flavors()
         assert isinstance(flavors, list)
@@ -288,17 +295,20 @@ def run_provider_lifecycle(provider_cfg, tmp_path, ssh_key):
 
     try:
         # 0. Cleanup any stale VM from previous runs
+        banner(f"Provider {provider_cfg.name} cleanup of stale VM {vm_name}")
         try:
             provider.delete(vm_name)
         except Exception:
             pass
 
         # 1. Start VM
+        banner(f"Provider {provider_cfg.name} starting VM {vm_name}")
         with StopWatch.timer(f"{provider_cfg.name}_start"):
             print(f"\nStarting VM {vm_name}...")
             provider.start(name=vm_name)
 
         # Wait for running status
+        banner(f"Provider {provider_cfg.name} waiting for VM {vm_name} to reach running status")    
         with StopWatch.timer(f"{provider_cfg.name}_wait_running"):
             assert (
                 provider.wait_for_status(
@@ -308,6 +318,7 @@ def run_provider_lifecycle(provider_cfg, tmp_path, ssh_key):
             )
 
         # 2. Connectivity Check
+        banner(f"Provider {provider_cfg.name} connectivity check for VM {vm_name}")
         with StopWatch.timer(f"{provider_cfg.name}_connectivity"):
             if provider_cfg.connectivity_strategy == "run_command":
                 assert verify_connectivity_run_command(provider, vm_name)
@@ -320,10 +331,13 @@ def run_provider_lifecycle(provider_cfg, tmp_path, ssh_key):
                     f"Unknown connectivity strategy: {provider_cfg.connectivity_strategy}"
                 )
 
+        banner(f"Provider {provider_cfg.name} SSH key management for VM {vm_name}")
+        banner(f"Provider {provider_cfg.name} uploading SSH key for VM {vm_name}")
         # 3. SSH Key Management
         with StopWatch.timer(f"{provider_cfg.name}_upload_key"):
             assert provider.upload_key(pub_key_path, "smoke-key", vm_name) is True
 
+        banner(f"Provider {provider_cfg.name} verifying SSH key presence for VM {vm_name}")
         with StopWatch.timer(f"{provider_cfg.name}_verify_key"):
             assert (
                 verify_key_presence(
@@ -336,9 +350,11 @@ def run_provider_lifecycle(provider_cfg, tmp_path, ssh_key):
                 is True
             )
 
+        banner(f"Provider {provider_cfg.name} deleting SSH key for VM {vm_name}")
         with StopWatch.timer(f"{provider_cfg.name}_delete_key"):
             assert provider.delete_key("smoke-key", vm_name) is True
 
+        banner(f"Provider {provider_cfg.name} verifying SSH key deletion for VM {vm_name}")     
         with StopWatch.timer(f"{provider_cfg.name}_verify_key_deleted"):
             # We check that the key is NOT present
             assert not verify_key_presence(
@@ -350,6 +366,7 @@ def run_provider_lifecycle(provider_cfg, tmp_path, ssh_key):
             )
 
         # 4. Provider-specific features (e.g. Shelve)
+        banner(f"Provider {provider_cfg.name} testing provider-specific features for VM {vm_name}")
         if provider_cfg.has_shelve:
             with StopWatch.timer(f"{provider_cfg.name}_shelve"):
                 assert provider.shelve(vm_name) is True
@@ -369,13 +386,15 @@ def run_provider_lifecycle(provider_cfg, tmp_path, ssh_key):
                 )
 
         # 5. Info and List
+        banner(f"Provider {provider_cfg.name} retrieving VM info for VM {vm_name}")
         with StopWatch.timer(f"{provider_cfg.name}_info"):
             info = provider.info(vm_name)
             assert info is not None
-
+        banner(f"Provider {provider_cfg.name} listing VMs")
         with StopWatch.timer(f"{provider_cfg.name}_list"):
             vms = provider.list()
             assert any(vm.get("name") == vm_name for vm in vms)
+
 
         # 6. Stop and Delete
         with StopWatch.timer(f"{provider_cfg.name}_stop"):
@@ -387,6 +406,7 @@ def run_provider_lifecycle(provider_cfg, tmp_path, ssh_key):
                 is True
             )
 
+        banner(f"Provider {provider_cfg.name} deleting VM {vm_name}")
         with StopWatch.timer(f"{provider_cfg.name}_delete"):
             assert provider.delete(vm_name) is True
             vms = provider.list()
@@ -394,11 +414,20 @@ def run_provider_lifecycle(provider_cfg, tmp_path, ssh_key):
 
         print(f"\nSmoke test for {provider_cfg.name} passed successfully!")
 
+        # Print benchmark results to console
+        banner(f"BENCHMARK RESULTS: {provider_cfg.name}")
+        for timer_name, elapsed in StopWatch.items():
+            if timer_name.startswith(provider_cfg.name):
+                print(f"{timer_name}: {elapsed}")
+        print()
+
+
         # Verify that all timers recorded during the test have a defined value.
         # The StopWatch class returns the string "undefined" for timers that were
         # never stopped or whose elapsed time could not be calculated. If any such
         # timers exist we report them and fail the test, because missing timer values
         # indicate that parts of the benchmark were not measured correctly.
+        banner(f"Provider {provider_cfg.name} checking for undefined timers")
         missing_timers = [t for t in StopWatch.keys() if StopWatch.get(t) == "undefined"]
         if missing_timers:
             # Print a warning with the list of timers that failed to record a value.
@@ -408,6 +437,7 @@ def run_provider_lifecycle(provider_cfg, tmp_path, ssh_key):
             # Fail the test to surface the issue.
             assert False, f"Timers missing values: {missing_timers}"
 
+        banner(f"Provider {provider_cfg.name} performing cleanup for VM {vm_name}")
     finally:
         save_benchmark(tag=f"{provider_cfg.name}-smoke", config_path=temp_config)
         try:
