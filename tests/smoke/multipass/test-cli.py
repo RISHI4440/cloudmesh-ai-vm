@@ -4,6 +4,9 @@ import uuid
 
 import pytest
 from click.testing import CliRunner
+import os
+os.environ["TERM"] = "dumb"
+
 
 from cloudmesh.ai.command import vm
 from tests.smoke.benchmark_helper import (

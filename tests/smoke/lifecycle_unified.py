@@ -416,9 +416,9 @@ def run_provider_lifecycle(provider_cfg, tmp_path, ssh_key):
 
         # Print benchmark results to console
         banner(f"BENCHMARK RESULTS: {provider_cfg.name}")
-        for timer_name, elapsed in StopWatch.items():
+        for timer_name in StopWatch.keys():
             if timer_name.startswith(provider_cfg.name):
-                print(f"{timer_name}: {elapsed}")
+                print(f"{timer_name}: {StopWatch.get(timer_name)}")
         print()
 
 

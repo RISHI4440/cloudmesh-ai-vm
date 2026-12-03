@@ -16,6 +16,9 @@ simply selects the ``chameleon`` configuration from ``PROVIDER_CONFIGS``
 and delegates to ``run_provider_lifecycle``.
 """
 
+import os
+os.environ["TERM"] = "dumb"
+
 import pytest
 import subprocess
 import shutil

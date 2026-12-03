@@ -14,6 +14,9 @@ from cloudmesh.ai.command import vm
 from cloudmesh.ai.command._shared.context import state
 from cloudmesh.ai.vm.state_manager import StateManager
 
+import os
+os.environ["TERM"] = "dumb"
+
 @pytest.fixture
 def runner():
     """Provide a CliRunner instance for invoking the cmx CLI."""

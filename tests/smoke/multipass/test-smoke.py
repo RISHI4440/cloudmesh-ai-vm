@@ -21,6 +21,9 @@ The ``ssh_key`` fixture is defined in ``test_lifecycle_unified.py`` and is
 available globally to all tests in the ``tests`` package.
 """
 
+import os
+os.environ["TERM"] = "dumb"
+
 import pytest
 import subprocess
 import shutil

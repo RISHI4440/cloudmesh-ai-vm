@@ -11,6 +11,9 @@ import json
 import re
 import uuid
 
+import os
+os.environ["TERM"] = "dumb"
+
 import pytest
 from click.testing import CliRunner
 
