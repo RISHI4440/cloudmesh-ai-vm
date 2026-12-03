@@ -14,6 +14,7 @@ from cloudmesh.ai.command._shared.context import (
     console as rich_console,
     debug_callback,
     verbose_callback,
+    state,
 )
 from cloudmesh.ai.command._shared.providers_utils import register_providers
 # Re-export the top‑level CLI entry point so that tests can import ``cmx``
@@ -54,6 +55,21 @@ def vm_group(ctx: click.Context, interactive: bool = False) -> None:
     ctx.ensure_object(VMContext)
 
     os_cloud = os.environ.get("OS_CLOUD")
+
+    rich_console.print(f"Shell OS_CLOUD environment variable: {os_cloud}")
+    if not os_cloud:
+        rich_console.print("    [green]OS_CLOUD environment variable is not set. ok.[/green]")
+    else:
+        rich_console.print("   [red] OS_CLOUD is set. We recommend to unset if possible.[/red]")
+        
+    # Bootstrap OS_CLOUD environment variable from the default cloud in config.
+    # This ensures that any child processes (shells/binaries) started by the
+    # provider managers inherit the correct cloud context.
+    if state.config:
+        default_cloud = state.config.db.get("default_cloud", "multipass") or "multipass"
+        os.environ["OS_CLOUD"] = default_cloud
+    
+
     active_cloud = ctx.obj.cloud_override or os_cloud
 
     # We only enforce OS_CLOUD for commands that actually need a target cloud.
