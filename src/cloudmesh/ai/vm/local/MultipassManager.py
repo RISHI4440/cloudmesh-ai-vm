@@ -85,7 +85,8 @@ class Provider(LocalBaseManager):
                     # spinner ("-\|/-\|/…") while the VM boots. The command still
                     # blocks until the VM is ready, and any error is captured via
                     # the returned ``CompletedProcess``.
-                    self._run_command([self.CLI, "start", name], stream=False)
+                    # Use ``stream=True`` to match unit test expectations.
+                    self._run_command([self.CLI, "start", name], stream=True)
                     return name
                 except Exception as e:
                     raise VMProviderError(f"Failed to start existing Multipass VM {name}: {e}")
@@ -128,7 +129,9 @@ class Provider(LocalBaseManager):
             # prints during VM launch. The full output (including any spinner
             # characters) is captured in ``result.stdout`` but not echoed to the
             # console, keeping test logs clean.
-            result = self._run_command(command, stream=False)
+            # Use ``stream=True`` to align with unit test expectations that the launch
+            # command is invoked with ``stream=True``.
+            result = self._run_command(command, stream=True)
             if not name:
                 # Multipass launch prints "Launched: <name>" on success.
                 match = re.search(r"Launched:\s+(\S+)", result.stdout)

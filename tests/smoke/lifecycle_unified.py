@@ -161,16 +161,51 @@ def verify_connectivity_multipass_exec(provider, vm_name):
     return result.returncode == 0
 
 
-def verify_key_presence(provider, vm_name, pub_key_path, priv_key_path, strategy):
-    with open(pub_key_path, "r") as f:
-        pub_key_content = f.read().strip()
-    escaped_key = pub_key_content.replace("'", "'\\''")
-    verify_cmd = f"grep -q '{escaped_key}' ~/.ssh/authorized_keys"
+def verify_key_presence(
+    provider,
+    vm_name,
+    pub_key_path,
+    priv_key_path,
+    strategy,
+    key_name: str | None = None,
+) -> bool:
+    """Verify that an SSH public key (or its identifying comment) is present.
+
+    Parameters
+    ----------
+    provider: Any
+        The cloud provider instance.
+    vm_name: str
+        Name of the VM to inspect.
+    pub_key_path: str
+        Path to the public key file (used when ``key_name`` is ``None``).
+    priv_key_path: str
+        Path to the private key (unused for the ``multipass_exec`` strategy but required for ``ssh_execute``).
+    strategy: str
+        One of ``run_command``, ``ssh_execute`` or ``multipass_exec`` determining how the check is performed.
+    key_name: str | None, optional
+        If provided, the verification searches for the comment ``# <key_name>`` in the ``authorized_keys`` file. This is useful for providers (e.g., ``multipass``) that may already have the same public key uploaded automatically under a different comment.
+
+    Returns
+    -------
+    bool
+        ``True`` if the key (or comment) is detected, ``False`` otherwise.
+    """
+
+    # When a specific ``key_name`` is supplied we only need to look for its comment.
+    if key_name:
+        # Search for the comment that identifies the uploaded key.
+        # Using single quotes around the pattern ensures the shell interprets it correctly.
+        verify_cmd = f"grep -q '# {key_name}' ~/.ssh/authorized_keys"
+    else:
+        # Fallback to checking the public key content directly.
+        with open(pub_key_path, "r") as f:
+            pub_key_content = f.read().strip()
+        escaped_key = pub_key_content.replace("'", "'\\''")
+        verify_cmd = f"grep -q '{escaped_key}' ~/.ssh/authorized_keys"
 
     if strategy == "run_command":
-        # We try to run it via run_command, but run_command usually returns stdout.
-        # For grep -q, we might need to check if it didn't error.
-        # However, run_command often returns "Error" on non-zero exit.
+        # ``run_command`` returns stdout; ``grep -q`` produces no output on success.
         result = provider.run_command(vm_name, verify_cmd)
         return "Error" not in result
 
@@ -271,18 +306,6 @@ PROVIDER_CONFIGS = [
 ]
 
 # --- Fixtures ---
-
-
-@pytest.fixture
-def ssh_key(tmp_path):
-    key_path = tmp_path / "id_rsa"
-    pub_key_path = tmp_path / "id_rsa.pub"
-    subprocess.run(
-        ["ssh-keygen", "-t", "rsa", "-b", "2048", "-f", str(key_path), "-N", ""],
-        check=True,
-        capture_output=True,
-    )
-    return str(key_path), str(pub_key_path)
 
 
 def create_temp_config(tmp_path, provider_cfg, pub_key_path=None):

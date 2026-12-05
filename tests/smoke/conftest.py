@@ -1,9 +1,30 @@
 import os
+import re
+import subprocess
+import uuid
+import shutil
+from pathlib import Path
 
 import pytest
 
 from cloudmesh.ai.vm.factory import factory
 from cloudmesh.ai.vm.state_manager import StateManager
+
+# ---------------------------------------------------------------------------
+# Shared fixtures for the API‑style smoke tests (Phase A‑E).
+# ---------------------------------------------------------------------------
+
+# Import utilities from the unified lifecycle module. The relative import works
+# because ``conftest.py`` lives in ``tests/smoke`` and ``lifecycle_unified.py`` is a
+# sibling module.
+from .lifecycle_unified import (
+    ProviderTestConfig,
+    PROVIDER_CONFIGS,
+    create_temp_config,
+    verify_connectivity_multipass_exec,
+    verify_connectivity_ssh_execute,
+    verify_connectivity_run_command,
+)
 
 
 @pytest.fixture(scope="session", autouse=True)
@@ -49,4 +70,127 @@ def smoke_cleanup():
         except Exception:
             # Ignore providers that are not configured or fail to initialize
             # We don't want to fail the test suite because a provider we don't use is missing
+            pass
+
+
+# (Import block removed – will be inserted near the top of the file)
+
+
+@pytest.fixture(scope="session")
+def ssh_key(tmp_path_factory: pytest.TempPathFactory):
+    """Generate an RSA key pair and start a fresh ``ssh-agent`` for the session.
+
+    The agent is terminated and the related environment variables are cleaned up
+    after the test session finishes.
+    """
+    tmp_dir: Path = tmp_path_factory.mktemp("ssh-agent")
+    priv_key = tmp_dir / "id_rsa"
+    pub_key = tmp_dir / "id_rsa.pub"
+
+    # Generate a key pair without a passphrase.
+    subprocess.run(
+        ["ssh-keygen", "-t", "rsa", "-b", "2048", "-f", str(priv_key), "-N", ""],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+
+    # Start a new ssh‑agent and capture its environment variables.
+    agent_res = subprocess.run(["ssh-agent", "-s"], capture_output=True, text=True, check=True)
+    for line in agent_res.stdout.splitlines():
+        if m := re.search(r"SSH_AUTH_SOCK=([^;]+)", line):
+            os.environ["SSH_AUTH_SOCK"] = m.group(1)
+        if m := re.search(r"SSH_AGENT_PID=([0-9]+)", line):
+            os.environ["SSH_AGENT_PID"] = m.group(1)
+
+    # Add the private key to the agent (no passphrase).
+    subprocess.run(["ssh-add", str(priv_key)], check=True)
+
+    try:
+        yield str(priv_key), str(pub_key)
+    finally:
+        # Terminate the temporary ssh‑agent.
+        subprocess.run(
+            ["ssh-agent", "-k"],
+            env={k: v for k, v in os.environ.items() if k.startswith("SSH_")},
+            check=False,
+        )
+
+
+@pytest.fixture(
+    scope="session",
+    params=[
+        cfg
+        for cfg in PROVIDER_CONFIGS
+        if (cfg.skip_condition is None or not cfg.skip_condition())
+        and (shutil.which(cfg.name) is not None or shutil.which(f"{cfg.name}ctl") is not None)
+    ],
+    ids=lambda cfg: cfg.name,
+)
+def provider_cfg(request: pytest.FixtureRequest) -> ProviderTestConfig:
+    """Yield a :class:`ProviderTestConfig` for the current parametrisation.
+
+    Scoped to ``session`` so that ``provider_obj`` (which is also session scoped)
+    can safely depend on it without a ``ScopeMismatch`` error.
+    """
+    return request.param
+    return request.param
+
+
+@pytest.fixture(scope="session")
+def provider_obj(provider_cfg: ProviderTestConfig, tmp_path_factory: pytest.TempPathFactory):
+    """Instantiate the provider under test using a temporary ``clouds.yaml``.
+
+    The temporary configuration is created with ``create_temp_config`` which
+    injects any required test‑specific values (e.g. a temporary public key).
+    """
+    # ``create_temp_config`` writes the file under ``<tmp>/ .config/cloudmesh/clouds.yaml``.
+    config_root = tmp_path_factory.mktemp("config")
+    config_file = create_temp_config(config_root, provider_cfg)
+    state = StateManager(str(config_file))
+
+    # Ensure the provider class is registered for the factory.
+    factory.register(provider_cfg.name, provider_cfg.provider_class)
+    return factory.create(provider_cfg.name, state.config)
+
+
+@pytest.fixture(scope="module")
+def running_vm(provider_obj, provider_cfg: ProviderTestConfig, ssh_key):
+    """Start a VM for the provider and yield ``(vm_name, pub_key, priv_key)``.
+
+    The fixture starts the VM once per provider (module scope) and verifies the
+    expected connectivity strategy before yielding.  Cleanup is performed in the
+    dedicated ``test_e_cleanup`` phase, but we also attempt a best‑effort delete
+    in ``finally`` to avoid orphaned VMs if earlier phases fail.
+    """
+    priv_key_path, pub_key_path = ssh_key
+    vm_name = f"test-{provider_cfg.name}-{uuid.uuid4().hex[:6]}"
+
+    # Remove any stale VM with the same name.
+    try:
+        provider_obj.delete(vm_name)
+    except Exception:
+        pass
+
+    # Start the VM.
+    provider_obj.start(name=vm_name)
+
+    # Verify connectivity according to the configured strategy.
+    strategy = provider_cfg.connectivity_strategy
+    if strategy == "run_command":
+        assert verify_connectivity_run_command(provider_obj, vm_name)
+    elif strategy == "ssh_execute":
+        assert verify_connectivity_ssh_execute(provider_obj, vm_name, priv_key_path)
+    elif strategy == "multipass_exec":
+        assert verify_connectivity_multipass_exec(provider_obj, vm_name)
+    else:
+        pytest.fail(f"Unknown connectivity strategy: {strategy}")
+
+    try:
+        yield vm_name, pub_key_path, priv_key_path
+    finally:
+        # Defensive cleanup – the dedicated cleanup phase will also delete.
+        try:
+            provider_obj.delete(vm_name)
+        except Exception:
             pass
