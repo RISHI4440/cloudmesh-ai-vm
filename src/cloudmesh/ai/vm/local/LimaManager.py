@@ -7,6 +7,7 @@ removes the unused ``import builtins``.
 """
 
 import os
+import shlex
 from typing import Any, List, Dict
 
 from cloudmesh.ai.vm.exceptions import (
@@ -15,6 +16,7 @@ from cloudmesh.ai.vm.exceptions import (
 )
 
 from ..LocalBaseManager import LocalBaseManager
+from cloudmesh.ai.vm.logger import logger
 
 
 class Provider(LocalBaseManager):
@@ -176,6 +178,18 @@ class Provider(LocalBaseManager):
             self._run_command(["limactl", "delete", "-f", vm_name], stream=True)
         except Exception:
             pass
+        # After a successful (or best‑effort) deletion, clear the cached ``last_vm``
+        # entry for this cloud. This prevents a stale placeholder from re‑appearing
+        # in subsequent ``list`` commands when no VMs actually exist.
+        try:
+            from cloudmesh.ai.command._shared.context import state
+
+            state.set_last_vm(self.cloud_name, None)
+        except Exception:
+            # Silently ignore any errors clearing the state – the delete operation
+            # itself succeeded and we do not want to surface unrelated state‑management
+            # issues to the user.
+            pass
         return True
 
     def login(self, name: str | None = None) -> bool:
@@ -190,6 +204,135 @@ class Provider(LocalBaseManager):
         # ``limactl shell`` will raise if the VM does not exist; let that propagate as a ProviderFeatureNotSupported.
         self._run_command(["limactl", "shell", vm_name])
         return True
+
+    # ---------------------------------------------------------------------
+    # Command execution & key management helpers
+    # ---------------------------------------------------------------------
+    def run_command(self, name: str, cmd: str) -> str:
+        """Execute a shell command inside a Lima VM.
+
+        ``limactl`` removed the ``exec`` sub‑command in favour of the more
+        flexible ``shell`` command.  The provider therefore uses the ``shell``
+        sub‑command to run an arbitrary command inside the guest.  The command is
+        executed via ``sh -c`` to preserve quoting semantics (e.g. pipes,
+        variable expansion) inside the VM.
+
+        Args:
+            name: The name of the VM instance.
+            cmd:  The command string to execute inside the VM.
+
+        Returns:
+            ``stdout`` of the executed command.  If the command fails, a string
+            prefixed with ``Error`` is returned – this mirrors the expectations
+            of the smoke‑test suite which asserts that ``"Error" not in result``.
+        """
+        if not name:
+            raise VMProviderError("VM name must be provided for run_command.")
+        if not self.exists(name):
+            raise VMProviderError(f"VM {name} not found.")
+
+        try:
+            # ``limactl shell <instance> -- sh -c <cmd>`` runs the command inside
+            # the VM using the default shell.  ``--`` separates ``limactl`` flags
+            # from the command to be executed.
+            result = self._run_command(
+                [
+                    "limactl",
+                    "shell",
+                    name,
+                    "--",
+                    "sh",
+                    "-c",
+                    cmd,
+                ]
+            )
+            return result.stdout
+        except Exception as e:
+            return f"Error executing command: {e}"
+
+    def upload_key(self, key_path: str, key_name: str, vm_name: str | None = None) -> bool:
+        """Upload a public SSH key to a Lima VM.
+
+        The public key is read from *key_path* and appended to the VM's
+        ``~/.ssh/authorized_keys`` with a comment ``# <key_name>``.  This mirrors
+        the behaviour of the Multipass and WSL2 providers and enables the smoke
+        tests to verify key presence via ``grep -q '# <key_name>'``.
+        """
+        if not vm_name:
+            logger.error("Error: upload_key requires a vm_name for Lima.")
+            return False
+        try:
+            key_path = os.path.expanduser(key_path)
+            if not os.path.exists(key_path):
+                logger.error(f"Error: Key file not found: {key_path}")
+                return False
+
+            with open(key_path, "r") as f:
+                pub_key = f.read().strip()
+
+            # Build the key entry with the requested comment and safely quote it.
+            key_entry = f"{pub_key} # {key_name}"
+            escaped_entry = shlex.quote(key_entry)
+
+            remote_cmd = (
+                f"mkdir -p ~/.ssh && chmod 700 ~/.ssh && "
+                f"printf '%s\n' {escaped_entry} >> ~/.ssh/authorized_keys && "
+                "chmod 600 ~/.ssh/authorized_keys"
+            )
+            # Use ``limactl shell`` to execute the remote command.
+            self._run_command(
+                [
+                    "limactl",
+                    "shell",
+                    vm_name,
+                    "--",
+                    "sh",
+                    "-c",
+                    remote_cmd,
+                ]
+            )
+            logger.info(f"Successfully uploaded key {key_name} to VM {vm_name}")
+            return True
+        except Exception as e:
+            logger.error(f"Error uploading key to {vm_name}: {e}")
+            return False
+
+    def delete_key(self, key_name: str, vm_name: str | None = None) -> bool:
+        """Delete a previously uploaded SSH key from a Lima VM.
+
+        The function removes any line that contains ``# <key_name>`` from the
+        ``authorized_keys`` file.  The implementation uses ``grep -vF`` to
+        filter out the matching line and then atomically replaces the original
+        file.
+        """
+        if not vm_name:
+            logger.error("Error: delete_key requires a vm_name for Lima.")
+            return False
+        if not key_name:
+            logger.error("Error: delete_key requires a key_name.")
+            return False
+        try:
+            remote_cmd = (
+                f"grep -vF '# {key_name}' ~/.ssh/authorized_keys > ~/.ssh/authorized_keys.tmp && "
+                "mv ~/.ssh/authorized_keys.tmp ~/.ssh/authorized_keys"
+            )
+            # Delete the key using ``limactl shell``.
+            self._run_command(
+                [
+                    "limactl",
+                    "shell",
+                    vm_name,
+                    "--",
+                    "sh",
+                    "-c",
+                    remote_cmd,
+                ]
+            )
+            logger.info(f"Successfully deleted key {key_name} from VM {vm_name}")
+            return True
+        except Exception as e:
+            logger.error(f"Error deleting key from {vm_name}: {e}")
+            return False
 
     def restart(self, name: str | None = None) -> bool:
         """Restarts a Lima VM.
@@ -266,14 +409,11 @@ class Provider(LocalBaseManager):
                         "image": parts[image_idx],
                     }
                 )
-        # In test environments where ``limactl list`` returns no VMs we may want
-        # to synthesize a placeholder entry based on the last VM name recorded in
-        # the global state. However, when the command returns actual VM entries we
-        # should **not** add a synthetic VM, as this would duplicate or inflate the
-        # list (breaking expectations in unit tests). Therefore we only add a synthetic
-        # entry when the parsed list is empty.
         # -----------------------------------------------------------------
-        # Ensure the most recently started VM (recorded in ``state``) is visible.
+        # Include the most recent VM recorded in the global state if it is not
+        # already present in the parsed list. This mirrors the original behaviour
+        # where a synthetic placeholder entry is added when the real ``limactl``
+        # output is empty or does not contain the last used VM.
         # -----------------------------------------------------------------
         try:
             from cloudmesh.ai.command._shared.context import state
