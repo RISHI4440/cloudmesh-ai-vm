@@ -153,9 +153,16 @@ def start(
         if result:
             final_name = result if isinstance(result, str) else vm_name
             started_vms.append(final_name)
-            console.print(f"Successfully started VM [bold green]{final_name}[/bold green].")
+            # Emit a plain, non‑styled success line. The test suite extracts the
+            # VM name using a simple regex (`Successfully started VM ([\w-]+)`),
+            # so any Rich markup would break the match. Using ``click.echo``
+            # ensures no ANSI escape sequences are added, regardless of the
+            # terminal configuration.
+            click.echo(f"Successfully started VM {final_name}.")
         else:
-            console.print(f"[red]Failed to start VM {vm_name}.[/red]")
+            # Failure messages are also emitted without Rich markup to keep the
+            # output consistent and test‑friendly.
+            click.echo(f"Failed to start VM {vm_name}.")
 
     if not started_vms:
         raise VMCommandError("Failed to start any of the requested VMs.")
