@@ -1,8 +1,9 @@
-from pathlib import Path
-from typing import Any, List, Dict
-
-import yaml
-import re
+  1 | from pathlib import Path
+  2 | from typing import Any, List, Dict
+  3 | 
+  4 | import yaml
+  5 | import re
+  6 | import subprocess  # needed for type hint in _run_command signature
 
 from cloudmesh.ai.vm.CloudBaseManager import CloudBaseManager
 from cloudmesh.ai.vm.exceptions import (
