@@ -71,7 +71,9 @@ def _render_vms(cloud_name, vms):
 
     # Title includes the provider name for clarity.
     title = f"VMs on {cloud_name}"
-    render_table(title, headers, rows)
+    # Prevent the "Name" column from being truncated or wrapped, ensuring the
+    # full VM identifier is preserved in CLI output.
+    render_table(title, headers, rows, no_wrap=["Name"])
     return True
 
 
