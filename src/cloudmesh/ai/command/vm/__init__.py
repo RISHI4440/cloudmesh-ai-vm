@@ -64,6 +64,11 @@ def vm_group(ctx: click.Context, interactive: bool = False) -> None:
             f"OS_CLOUD environment variable is set to '{os_cloud}'. Please unset it before running the command."
         )
 
+    # Ensure a minimal terminal capability for CI environments.
+    # Setting TERM to "dumb" prevents interactive prompts and disables
+    # advanced terminal features that can cause flaky test behavior.
+    os.environ["TERM"] = "dumb"
+
     rich_console.print(f"Shell OS_CLOUD environment variable: {os_cloud}")
     rich_console.print("    [green]OS_CLOUD environment variable is not set. ok.[/green]")
 
