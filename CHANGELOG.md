@@ -31,6 +31,11 @@
 
 ### Fixed
 - Updated `cmx vm ssh` and `cmx vm key upload` commands to use the new global `resolve_key_path` helper. This ensures the correct private key is used for SSH connections and eliminates the public‑key‑only bug that caused permission errors. The change also standardizes key handling across the CLI.
+
+## [1.9.4] - 2026-12-05
+
+### Fixed
+- Multipass `cmx vm start` now automatically uploads the user's SSH public key after launching a VM. This enables `cmx vm ssh` to work immediately without a manual key‑upload step.
 ## [1.8.0] - 2026-10-31
 
 ### Added
