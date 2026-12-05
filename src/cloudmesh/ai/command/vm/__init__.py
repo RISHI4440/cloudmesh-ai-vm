@@ -15,6 +15,7 @@ from cloudmesh.ai.command._shared.context import (
     verbose_callback,
     state,
 )
+from cloudmesh.ai.vm.providers import PROVIDER_MAP
 from cloudmesh.ai.command._shared.providers_utils import register_providers
 from cloudmesh.ai.command._shared.utils import load_commands_recursively
 
@@ -59,15 +60,27 @@ def vm_group(ctx: click.Context, interactive: bool = False) -> None:
     # the CLI test suite, because many local‑provider commands (e.g. Multipass) rely
     # on the variable being absent.  Raising ``click.ClickException`` aborts the
     # command with a non‑zero exit code, causing the test to fail.
-    if os_cloud:
+    # If OS_CLOUD is set to an unknown provider, abort. Otherwise, allow using the
+    # environment variable to force a specific provider (e.g., in smoke tests).
+    if os_cloud and os_cloud.lower() not in PROVIDER_MAP:
         raise click.ClickException(
             f"OS_CLOUD environment variable is set to '{os_cloud}'. Please unset it before running the command."
         )
 
     # Ensure a minimal terminal capability for CI environments.
-    # Setting TERM to "dumb" prevents interactive prompts and disables
-    # advanced terminal features that can cause flaky test behavior.
-    os.environ["TERM"] = "dumb"
+    # The original implementation unconditionally forced ``TERM`` to "dumb"
+    # which limited ``rich``'s ability to detect the actual terminal width.
+    # As a result, table output was truncated even when the user had a wide
+    # terminal, leading to missing columns and unreadable VM listings.
+    #
+    # To restore the previous, expected behaviour we only force the dumb
+    # terminal when running in a continuous‑integration environment.  CI
+    # pipelines typically set the ``CI`` environment variable (supported by
+    # GitHub Actions, GitLab CI, Travis, etc.).  By checking for this flag we
+    # preserve the reliable behaviour for automated tests while allowing a
+    # proper terminal width detection for interactive use.
+    if os.getenv("CI"):
+        os.environ["TERM"] = "dumb"
 
     rich_console.print(f"Shell OS_CLOUD environment variable: {os_cloud}")
     rich_console.print("    [green]OS_CLOUD environment variable is not set. ok.[/green]")
@@ -81,7 +94,8 @@ def vm_group(ctx: click.Context, interactive: bool = False) -> None:
         # environment variable. Setting it can interfere with test expectations
         # (e.g., the Multipass smoke test prints "OS_CLOUD environment variable: None").
         # Therefore, we only propagate OS_CLOUD for non‑local clouds.
-        if default_cloud.lower() != "multipass":
+        # Exclude local providers (multipass and lima) from OS_CLOUD propagation.
+        if default_cloud.lower() not in {"multipass", "lima"}:
             os.environ["OS_CLOUD"] = default_cloud
 
     active_cloud = ctx.obj.cloud_override or os_cloud

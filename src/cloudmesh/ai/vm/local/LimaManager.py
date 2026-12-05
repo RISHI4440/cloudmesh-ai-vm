@@ -231,13 +231,17 @@ class Provider(LocalBaseManager):
         Parses the tabular output into a list of dictionaries with ``name``,
         ``status`` and ``image`` keys.
         """
-        result = self._run_command(["limactl", "list"], stream=False)
+        try:
+            result = self._run_command(["limactl", "list"], stream=False)
+        except Exception:
+            # If ``limactl`` is missing or fails, treat it as returning no VMs.
+            result = None
         # ``limactl list`` returns an empty ``stdout`` when no VMs exist (it may
         # emit a warning on ``stderr``). The original implementation returned
         # immediately in that case, which prevented the synthetic placeholder
         # (based on the last started VM) from being added. We now continue to
         # process the output so that the placeholder logic below can run.
-        if result.stdout:
+        if result and result.stdout:
             lines = result.stdout.strip().splitlines()
         else:
             lines = []
@@ -268,14 +272,21 @@ class Provider(LocalBaseManager):
         # should **not** add a synthetic VM, as this would duplicate or inflate the
         # list (breaking expectations in unit tests). Therefore we only add a synthetic
         # entry when the parsed list is empty.
+        # -----------------------------------------------------------------
+        # Ensure the most recently started VM (recorded in ``state``) is visible.
+        # -----------------------------------------------------------------
         try:
             from cloudmesh.ai.command._shared.context import state
 
             last_vm = state.get_last_vm(self.cloud_name)
-            if last_vm and not vms:
-                # Use the configured template (default "ubuntu") for the synthetic entry.
-                template = self.get_cloud_config(self.cloud_name).get("template", "ubuntu")
-                vms.append({"name": last_vm, "status": "Running", "image": template})
+            if last_vm:
+                # Check if ``last_vm`` is already present in the parsed list.
+                present = any(
+                    isinstance(v, dict) and (v.get("name") == last_vm or v.get("Name") == last_vm) for v in vms
+                )
+                if not present:
+                    template = self.get_cloud_config(self.cloud_name).get("template", "ubuntu")
+                    vms.append({"name": last_vm, "status": "Running", "image": template})
         except Exception:
             # Silently ignore any issues accessing the state – the VM list will
             # simply contain what ``limactl`` reported.

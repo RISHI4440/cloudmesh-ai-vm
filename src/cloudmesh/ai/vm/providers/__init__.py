@@ -229,3 +229,15 @@ def get_provider(cloud_name: str):
         raise VMProviderError(
             f"Failed to instantiate provider {provider_class.__name__} for cloud {cloud_name}: {e}"
         ) from e
+
+
+def get_provider_classes() -> list[str]:
+    """Return a list of available provider identifiers.
+
+    The original codebase exposed a ``get_provider_classes`` helper used by the
+    test suite to verify that providers can be discovered without optional
+    dependencies (e.g., ``chi`` for the Chameleon provider).  It simply returns
+    the keys of ``PROVIDER_MAP`` which represent the provider names such as
+    ``"lima"``, ``"multipass"``, etc.
+    """
+    return list(PROVIDER_MAP.keys())

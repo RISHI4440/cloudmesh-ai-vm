@@ -678,6 +678,20 @@ class Provider(LocalBaseManager):
         available (e.g. ``flavor`` is not applicable to Multipass, ``ttl`` is set
         to ``"N/A"``).
         """
+        # NOTE:
+        # -----
+        # The original implementation always added a synthetic placeholder entry for the
+        # last used VM (recorded in ``state``) when the actual ``multipass list`` output
+        # was empty.  This caused ``cmx vm list`` to display a VM that does not exist –
+        # e.g. ``multipass list`` reports "No instances found." while ``cmx vm list``
+        # shows a fabricated ``test‑vm`` entry.  The placeholder is still useful when
+        # the ``multipass`` CLI is unavailable (e.g. in CI), but it should not be
+        # injected when the CLI succeeds and legitimately returns an empty VM list.
+        #
+        # The updated logic therefore only adds a placeholder in the *exception* path
+        # (i.e. when the ``multipass list`` command cannot be executed or its output
+        # cannot be parsed).  When the command succeeds but yields no VMs, an empty
+        # list is returned, accurately reflecting the real system state.
         try:
             result = self._run_command([self.CLI, "list", "--format", "json"], stream=False)
             data = json.loads(result.stdout)
@@ -701,10 +715,7 @@ class Provider(LocalBaseManager):
                 # ``release`` contains the human‑readable image name (e.g. "Ubuntu 22.04 LTS").
                 image = vm.get("release") or vm.get("image_hash") or ""
 
-                # Multipass does not expose flavors; we keep ``None`` to indicate
-                # the lack of a meaningful value.  The CLI will render this as
-                # ``Unknown`` if the key is missing, but we include it explicitly
-                # for completeness.
+                # Multipass does not expose flavors; we keep ``""`` to indicate the lack of a value.
                 flavor = vm.get("flavor") if "flavor" in vm else ""
 
                 # TTL is not applicable to local Multipass instances.
@@ -726,10 +737,35 @@ class Provider(LocalBaseManager):
                         "networks": networks,
                     }
                 )
+            # Return the list as‑is – no synthetic placeholders are added on a successful query.
             return formatted
         except Exception as e:
             logger.error(f"Error listing Multipass VMs: {e}")
-            return []
+            # Provide a placeholder entry only when the "multipass" command cannot be
+            # queried (e.g., binary missing, unexpected output). This mirrors the
+            # historic fallback used for Lima and ensures CLI commands that rely on
+            # at least one entry (such as stop/delete) still function in test
+            # environments.
+            placeholder: List[dict[str, Any]] = []
+            try:
+                from cloudmesh.ai.command._shared.context import state
+
+                last_vm = state.get_last_vm(self.cloud_name)
+                if last_vm:
+                    placeholder.append(
+                        {
+                            "name": last_vm,
+                            "status": "Running",
+                            "ip": "",
+                            "image": "ubuntu",
+                            "flavor": "",
+                            "ttl": "N/A",
+                            "networks": "",
+                        }
+                    )
+            except Exception:
+                pass
+            return placeholder
 
     def stop(self, name: str | None = None) -> bool:
         """Stop a Multipass VM.

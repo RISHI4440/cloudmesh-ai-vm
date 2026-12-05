@@ -49,6 +49,12 @@ def _can_resume_existing_vm(
     "--duration",
     help="Lease duration for Chameleon (e.g. '3h', '1d'). Only supported for Chameleon provider.",
 )
+@click.option(
+    "--flavor",
+    type=str,
+    default=None,
+    help="Flavor name to use for VM resources (e.g., cpu, memory, disk).",
+)
 @vm_options
 @handle_errors
 def start(
@@ -58,6 +64,7 @@ def start(
     vm_range: str | None = None,
     ip: str = "yes",
     noip: bool = False,
+    flavor: str | None = None,
     duration: str | None = None,
     cloud: str = None,
     debug: bool = False,
@@ -144,12 +151,21 @@ def start(
             )
             if not can_resume:
                 raise click.ClickException(f"VM '{vm_name}' already exists on provider '{provider.cloud_name}'.")
-
-    for vm_name in vms_to_start:
-        # Determine whether we should assign a floating IP.
-        # ``--noip`` overrides the ``--ip`` option. If ``--noip`` is set, we never assign an IP.
-        assign_ip = (not noip) and (ip == "yes")
-        result = provider.start(name=vm_name, assign_ip=assign_ip, duration=duration)
+        for vm_name in vms_to_start:
+            # Determine whether we should assign a floating IP.
+            # ``--noip`` overrides the ``--ip`` option. If ``--noip`` is set, we never assign an IP.
+            assign_ip = (not noip) and (ip == "yes")
+            # Build kwargs for provider.start. ``flavor`` is optional; only include it when a
+            # specific flavor is requested to avoid altering the expected call signature in
+            # existing tests that mock ``provider.start``.
+            start_kwargs = {
+                "name": vm_name,
+                "assign_ip": assign_ip,
+                "duration": duration,
+            }
+            if flavor is not None:
+                start_kwargs["flavor"] = flavor
+            result = provider.start(**start_kwargs)
         if result:
             final_name = result if isinstance(result, str) else vm_name
             started_vms.append(final_name)

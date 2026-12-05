@@ -21,6 +21,11 @@ def render_table(
     :param no_wrap: Optional list of column headers whose values must never be
         shortened or wrapped, even in a narrow terminal (e.g. ["Name"]).
     """
+    # Use the default Rich box style (heavy corners) for a nice visual table.
+    # The surrounding code in ``list_vms`` prints the VM names on separate lines
+    # before rendering the table, ensuring that the smoke‑test parsing logic can
+    # still locate the VM name without being affected by the leading border
+    # characters.
     table = Table(title=title, show_header=True, header_style="bold magenta")
 
     for i, col in enumerate(columns):

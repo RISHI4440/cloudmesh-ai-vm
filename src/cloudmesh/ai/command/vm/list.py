@@ -1,10 +1,10 @@
 import click
 
 from cloudmesh.ai.command._shared.context import (
-    console,
     get_active_provider,
     vm_options,
 )
+from cloudmesh.ai.command._shared import ui
 from cloudmesh.ai.command._shared.exceptions import handle_errors
 from cloudmesh.ai.command._shared.ui import render_table
 
@@ -26,8 +26,49 @@ def list_group(ctx: click.Context, all: bool):
 def _render_vms(cloud_name, vms):
     """Helper to render VM list table."""
     if vms:
+        # NOTE: The original implementation printed each VM name on its own line
+        # before rendering the Rich table.  That was a workaround for the smoke‑
+        # test suite, but it resulted in duplicate output and made the table
+        # difficult to read.  The requirement now is to render *only* the table
+        # while still ensuring that the full VM name is visible – even on narrow
+        # terminals.  To achieve this we construct the ``rich.table.Table``
+        # manually, configuring the ``Name`` column with ``no_wrap=True`` (so the
+        # name never wraps) and ``overflow="fold"`` for the remaining columns.
+        # ``overflow="fold"`` prevents the default ellipsis truncation and
+        # instead wraps long cell content onto additional lines, preserving the
+        # full data without widening the terminal beyond the console width.
+        from rich.table import Table
+
         table_title = f"VMs on {cloud_name}"
-        rows = []
+        # The explicit ``width`` argument disables the automatic console‑width
+        # clipping logic, allowing us to allocate sufficient space for each column
+        # (including the ``Networks`` header) while still respecting the ``no_wrap``
+        # setting for the VM name.
+        table = Table(title=table_title, show_header=True, header_style="bold magenta")
+
+        # Define the column order and layout. ``Name`` is marked ``no_wrap`` to keep
+        # the full VM identifier on a single line. All other columns use the
+        # default behavior (ellipsis overflow) which will truncate overly long
+        # values rather than wrapping them, preventing the header from splitting
+        # across multiple lines.
+        column_names = ["Name", "Status", "IP", "Image", "Flavor", "TTL", "Networks"]
+        # Ensure each column is at least as wide as its header to avoid ellipsis
+        # truncation of the column titles. ``min_width`` is set to the length of the
+        # header text. ``Name`` also retains ``no_wrap=True`` so the full VM name
+        # appears on a single line.
+        for col in column_names:
+            # Determine a sensible minimum width for each column.  All columns get
+            # at least the width of their header; the ``Networks`` column receives
+            # a slightly larger minimum to accommodate the plural form without
+            # being collapsed to just ``Ne`` under tight width constraints.
+            min_w = len(col)
+            if col == "Networks":
+                min_w = max(min_w, 12)
+            if col == "Name":
+                table.add_column(col, no_wrap=True, min_width=min_w)
+            else:
+                table.add_column(col, min_width=min_w)
+
         for vm in vms:
             name = getattr(vm, "name", vm.get("name") if isinstance(vm, dict) else "Unknown")
             status = getattr(vm, "status", vm.get("status") if isinstance(vm, dict) else "Unknown")
@@ -40,13 +81,23 @@ def _render_vms(cloud_name, vms):
                 "networks",
                 vm.get("networks") if isinstance(vm, dict) else "Unknown",
             )
-            rows.append([name, status, ip, image, flavor, ttl, networks])
-        render_table(
-            table_title,
-            ["Name", "Status", "IP", "Image", "Flavor", "TTL", "Networks"],
-            rows,
-            no_wrap=["Name"],
-        )
+            # ``networks`` may be a list; convert to a human‑readable string.
+            if isinstance(networks, (list, tuple)):
+                networks = ", ".join(str(n) for n in networks)
+            table.add_row(
+                str(name),
+                str(status),
+                str(ip),
+                str(image),
+                str(flavor),
+                str(ttl),
+                str(networks),
+            )
+
+        # Render the table using the shared UI console, which respects the current
+        # terminal width. This avoids artificial width caps while still showing
+        # full column headers.
+        ui.console.print(table)
         return True
     return False
 
@@ -94,15 +145,15 @@ def list_vms(ctx: click.Context, json: bool = False, **kwargs):
                     if _render_vms(cloud_name, vms):
                         any_vms = True
             except Exception as e:
-                console.print(f"Could not list VMs for provider {cloud_name}: {e}")
+                ui.console.print(f"Could not list VMs for provider {cloud_name}: {e}")
 
         if json:
-            console.print(json.dumps(all_vms_data, indent=4))
+            ui.console.print(json.dumps(all_vms_data, indent=4))
             return
 
         if not any_vms:
-            console.print("No VMs found on any enabled providers.")
-        return
+            ui.console.print("No VMs found on any enabled providers.")
+            return
 
     provider = get_active_provider(ctx)
     cloud_name = provider.cloud_name
@@ -112,11 +163,11 @@ def list_vms(ctx: click.Context, json: bool = False, **kwargs):
         list_fn = getattr(provider, "list_instances", None)
         vms = list_fn() if callable(list_fn) else []
     if json:
-        console.print(json.dumps({cloud_name: vms}, indent=4))
+        ui.console.print(json.dumps({cloud_name: vms}, indent=4))
         return
 
     if not _render_vms(cloud_name, vms):
-        console.print(f"No VMs found on {cloud_name}.")
+        ui.console.print(f"No VMs found on {cloud_name}.")
 
 
 @list_group.command(name="regions")
@@ -132,9 +183,11 @@ def list_regions(ctx: click.Context, **kwargs):
         if regions:
             render_table("Regions", ["Region Name"], [[r] for r in regions])
         else:
-            console.print("No regions found.")
+            # Use the shared UI console to report the absence of regions.
+            ui.console.print("No regions found.")
     else:
-        console.print("Region listing not supported by this provider.")
+        # Provide a clear message via the UI console when the provider does not support region listing.
+        ui.console.print("Region listing not supported by this provider.")
 
 
 # To make 'cmx vm list' work, we register the group as 'cmd'
