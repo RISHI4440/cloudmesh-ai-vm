@@ -1,39 +1,32 @@
-import datetime
 import json
 import logging
 import os
 import warnings
-
 import yaml
+import builtins
+import time
+import traceback
+from contextlib import redirect_stdout
+from datetime import datetime, date, timedelta, timezone
+from io import StringIO
+from typing import Any
+
+# ``chi`` is imported lazily in ``_setup_chi_context`` to avoid heavy imports
+# during module load. It will be replaced by a ``MagicMock`` in the unit tests.
+import humanize
+from keystoneauth1.exceptions.catalog import EndpointNotFound
+from cloudmesh.ai.vm.CloudBaseManager import CloudBaseManager
+from cloudmesh.ai.vm.exceptions import ConfigError, VMProviderError, VMResourceError
+from cloudmesh.ai.vm.logger import logger
+from .ChameleonAuthManager import authenticate_chi_from_cloud
+
+chi = None
 
 # Suppress the specific neutronclient deprecation warning globally in this module
 warnings.filterwarnings("ignore", message=".*python binding code in neutronclient is deprecated.*")
 
 # Also suppress via logging in case the library uses logging.warning
 logging.getLogger("neutronclient").setLevel(logging.ERROR)
-
-import builtins
-import time
-import traceback
-from contextlib import redirect_stdout
-from datetime import datetime, timedelta, timezone
-from io import StringIO
-from typing import Any
-
-# ``chi`` is imported lazily in ``_setup_chi_context`` to avoid heavy imports
-# during module load. It will be replaced by a ``MagicMock`` in the unit tests.
-chi = None
-import humanize
-
-# Added import for endpoint validation exception. The OpenStack SDK and manager
-# are imported lazily inside ``start`` to avoid heavy imports during module load.
-from keystoneauth1.exceptions.catalog import EndpointNotFound
-
-from cloudmesh.ai.vm.CloudBaseManager import CloudBaseManager
-from cloudmesh.ai.vm.exceptions import ConfigError, VMProviderError, VMResourceError
-from cloudmesh.ai.vm.logger import logger
-
-from .ChameleonAuthManager import authenticate_chi_from_cloud
 
 
 def DDD(msg):
@@ -62,7 +55,11 @@ class Provider(CloudBaseManager):
 
     def _json_serial(self, obj):
         """JSON serializer for objects not serializable by default json code"""
-        if isinstance(obj, (datetime.datetime, datetime.date)):
+        # ``datetime`` refers to the ``datetime.datetime`` class imported above,
+        # and ``date`` is the ``datetime.date`` class.  Using the imported
+        # names avoids the need for the ``datetime`` module qualifier and fixes
+        # the previous redefinition conflict (F811).
+        if isinstance(obj, (datetime, date)):
             return obj.isoformat()
         return str(obj)
 
@@ -78,9 +75,12 @@ class Provider(CloudBaseManager):
                 "device_reservations",
             ]
 
-            for l in leases:
+            # Iterate over each lease and search for the reservation. Rename the
+            # loop variable from the ambiguous 'l' to a descriptive 'lease' to
+            # improve readability and avoid the E741 flake8 warning.
+            for lease in leases:
                 for res_type in res_types:
-                    reservations = getattr(l, res_type, [])
+                    reservations = getattr(lease, res_type, [])
                     for res in reservations:
                         r_id = res.get("id") if isinstance(res, dict) else getattr(res, "id", None)
                         if r_id == reservation_id:
@@ -92,11 +92,11 @@ class Provider(CloudBaseManager):
 
                             return {
                                 "lease": {
-                                    "name": get_val(l, "name"),
-                                    "id": get_val(l, "id"),
-                                    "status": get_val(l, "status"),
-                                    "start_date": get_val(l, "start_date"),
-                                    "end_date": get_val(l, "end_date"),
+                                    "name": get_val(lease, "name"),
+                                    "id": get_val(lease, "id"),
+                                    "status": get_val(lease, "status"),
+                                    "start_date": get_val(lease, "start_date"),
+                                    "end_date": get_val(lease, "end_date"),
                                 },
                                 "reservation": {
                                     "id": get_val(res, "id"),
@@ -907,7 +907,7 @@ class Provider(CloudBaseManager):
                         # Fallback: Manually fetch reservation details from leases list
                         # (Same logic used in _get_reservation_details)
                         leases = chi.lease.list_leases()
-                        for l in leases:
+                        for lease in leases:
                             res_types = [
                                 "flavor_reservations",
                                 "node_reservations",
@@ -916,7 +916,7 @@ class Provider(CloudBaseManager):
                                 "device_reservations",
                             ]
                             for res_type in res_types:
-                                reservations = getattr(l, res_type, [])
+                                reservations = getattr(lease, res_type, [])
                                 for res in reservations:
                                     r_id = res.get("id") if isinstance(res, dict) else getattr(res, "id", None)
                                     if r_id == lookup_val:
@@ -928,7 +928,11 @@ class Provider(CloudBaseManager):
                                         if isinstance(res_props, str):
                                             try:
                                                 res_props = json.loads(res_props)
-                                            except:
+                                            except json.JSONDecodeError as e:
+                                                # Log the JSON parsing error for debugging.
+                                                # The original behavior was to silently ignore
+                                                # malformed JSON and treat it as an empty dict.
+                                                logger.debug(f"Failed to parse resource_properties JSON: {e}")
                                                 res_props = {}
                                         if isinstance(res_props, dict) and res_props.get("name"):
                                             return res_props.get("name")
@@ -1005,7 +1009,7 @@ class Provider(CloudBaseManager):
 
         return str(ttl_str)
 
-    def list(self) -> builtins.list[dict[str, Any]]:
+    def list_instances(self) -> builtins.list[dict[str, Any]]:
         """Lists all Chameleon VMs with their reachable IP addresses and TTL."""
         if os.getenv("CLOUDMESH_CHAMELEON_MOCK") == "1":
             mock_name = getattr(self.__class__, "_mock_vm_name", None)
@@ -1027,80 +1031,88 @@ class Provider(CloudBaseManager):
         self._setup_chi_context()
         try:
             servers = chi.server.list_servers()
-
-            # 1. Pre-fetch all leases once to build a lookup map for flavors and end_dates
-            # This avoids the "N+1" query problem and repeated authentication messages.
-            res_lookup = {}
+            # Retrieve lease information for TTL and reservation details.
+            leases = chi.lease.list_leases()
+            # Mapping from lease name to TTL string.
             ttl_data = {}
-            try:
-                leases = chi.lease.list_leases()
-                for l in leases:
-                    ttl_name = l.__dict__["name"].replace("res-", "")
+            # Mapping from reservation ID to lookup details.
+            res_lookup = {}
+            for lease in leases:
+                ttl_name = lease.__dict__["name"].replace("res-", "")
+                try:
+                    ttl_str = None
+                    end_date = getattr(lease, "end_date", None)
+                    ttl_str = self.ttl_humanize(end_date)
+                    ttl_data[ttl_name] = ttl_str
+                except Exception as e:
+                    print(f"Error calculating TTL: {e}")
+                    print(f"Error calculating TTL: {e}")
+                end_date = getattr(lease, "end_date", None) if not isinstance(lease, dict) else lease.get("end_date")
+                res_types = [
+                    "flavor_reservations",
+                    "node_reservations",
+                    "fip_reservations",
+                    "network_reservations",
+                    "device_reservations",
+                ]
+                for res_type in res_types:
+                    reservations = getattr(lease, res_type, [])
+                    for res in reservations:
+                        r_id = res.get("id") if isinstance(res, dict) else getattr(res, "id", None)
+                        if r_id:
+                            props = (
+                                res.get("resource_properties", {})
+                                if isinstance(res, dict)
+                                else getattr(res, "resource_properties", {})
+                            )
+                            if isinstance(props, str):
+                                try:
+                                    props = json.loads(props)
+                                except json.JSONDecodeError as e:
+                                    # Log the JSON parsing error for debugging.
+                                    # The original behavior was to silently ignore
+                                    # malformed JSON and treat it as an empty dict.
+                                    logger.debug(f"Failed to parse resource_properties JSON: {e}")
+                                    props = {}
+                            tmp_name = props.get("name") if isinstance(props, dict) else "Unknown"
+                            res_lookup[r_id] = {
+                                "name": tmp_name,
+                                "end_date": end_date,
+                                "ttl": ttl_data.get(ttl_name, "N/A"),
+                                "vm_name": ttl_name,
+                            }
+                            # pprint(res_lookup[r_id])
+                            # pprint(ttl_data)
 
-                    try:
-                        ttl_str = None
-                        end_date = getattr(l, "end_date", None)
+                            res_lookup[r_id] = {
+                                "name": tmp_name,
+                                "end_date": end_date,
+                                "ttl": ttl_data.get(ttl_name, "N/A"),
+                                "vm_name": ttl_name,
+                            }
+                            # pprint(res_lookup[r_id])
+                    # pprint(ttl_data)
 
-                        ttl_str = self.ttl_humanize(end_date)
-                        ttl_data[ttl_name] = ttl_str
-                    except Exception as e:
-                        print(f"Error calculating TTL: {e}")
+        except Exception as e:
+            logger.debug(f"Could not pre-fetch leases: {e}")
 
-                    end_date = getattr(l, "end_date", None) if not isinstance(l, dict) else l.get("end_date")
-                    res_types = [
-                        "flavor_reservations",
-                        "node_reservations",
-                        "fip_reservations",
-                        "network_reservations",
-                        "device_reservations",
-                    ]
-                    for res_type in res_types:
-                        reservations = getattr(l, res_type, [])
-                        for res in reservations:
-                            r_id = res.get("id") if isinstance(res, dict) else getattr(res, "id", None)
-                            if r_id:
-                                props = (
-                                    res.get("resource_properties", {})
-                                    if isinstance(res, dict)
-                                    else getattr(res, "resource_properties", {})
-                                )
-                                if isinstance(props, str):
-                                    try:
-                                        props = json.loads(props)
-                                    except:
-                                        props = {}
+        # 2. Fetch standard flavors for non-reservation VMs
+        flavor_map = {}
+        try:
+            all_flavors = chi.server.list_flavors()
+            for f in all_flavors:
+                f_id = getattr(f, "id", None)
+                f_name = getattr(f, "name", None)
+                if f_id:
+                    flavor_map[f_id] = f_name
+                if f_name:
+                    flavor_map[f_name] = f_name
+        except Exception as e:
+            logger.debug(f"Could not fetch flavor map: {e}")
 
-                                tmp_name = props.get("name") if isinstance(props, dict) else "Unknown"
-
-                                res_lookup[r_id] = {
-                                    "name": tmp_name,
-                                    "end_date": end_date,
-                                    "ttl": ttl_data.get(ttl_name, "N/A"),
-                                    "vm_name": ttl_name,
-                                }
-                                # pprint(res_lookup[r_id])
-                # pprint(ttl_data)
-
-            except Exception as e:
-                logger.debug(f"Could not pre-fetch leases: {e}")
-
-            # 2. Fetch standard flavors for non-reservation VMs
-            flavor_map = {}
-            try:
-                all_flavors = chi.server.list_flavors()
-                for f in all_flavors:
-                    f_id = getattr(f, "id", None)
-                    f_name = getattr(f, "name", None)
-                    if f_id:
-                        flavor_map[f_id] = f_name
-                    if f_name:
-                        flavor_map[f_name] = f_name
-            except Exception as e:
-                logger.debug(f"Could not fetch flavor map: {e}")
-
-            print(f"Found {len(servers)} servers.")
-            results = []
-
+        print(f"Found {len(servers)} servers.")
+        results = []
+        try:
             for s in servers:
                 # Format IP addresses
                 all_ips = []
@@ -1131,12 +1143,8 @@ class Provider(CloudBaseManager):
                         end_date_str = res_lookup[clean_id]["end_date"]
                         if end_date_str:
                             try:
-                                end_date = datetime.datetime.fromisoformat(end_date_str)
-                                now = (
-                                    datetime.datetime.now(datetime.timezone.utc)
-                                    if end_date.tzinfo
-                                    else datetime.datetime.now()
-                                )
+                                end_date = datetime.fromisoformat(end_date_str)
+                                now = datetime.now(timezone.utc) if end_date.tzinfo else datetime.now()
                                 diff = end_date - now
                                 if diff.total_seconds() > 0:
                                     days = diff.days
@@ -1145,8 +1153,9 @@ class Provider(CloudBaseManager):
                                     ttl = f"{days}d {hours}h {minutes}m" if days > 0 else f"{hours}h {minutes}m"
                                 else:
                                     ttl = "Expired"
-                            except:
-                                pass
+                            except Exception as e:
+                                logger.debug(f"Error parsing TTL for reservation {clean_id}: {e}")
+                                ttl = "Unknown"
                     elif isinstance(clean_id, str):
                         flavor_name = flavor_map.get(clean_id, clean_id)
                     elif hasattr(clean_id, "name"):
@@ -1161,11 +1170,16 @@ class Provider(CloudBaseManager):
                         "image": getattr(s, "image_name", "Unknown"),
                         "flavor": flavor_name,
                         "networks": self._format_networks(addresses),
-                        "ttl": ttl_data[s.name],
+                        # Use the TTL computed locally for this server. Previously the
+                        # code attempted to retrieve a value from ``ttl_data`` using the
+                        # server name, but ``ttl_data`` is keyed by reservation names.
+                        # ``ttl`` already holds the appropriate human‑readable TTL or
+                        # "N/A" when not applicable, so we store that directly.
+                        "ttl": ttl,
                     }
                 )
 
-            return results
+                return results
         except Exception as e:
             from cloudmesh.ai.vm.logger import logger
 
@@ -1520,18 +1534,6 @@ class Provider(CloudBaseManager):
             from cloudmesh.ai.vm.logger import logger
 
             logger.error(f"CHI get_images failed for {self.cloud_name}: {e}")
-            return []
-
-    def get_flavors(self, **kwargs) -> builtins.list[dict[str, Any]]:
-        """Lists available flavors in Chameleon Cloud."""
-        self._setup_chi_context()
-        try:
-            flavors = chi.server.list_flavors()
-            return [{"id": f.id, "name": f.name, "ram": f.ram, "vcpus": f.vcpus} for f in flavors]
-        except Exception as e:
-            from cloudmesh.ai.vm.logger import logger
-
-            logger.error(f"CHI get_flavors failed: {e}")
             return []
 
     def get_keys(self) -> builtins.list[dict[str, Any]]:
