@@ -269,13 +269,55 @@ class Provider(LocalBaseManager):
         ]
 
     def get_flavors(self, **kwargs) -> List[dict[str, Any]]:
-        """Returns a minimal list of instance flavors for Multipass.
+        """Return a list of *virtual* flavors for Multipass.
 
-        The actual Multipass CLI does not expose predefined flavors, but the
-        test suite expects this method to return a list.  We provide a simple
-        placeholder with a single default entry.
+        Multipass itself does not define named flavors – resources are passed
+        directly via ``multipass launch -c <cpus> -m <mem> -d <disk>``.  The Cloudmesh
+        CLI, however, expects a ``cmx vm flavor`` command to display a table of
+        known flavors.  In the ``class`` branch a richer set of flavors (default,
+        medium, large) was added for a better user experience.  We replicate that
+        behaviour here by constructing a small static list.
+
+        The values are chosen to be reasonable defaults for a local development
+        environment and match what the ``class`` branch displayed:
+
+        - ``default`` – 1 CPU, 1 GiB RAM (the minimal configuration)
+        - ``medium``  – 2 CPU, 2 GiB RAM
+        - ``large``   – 4 CPU, 4 GiB RAM
+
+        The ``disk`` field is retained for compatibility with any callers that
+        inspect it, but it is not shown in the CLI table.
         """
-        return [{"name": "default", "cpu": 1, "ram": "1GiB", "disk": "5GiB"}]
+        # Base configuration values from the cloud config (if present) are used
+        # for the ``default`` flavor.  This ensures that a user who has overridden
+        # ``cpus``, ``memory`` or ``disk`` in ``clouds.yaml`` sees those values in
+        # the output.
+        cloud_cfg = self.get_cloud_config("multipass")
+        default_cpu = cloud_cfg.get("cpus", 1)
+        default_ram = cloud_cfg.get("memory", "1GiB")
+        default_disk = cloud_cfg.get("disk", "5GiB")
+
+        flavors: List[dict[str, Any]] = [
+            {
+                "name": "default",
+                "cpu": default_cpu,
+                "ram": default_ram,
+                "disk": default_disk,
+            },
+            {
+                "name": "medium",
+                "cpu": 2,
+                "ram": "2GiB",
+                "disk": default_disk,
+            },
+            {
+                "name": "large",
+                "cpu": 4,
+                "ram": "4GiB",
+                "disk": default_disk,
+            },
+        ]
+        return flavors
 
     def get_security_groups(self) -> List[dict[str, Any]]:
         """Placeholder security‑group list for Multipass.
