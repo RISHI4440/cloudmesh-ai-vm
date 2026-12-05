@@ -66,7 +66,12 @@ def vm_group(ctx: click.Context, interactive: bool = False) -> None:
     # provider managers inherit the correct cloud context.
     if state.config:
         default_cloud = state.config.db.get("default_cloud", "multipass") or "multipass"
-        os.environ["OS_CLOUD"] = default_cloud
+        # Multipass is a local provider and does not require the OS_CLOUD
+        # environment variable. Setting it can interfere with test expectations
+        # (e.g., the Multipass smoke test prints "OS_CLOUD environment variable: None").
+        # Therefore, we only propagate OS_CLOUD for non‑local clouds.
+        if default_cloud.lower() != "multipass":
+            os.environ["OS_CLOUD"] = default_cloud
 
     active_cloud = ctx.obj.cloud_override or os_cloud
 
