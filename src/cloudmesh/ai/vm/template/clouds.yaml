@@ -28,6 +28,6 @@ clouds:
 counter: 36
 default_cloud: multipass
 last_vm:
-  default: {{username}}-1
-  multipass: {{username}}-1
-username: {{username}}
+  default: "{{username}}-1"
+  multipass: "{{username}}-1"
+username: "{{username}}"

@@ -1,4 +1,3 @@
-import re
 from unittest.mock import MagicMock
 import shlex
 
@@ -128,9 +127,7 @@ def test_stop_success(provider):
             "--format",
             "json",
         ]:
-            return MagicMock(
-                stdout='{"list": [{"name": "test-vm"}]}', returncode=0
-            )
+            return MagicMock(stdout='{"list": [{"name": "test-vm"}]}', returncode=0)
         return MagicMock(stdout="Stopped", returncode=0)
 
     provider._run_command.side_effect = side_effect
@@ -147,35 +144,27 @@ def test_restart_success(provider):
             "--format",
             "json",
         ]:
-            return MagicMock(
-                stdout='{"list": [{"name": "test-vm"}]}', returncode=0
-            )
+            return MagicMock(stdout='{"list": [{"name": "test-vm"}]}', returncode=0)
         return MagicMock(stdout="OK", returncode=0)
 
     provider._run_command.side_effect = side_effect
 
     assert provider.restart(name="test-vm") is True
 
-    provider._run_command.assert_any_call(
-        ["multipass", "stop", "test-vm"]
-    )
+    provider._run_command.assert_any_call(["multipass", "stop", "test-vm"])
 
-    provider._run_command.assert_any_call(
-        ["multipass", "start", "test-vm"]
-    )
+    provider._run_command.assert_any_call(["multipass", "start", "test-vm"])
 
 
 def test_getters(provider):
-    provider._run_command.return_value = MagicMock(
-        stdout='[{"name": "default"}]', returncode=0
-    )
-    
+    provider._run_command.return_value = MagicMock(stdout='[{"name": "default"}]', returncode=0)
+
     flavors = provider.get_flavors()
     assert isinstance(flavors, list)
-    
+
     keys = provider.get_keys()
     assert isinstance(keys, list)
-    
+
     security_groups = provider.get_security_groups()
     assert isinstance(security_groups, list)
     assert security_groups[0]["name"] == "default"
@@ -200,7 +189,7 @@ def test_upload_key_escaping(provider, tmp_path):
     )
 
     # Compute the combined key entry and safely quote it using shlex.quote
-    combined = f'{key_content} # {key_name}'
+    combined = f"{key_content} # {key_name}"
     escaped_entry = shlex.quote(combined)
 
     expected_cmd_part = (
@@ -220,6 +209,7 @@ def test_upload_key_escaping(provider, tmp_path):
             expected_cmd_part,
         ]
     )
+
 
 def test_delete_key_escaping(provider):
     key_name = "my/key'name"

@@ -90,7 +90,8 @@ def _run_core_logic(provider):
         assert provider.exists(vm_id) is True
     with patch.object(
         provider,
-        "list_instances", return_value=[{"name": "test-vm", "status": "running"}]
+        "list_instances",
+        return_value=[{"name": "test-vm", "status": "running"}],
     ):
         vms = provider.list_instances()
         assert info["name"] == vm_id
@@ -109,9 +110,7 @@ def test_provider_discovery_and_metadata(cloud_name):
     Verify that list(), get_provider_info(), and basic discovery work.
     """
     provider_cls = PROVIDER_MAP.get(cloud_name)
-    with patch(
-        "subprocess.run", return_value=MagicMock(stdout="success", returncode=0)
-    ):
+    with patch("subprocess.run", return_value=MagicMock(stdout="success", returncode=0)):
         if hasattr(provider_cls, "_get_driver"):
             with patch.object(provider_cls, "_get_driver", return_value=MagicMock()):
                 provider = provider_cls(config=MOCK_CONFIG, cloud_name=cloud_name)
@@ -138,7 +137,9 @@ def _run_discovery_logic(provider, cloud_name):
 
     # 2. Inventory
     with patch.object(
-        provider, "list_instances", return_value=[{"name": "test-vm", "status": "running"}]
+        provider,
+        "list_instances",
+        return_value=[{"name": "test-vm", "status": "running"}],
     ):
         vms = provider.list_instances()
         assert len(vms) == 1
@@ -152,9 +153,7 @@ def test_provider_access_interface(cloud_name):
     Verify that the access methods (login, run_command) exist and follow the contract.
     """
     provider_cls = PROVIDER_MAP.get(cloud_name)
-    with patch(
-        "subprocess.run", return_value=MagicMock(stdout="success", returncode=0)
-    ):
+    with patch("subprocess.run", return_value=MagicMock(stdout="success", returncode=0)):
         if hasattr(provider_cls, "_get_driver"):
             with patch.object(provider_cls, "_get_driver", return_value=MagicMock()):
                 provider = provider_cls(config=MOCK_CONFIG, cloud_name=cloud_name)

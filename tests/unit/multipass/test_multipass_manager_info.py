@@ -54,16 +54,16 @@ def test_info_parses_json_output(provider):
     ``ip`` as well as the raw ``ipv4`` list, and preserves all other metadata.
     """
     json_output = (
-        '{'
+        "{"
         '    "info": {'
         '        "test-vm": {'
         '            "state": "Running", '
         '            "ipv4": ["10.0.2.15"], '
         '            "release": "22.04 LTS", '
         '            "image_hash": "abcdef"'
-        '        }'
-        '    }'
-        '}'
+        "        }"
+        "    }"
+        "}"
     )
     # Mock the command execution to return the JSON payload.
     provider._run_command = MagicMock(return_value=MagicMock(stdout=json_output, returncode=0))

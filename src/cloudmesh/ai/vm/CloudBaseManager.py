@@ -1,6 +1,6 @@
 # Removed import of builtins as native generic types are used.
 import os
-from abc import ABC, abstractmethod
+from abc import ABC
 from pathlib import Path
 from typing import Any, List, Dict
 
@@ -16,6 +16,8 @@ from cloudmesh.ai.command._shared.providers_utils import sanitize_output
 
 from .base import BaseVMProvider
 
+# Import the exception raised for unsupported provider features.
+from .exceptions import ProviderFeatureNotSupported
 
 class CloudBaseManager(BaseVMProvider, ABC):
     """
@@ -41,9 +43,7 @@ class CloudBaseManager(BaseVMProvider, ABC):
         from cloudmesh configuration or a local state file.
         """
         # 1. Check if a local state file (e.g., ~/.config/cloudmesh/last_vm.<cloud_name>) exists
-        state_file = Path(
-            os.path.expanduser(f"~/.config/cloudmesh/last_vm.{cloud_name}")
-        )
+        state_file = Path(os.path.expanduser(f"~/.config/cloudmesh/last_vm.{cloud_name}"))
         if state_file.exists():
             vm_name = state_file.read_text().strip()
             if vm_name:
@@ -73,9 +73,7 @@ class CloudBaseManager(BaseVMProvider, ABC):
         handling both dictionary, StateManager, and GlobalConfig object inputs.
         """
         # 1. Handle StateManager (YamlDB)
-        if hasattr(self.config, "get_cloud_config") and callable(
-            self.config.get_cloud_config
-        ):
+        if hasattr(self.config, "get_cloud_config") and callable(self.config.get_cloud_config):
             return self.config.get_cloud_config(cloud_name)
 
         # 2. Handle plain dictionary
@@ -124,7 +122,6 @@ class CloudBaseManager(BaseVMProvider, ABC):
         """
         return super().list_instances()
 
-
     def login(self, name: str | None = None) -> bool:
         """Logs into a VM."""
         return super().login(name)
@@ -165,9 +162,7 @@ class CloudBaseManager(BaseVMProvider, ABC):
                 )
                 return {}
 
-            self.print(
-                f"[yellow]No VM name provided. Using default/last VM: {name}[/yellow]"
-            )
+            self.print(f"[yellow]No VM name provided. Using default/last VM: {name}[/yellow]")
 
         # Delegate to the underlying provider implementation (or super class)
         return super().info(name, kind=kind)
@@ -200,9 +195,7 @@ class CloudBaseManager(BaseVMProvider, ABC):
         """Normalizes the status string for comparison."""
         return status.lower() if status else ""
 
-    def wait_for_status(
-        self, name: str, target_status: str, timeout: int = 300
-    ) -> bool:
+    def wait_for_status(self, name: str, target_status: str, timeout: int = 300) -> bool:
         """
         Polls the VM status until it matches the target_status or the timeout is reached.
         Returns True if the status was reached, False otherwise.
@@ -228,9 +221,7 @@ class CloudBaseManager(BaseVMProvider, ABC):
 
             time.sleep(5)
 
-        logger.error(
-            f"Timeout reached waiting for VM {name} to reach status {target_status}."
-        )
+        logger.error(f"Timeout reached waiting for VM {name} to reach status {target_status}.")
         return False
 
     def add_security_group_rule(
@@ -244,9 +235,7 @@ class CloudBaseManager(BaseVMProvider, ABC):
         """Adds a firewall rule to a security group."""
         return super().add_security_group_rule(sg_name, protocol, port, cidr, direction)
 
-    def _execute_ssh_command(
-        self, ip: str, user: str, key_path: str, command: str
-    ) -> str:
+    def _execute_ssh_command(self, ip: str, user: str, key_path: str, command: str) -> str:
         """
         Generic SSH command executor.
         """

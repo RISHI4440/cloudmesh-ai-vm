@@ -71,7 +71,6 @@ def test_chameleon_smoke(temp_config, ssh_key):
             banner("Checking Chameleon requirements...")
             assert provider.check_requirements() is True
 
-
     with StopWatch.timer("chameleon_get_images"):
         banner("Fetching available images...")
         images = provider.get_images()
@@ -111,10 +110,9 @@ def test_chameleon_smoke(temp_config, ssh_key):
             # ChameleonManager uses CHI, wait_for_status is in CloudBaseManager
             assert provider.wait_for_status(vm_name, "active", timeout=600) is True
 
-
         # Test info
         with StopWatch.timer("chameleon_info"):
-            banner(f"List important information about the VM incl flaoting ip and networking...")
+            banner("List important information about the VM incl flaoting ip and networking...")
             assert provider.wait_for_status(vm_name, "active", timeout=600) is True
             info = provider.info(vm_name)
             pprint(info)
@@ -135,12 +133,8 @@ def test_chameleon_smoke(temp_config, ssh_key):
             # Note: Chameleon provider doesn't implement run_command, so we use the base helper
             # We need the user from config
             user = cloud_config.get("user", "cc")
-            hostname = provider._execute_ssh_command(
-                fip, user, priv_key_path, "hostname"
-            )
-            assert "Error" not in hostname, (
-                f"Connectivity check failed for {vm_name}: {hostname}"
-            )
+            hostname = provider._execute_ssh_command(fip, user, priv_key_path, "hostname")
+            assert "Error" not in hostname, f"Connectivity check failed for {vm_name}: {hostname}"
             print(f"Connectivity check successful. Hostname: {hostname}")
 
         # SSH Key Management
@@ -187,14 +181,13 @@ def test_chameleon_smoke(temp_config, ssh_key):
             info = provider.info(vm_name)
             pprint(info)
             assert info is not None, f"Info for {vm_name} should not be None"
-        
+
         # 2. List VM and verify it exists
         with StopWatch.timer("chameleon_list"):
             banner("Verifying VM in list...")
             vms = provider.list()
             vm_exists = any(vm.get("name") == vm_name for vm in vms)
             assert vm_exists, f"VM {vm_name} should exist in the list"
-
 
         # 3. Stop VM
         with StopWatch.timer("chameleon_stop"):

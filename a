@@ -1,0 +1,688 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.15.2, pytest-9.2.0, pluggy-1.7.0 -- /Users/grey/work/cloudmesh-ai-cm-11-23-2026/cloudmesh-ai-vm/.venv/bin/python3.15
+cachedir: .pytest_cache
+rootdir: /Users/grey/work/cloudmesh-ai-vm
+configfile: pyproject.toml
+plugins: platformdirs-4.14.9, anyio-4.16.0
+collecting ... collected 1 item
+
+tests/smoke/chameleon/test-chameleon-cli.py::test_chameleon_cli_lifecycle
+
+=== Fetching Provider List ===
+
+DEBUG: Provider list output:
+Running on cloud: chameleon
+                             Provider Support & Configuration Matrix
+┏━━━━┳━━━━━━━━━━━━━━━━━┳━━━━━━━━━┳━━━━━━━━━━━┳━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃    ┃ Provider        ┃ Enabled ┃ Lifecycle ┃ Remote Exec    ┃ Status                          ┃
+┡━━━━╇━━━━━━━━━━━━━━━━━╇━━━━━━━━━╇━━━━━━━━━━━╇━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┩
+│    │ AWS             │   🔴    │    🟢     │ 🟢 (SSH)       │ Fully Functional (via Libcloud) │
+│    │ Azure           │   🔴    │    🟢     │ 🟢 (SSH)       │ Fully Functional (via Libcloud) │
+│ ⭐ │ Chameleon Cloud │   🟢    │    🟢     │ 🟢 (SSH)       │ Fully Functional                │
+│    │ Google          │   🔴    │    🟢     │ 🟢 (SSH)       │ Fully Functional (via Libcloud) │
+│    │ Jetstream       │   🟢    │    🟢     │ 🟢 (SSH)       │ Fully Functional                │
+│    │ Lima            │   🟢    │    🟢     │ 🟢 (SSH)       │ Fully Functional                │
+│    │ Multipass       │   🟢    │    🟢     │ 🟢 (Agent)     │ Fully Functional                │
+│    │ Openstack       │   🔴    │    🟢     │ 🟢 (SSH)       │ Fully Functional                │
+│    │ vbox            │   🔴    │    🟢     │ 🟢 (GuestCtrl) │ Fully Functional                │
+│    │ WSL2            │   🔴    │    🟢     │ 🟢 (Direct)    │ Fully Functional                │
+└────┴─────────────────┴─────────┴───────────┴────────────────┴─────────────────────────────────┘
+
+Default cloud provider: chameleon
+Cloudmesh Config file path: ~/.config/cloudmesh/clouds.yaml
+Openstack Config file path: ~/.config/openstack/clouds.yaml
+
+DEBUG: Exit code: 0
+Step 'Fetching Provider List' completed in 0.01 seconds
+
+
+
+=== Setting up CLI config for Chameleon... ===
+
+DEBUG: Provider set output:
+Running on cloud: chameleon
+Default provider set to chameleon.
+
+DEBUG: Exit code: 0
+Step 'Setting up CLI config for Chameleon...' completed in 0.00 seconds
+
+
+
+=== Starting a new Chameleon VM... ===
+
+DEBUG: Chameleon start output:
+Running on cloud: chameleon
+Authentication at site KVM@TACC...
+Found 1 servers.
+✅ Using existing matching keypair: gvonlaszewski
+Launching VM with the following configuration:
+  Server Name:    gregor-smoke-chameleon-vm-f0c310
+  Image:          CC-Ubuntu24.04
+  Flavor:         m1.small
+  Key Name:       gvonlaszewski
+  Security Group: default
+  Lease Length:   1:00:00
+Waiting for lease to start...
+Lease res-gregor-smoke-chameleon-vm-f0c310 has reached status active
+Checking/Creating lease for res-gregor-smoke-chameleon-vm-f0c310...
+Waiting for lease to start...
+Lease res-gregor-smoke-chameleon-vm-f0c310 has reached status active
+Lease res-gregor-smoke-chameleon-vm-f0c310 is active (ID: d72b9543-78b2-4f71-99cd-c8bf5db42a9b). Proceeding to launch VM...
+Launching server instance...
+Waiting for server gregor-smoke-chameleon-vm-f0c310's status to become ACTIVE. This typically takes 10 minutes for baremetal, but can take up to 20 minutes.
+Server has moved to status ACTIVE
+Server: gregor-smoke-chameleon-vm-f0c310
+  ID: 331418e1-90cc-47a5-833a-dc4d2cd48d10
+  Status: ACTIVE
+  Image Name: CC-Ubuntu24.04
+  Flavor Name: reservation:1a1ad0b3-13ad-435f-961b-2db423f29e78
+  Network Name: sharednet1
+  Addresses: {'sharednet1': [{'version': 4, 'addr': '10.56.3.201', 'OS-EXT-IPS:type': 'fixed', 'OS-EXT-IPS-MAC:mac_addr': 'fa:16:3e:f3:fe:ab'}]}
+  Created at: 2026-12-03T01:33:58Z
+  Keypair: gvonlaszewski
+  Host ID: e12cad8a3641b5402ee08b9862e9220d05929e232bc1eb39d820b9c8
+  Reservation ID: None
+  Host Status: None
+  Hypervisor Hostname: None
+  Is Locked: False
+Waiting for server gregor-smoke-chameleon-vm-f0c310's status to become ACTIVE. This typically takes 10 minutes for baremetal, but can take up to 20 minutes.
+Server has moved to status ACTIVE
+Associating a floating IP (polling for ready port)...
+✅ Floating IP associated: 129.114.25.226
+Configuring security groups for SSH and ICMP...
+✅ Found existing security group: gregor-chameleon-tacc-allow-ssh
+  Warning: Could not add tcp rule: Security group rule already exists. Rule id is 3355d31d-0075-43ac-a557-e03a5d23af58.
+Neutron server returns request_ids: ['req-267fc142-620f-4de0-bea0-29d19afbd5f3']
+  Warning: Could not add icmp rule: Security group rule already exists. Rule id is f7eeaace-7468-42c1-8501-fb534689a8ac.
+Neutron server returns request_ids: ['req-9030c2fb-3975-4c37-87fb-18fb0fe4e2a3']
+✅ Security group gregor-chameleon-tacc-allow-ssh configured with SSH and ICMP rules
+✅ Cleared stale host key for 129.114.25.226 to ensure seamless SSH connection
+
+VM is ready! You can SSH in using:
+ssh -i /Users/grey/.ssh/id_rsa.pub -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null cc@129.114.25.226
+Successfully started VM gregor-smoke-chameleon-vm-f0c310.
+
+DEBUG: Exit code: 0
+Step 'Starting a new Chameleon VM...' completed in 49.09 seconds
+
+
+
+=== Checking if VM gregor-smoke-chameleon-vm-f0c310 is in the list... ===
+
+DEBUG: Chameleon list output:
+Running on cloud: chameleon
+Authentication at site KVM@TACC...
+Found 2 servers.
+                                                                   VMs on chameleon
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Name                             ┃ Status ┃ IP                          ┃ Image          ┃ Flavor   ┃ TTL        ┃ Networks                         ┃
+┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┩
+│ gregor-smoke-chameleon-vm-f0c310 │ ACTIVE │ 10.56.3.201, 129.114.25.226 │ CC-Ubuntu24.04 │ m1.small │ 58 minutes │ sharednet1 (fixed:10.56.3.201,   │
+│                                  │        │                             │                │          │            │ floating:129.114.25.226)         │
+│ smoke-user-eaa3e1                │ ACTIVE │ 10.56.2.218, 129.114.26.208 │ CC-Ubuntu22.04 │ m1.small │ 56 minutes │ sharednet1 (fixed:10.56.2.218,   │
+│                                  │        │                             │                │          │            │ floating:129.114.26.208)         │
+└──────────────────────────────────┴────────┴─────────────────────────────┴────────────────┴──────────┴────────────┴──────────────────────────────────┘
+
+DEBUG: Exit code: 0
+Step 'Checking if VM gregor-smoke-chameleon-vm-f0c310 is in the list...' completed in 6.39 seconds
+
+
+
+=== Stopping VM gregor-smoke-chameleon-vm-f0c310... ===
+
+DEBUG: Chameleon stop output:
+Running on cloud: chameleon
+Authentication at site KVM@TACC...
+Successfully stopped VM gregor-smoke-chameleon-vm-f0c310.
+
+DEBUG: Exit code: 0
+Step 'Stopping VM gregor-smoke-chameleon-vm-f0c310...' completed in 1.65 seconds
+
+
+
+=== Deleting VM gregor-smoke-chameleon-vm-f0c310... ===
+
+2026-12-02 20:34:25 - cloudmesh - ERROR - CHI release_floating_ip failed for gregor-smoke-chameleon-vm-f0c310: NotFoundException: 404: Client Error for url: https://kvm.tacc.chameleoncloud.org:8774/v2.1/servers/331418e1-90cc-47a5-833a-dc4d2cd48d10/action, The resource could not be found.
+DEBUG: Chameleon delete output:
+Running on cloud: chameleon
+Deleting Chameleon VM: gregor-smoke-chameleon-vm-f0c310
+Authentication at site KVM@TACC...
+Successfully deleted server: gregor-smoke-chameleon-vm-f0c310 (331418e1-90cc-47a5-833a-dc4d2cd48d10)
+Successfully deleted VM gregor-smoke-chameleon-vm-f0c310.
+
+DEBUG: Exit code: 0
+Step 'Deleting VM gregor-smoke-chameleon-vm-f0c310...' completed in 5.36 seconds
+
+
+
+=== Fetching Chameleon images... ===
+
+DEBUG: Chameleon images output:
+Running on cloud: chameleon
+Authentication at site KVM@TACC...
+                                     Available VM Images
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Name                                                ┃ ID                                   ┃
+┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┩
+│ CC-CentOS10-Stream                                  │ 573ce227-1b92-4fe1-a870-bdc6d5902143 │
+│ CC-Ubuntu26.04-CUDA13-ARM64                         │ 5d7e212e-f22a-4cfe-9702-18f34421c56f │
+│ CC-Ubuntu26.04-CUDA13                               │ 62ee2c71-7799-4b06-9437-84f057eab07a │
+│ CC-Ubuntu24.04-CUDA-ARM64                           │ 3adb0109-4f0f-4d50-a65b-746b23c854a1 │
+│ CC-Ubuntu26.04-ARM64                                │ 6c33a164-c9e6-454c-94af-5506a381fcc6 │
+│ CC-Ubuntu26.04                                      │ c9029c5f-70ff-4ae4-a031-212145d16a93 │
+│ CC-Ubuntu24.04-CUDA-VGPU                            │ 3d41926e-08d8-4728-957a-6557561c9993 │
+│ CC-CentOS9-Stream                                   │ 02bb2c93-3cef-478d-ad11-4a289a68786d │
+│ CC-Ubuntu24.04-ARM64                                │ 4fc12707-4d77-40ff-b98b-76a5c8dccdb2 │
+│ CC-Ubuntu22.04-ARM64                                │ 060184fd-26b2-457a-84ce-bc600cab5ae7 │
+│ CC-Ubuntu24.04-ROCm                                 │ add1463a-c453-49d7-8dd2-dfc783dc2d31 │
+│ CC-Ubuntu24.04-CUDA                                 │ c5b51b54-36fb-4f14-a93c-d80138b9ad7b │
+│ CC-Ubuntu24.04                                      │ d64b7ad3-48df-4a42-a809-e19fff3626d5 │
+│ CC-Ubuntu22.04-CUDA                                 │ 003ad1da-78eb-4eae-aba9-126e94db07b2 │
+│ CC-Ubuntu22.04                                      │ 397e966e-8c2f-4c67-a297-3fb665297843 │
+│ CC-Ubuntu26.04_2026-08-11 14:46:49.523175           │ eec3fc07-a494-474c-9f95-2c6467c95673 │
+│ CC-Ubuntu26.04-ARM64_2026-06-26 19:04:38.311648     │ 9ea0fbf3-183e-43cb-a5d1-0e67779c98a3 │
+│ CC-Ubuntu26.04_2026-06-26 19:38:42.816247           │ f802a2cb-0f0f-479a-81b9-67f2ab25b42f │
+│ CC-Ubuntu24.04-CUDA-VGPU_2026-06-26 19:03:24.046310 │ f4d99c4d-3b35-4d3a-b011-4a849ac1141b │
+│ CC-CentOS9-Stream_2026-06-26 19:05:35.315594        │ 86a14d57-7fbe-4dda-878a-b5ea6609e807 │
+│ CC-Ubuntu24.04-ARM64_2026-06-26 19:04:38.311567     │ 33090edb-98a9-494e-bc10-7db2967188ad │
+│ CC-Ubuntu22.04-ARM64_2026-06-26 19:04:38.309128     │ c2f9c9fd-aaa4-4c01-a9ed-e5880dd5d8ab │
+│ CC-Ubuntu24.04-ROCm_2026-06-26 19:38:42.816380      │ 285d7b1d-caae-4973-b49c-0302b39a31c4 │
+│ CC-Ubuntu24.04-CUDA_2026-06-26 19:57:33.731024      │ b3afbc7b-5723-4b9f-b27e-88503e5946e4 │
+│ CC-Ubuntu24.04_2026-06-26 19:38:42.814245           │ 1b2ae8d3-bcd0-47f9-bb5e-7da4b16286bf │
+│ CC-Ubuntu22.04-CUDA_2026-06-26 19:49:24.854302      │ ade518de-08a2-4fbf-824c-af0970737244 │
+│ CC-Ubuntu22.04_2026-06-26 19:38:42.801605           │ 8d2103b5-c00b-464e-ab6d-547e30024a92 │
+│ CC-Ubuntu26.04-ARM64_2026-05-05 16:03:45.440886     │ 27d79e12-947c-41c2-a182-11e43da93a32 │
+│ CC-Ubuntu26.04_2026-05-05 15:47:36.164677           │ be798bb9-61e7-4ca4-97a7-0c7232889321 │
+│ CC-Ubuntu24.04-CUDA-VGPU_2026-05-04 21:35:03.994141 │ d80fc8e9-760b-4d98-8f9a-8fed44ced840 │
+│ CC-CentOS9-Stream_2026-05-04 18:51:03.242917        │ c2cee95b-0dbe-4473-9511-32d77f572b2e │
+│ CC-Ubuntu24.04-ARM64_2026-05-04 18:51:44.992454     │ 1086812e-c0dd-4434-96cf-751bb27f0f32 │
+│ CC-Ubuntu22.04-ARM64_2026-05-04 18:51:44.992421     │ aa0154cb-87de-43bb-8a59-0c3f7b325cb6 │
+│ CC-Ubuntu24.04-ROCm_2026-05-04 18:47:31.373639      │ 7d86c029-2247-43a3-8e3a-1eb88e0a12fc │
+│ CC-Ubuntu24.04-CUDA_2026-05-04 19:47:31.376680      │ 24b26e11-490b-44b5-8ac2-d8ca25fd350c │
+│ CC-Ubuntu24.04_2026-05-04 18:47:31.371466           │ 3238f4f1-0a4b-42fd-99a9-b371304e76fb │
+│ CC-Ubuntu22.04-CUDA_2026-05-04 19:19:06.362416      │ 1b936063-2831-4d74-8b05-de6d5ba02345 │
+│ CC-Ubuntu22.04_2026-05-04 18:47:31.363139           │ 7fcf3b11-afcc-4642-8cf5-35b001f8b922 │
+│ CC-CentOS9-Stream_2025-05-05 19:34:02.985095        │ 4a52f0fc-3803-470d-8877-267106cd834c │
+│ CC-Ubuntu24.04-CUDA_2025-05-05 19:51:21.052062      │ 00109732-cbe0-4283-99f0-2456ea437509 │
+│ CC-Ubuntu24.04_2025-05-05 19:32:07.856003           │ f0c599f7-6dff-4f81-acec-851bcb5995cd │
+│ CC-Ubuntu22.04-CUDA_2025-05-05 19:42:40.161961      │ 546bfd02-1a3f-4c00-bc74-c80cc5d6ad43 │
+│ CC-Ubuntu22.04_2025-05-05 19:32:07.845188           │ 2dbea132-b5b2-4daa-85ff-86670c79eecd │
+│ CC-CentOS9-Stream_2024-10-23 17:58:56.311039        │ 38ff8d44-c653-442b-9e39-6b65b7ec7b76 │
+│ CC-Ubuntu24.04_2024-10-22 22:10:11.457163           │ 96d9c658-6540-4796-ae64-54d8ac6c45f8 │
+│ CC-Ubuntu22.04_2024-10-22 21:58:21.883691           │ 8c7e0698-58dd-4366-bd71-f1b4dfea5eb8 │
+│ CC-Ubuntu20.04                                      │ 7580b9fb-3693-4574-b875-cfe43918b345 │
+│ CC-CentOS9-Stream-20240926.1                        │ 49285734-e727-4e7b-b64a-27d2e1826686 │
+│ CC-CentOS9-Stream-20240926                          │ 1624a0fd-130e-4750-911e-18f28eb1f366 │
+│ CC-Ubuntu24.04-20240924                             │ 01770b20-dd09-4c78-b855-7327e714edb8 │
+│ CC-Ubuntu24.04-20240923                             │ 1aec3f62-e4f0-49f5-a35d-e18aa8b20295 │
+│ CC-Ubuntu22.04-20240326                             │ cdbbbe8f-f5a5-499c-b4b3-9b7dbecbdfd5 │
+│ CC-Ubuntu20.04-20240326                             │ 8c91a69f-a302-4cfa-87c8-e96cb353fad2 │
+│ CC-Ubuntu22.04-20240129                             │ c2a51044-f3fd-4eac-8e69-f58fa4f90109 │
+│ CC-Ubuntu20.04-20240129                             │ e1a7ec31-21c4-42d2-835d-dd3dece324d8 │
+│ CC-CentOS8-Stream                                   │ b30f74cd-a0d9-4046-a00f-21cdaf974388 │
+│ CC-Ubuntu22.04-20230601                             │ 636ca60f-5de3-4e68-a399-cf84fa303a14 │
+│ CC-CentOS8-Stream-20230531                          │ e446ea4b-2c67-4cbb-82c4-44278678b299 │
+│ CC-CentOS9-Stream-20230531.1                        │ a341a194-5d80-46bc-aa67-a11ea09b11bb │
+│ CC-Ubuntu20.04-20230531.1                           │ f4c531e8-5d8b-4d3f-8692-ce2024b38af6 │
+│ CC-Ubuntu22.04-20230531.1                           │ ae904860-5c6b-4224-988f-36a9623f8331 │
+│ CC-Ubuntu22.04-20230531                             │ 42133ae2-81ea-4409-b8e1-48e274d469f0 │
+│ CC-Ubuntu20.04-20230531                             │ 25c49f2c-08ab-4460-84a4-4c6547e1137c │
+│ CC-CentOS9-Stream-20230531                          │ a1cd0c0d-76c5-4a59-8bda-d0253def2dc4 │
+│ CC-CentOS8-Stream-20230518                          │ bce47405-b094-4f2e-a85d-8596267ed9f5 │
+│ CC-CentOS9-Stream-20230518                          │ e28f1e4d-ea57-4128-9912-1aab04d72c06 │
+│ CC-Ubuntu20.04-20230518                             │ dcf6a5cc-858f-4624-a5b6-ac0d0c3c29a3 │
+│ CC-Ubuntu22.04-20230518                             │ 1332b4d4-cfdf-4934-a43a-7bd361dbf37d │
+│ CC-Ubuntu18.04                                      │ e4be0959-3ced-4e81-b893-daf4512370d6 │
+│ CC-Ubuntu20.04-20220828                             │ 02ce1e4a-7c54-4015-a2e8-7587dba376c7 │
+│ CC-CentOS7                                          │ b8caf4c0-6fd0-4edf-bc53-35ad8ea8b9f6 │
+│ CC-CentOS8-stream-20211216                          │ 55c7c75a-39f8-427a-88df-e0cf7c30e8da │
+│ CC-Ubuntu20.04-20211129                             │ b68399e9-cac4-4a4b-bc87-0f9a6ee849de │
+│ CC-Ubuntu18.04-20211129                             │ e2a92fdd-d5fa-4dbf-b1a9-b8e88b98aac2 │
+│ CC-Ubuntu20.04-20211129                             │ 9ad1991b-41ab-4804-bc85-9dd9d3604c5b │
+│ CC-CentOS7-2003.4                                   │ ed8211e1-d529-4a09-a50b-a686528aac1e │
+│ CC-CentOS8                                          │ c0c47bc7-3d0a-49d6-a848-2bb88e603d01 │
+│ CC-CentOS8-8.4.2105.2                               │ 3fa21437-375d-4ff9-b645-7c5f97fe0a9b │
+│ CC-CentOS8-8.4.2105.1                               │ d0246ad3-e08c-45a4-b1fa-cc48126d5f3e │
+│ CC-Ubuntu18.04-20211025.1                           │ 172c2b29-7b46-4adf-92a2-4a2fb2d071ef │
+│ CC-Ubuntu20.04-20211021.2                           │ a867293f-e77c-4783-ae45-070de0e85cdf │
+│ CC-Ubuntu20.04-20211021.1                           │ 95a138b0-cfdf-4c88-9b39-cc4cb2c54390 │
+│ CC-Ubuntu18.04-20211025                             │ 4c007709-6085-48cc-a471-ab1833601f61 │
+│ CC-Ubuntu20.04-20211021                             │ 16f10bb0-e896-45d3-aea4-f4b09fe69b0f │
+│ CC-Ubuntu20.04-20210803                             │ 2067e3e4-057b-4fb9-a7f9-e8688cd5012b │
+│ CC-Ubuntu18.04-20210804                             │ 95dd1380-faa0-4174-8aae-58520cadc5a7 │
+│ CC-CentOS8-8.4.2105                                 │ f2709eea-b88f-432d-aae3-38b5c058b079 │
+│ CC-CentOS8-8.3.2011.1                               │ 4bd0e619-71e7-4744-9280-e99a19408a5a │
+│ CC-Ubuntu18.04-20210325                             │ 3cab403d-e310-430c-8b4e-233ec4b2865f │
+│ CC-Ubuntu20.04-20210323                             │ 14b2adb2-623c-4161-b51e-d2f2578eb857 │
+│ CC-Ubuntu18.04-20210324                             │ c0089355-9151-439f-a7ae-e362b4eedb57 │
+│ CC-Ubuntu20.04-20210311                             │ c01fc561-4628-4a1a-bff3-ca0487084f4b │
+│ CC-Ubuntu20.04-20210302                             │ 35371614-d7bf-42a7-baa1-9da3dfefa3c7 │
+│ CC-Ubuntu20.04-20210223                             │ cc7a1d9a-7501-4935-b171-bb881a7d767d │
+│ CC-Ubuntu16.04                                      │ 02ccc9d7-06f6-4240-a82c-9e9cf04dff14 │
+│ CC-Ubuntu18.04-20210119.1                           │ 87ddd9ba-e74c-4499-9b65-c9a92fd14edd │
+│ CC-CentOS7-2003.3                                   │ 86b31e7a-2d19-4249-aeb7-28337fecdde7 │
+│ CC-CentOS8-8.3.2011                                 │ cac8051a-f58e-478e-aa27-bedfaad567e8 │
+│ ubuntu-2004-focal-fossa-2020-11-10                  │ 09de235d-1202-471e-9d3d-c15f19629a04 │
+│ CC-CentOS8-8.2.2004.4                               │ 235d2fed-aac7-4139-8b4a-b496c18b9cb2 │
+│ CC-CentOS7-2003.2                                   │ e74b0972-2fe2-461c-9090-6cca1c6d78dd │
+│ CC-Ubuntu18.04-20201016                             │ 26e498cd-a792-4f64-815f-bb00724916c8 │
+│ CC-Ubuntu18.04-20201007                             │ e622e455-8c7e-4f6d-95fe-dedd6e2f94e9 │
+│ CC-Ubuntu16.04-20201008                             │ a975c910-4d18-4294-b182-7657658fa124 │
+│ CC-Ubuntu18.04-20200930                             │ 3fe4212f-b164-4443-a3ca-921b1efa5865 │
+│ CC-Ubuntu18.04-20200922                             │ 0bd576dc-0a0d-4300-afac-8cb665adec23 │
+│ CC-Ubuntu16.04-20200925                             │ eb79eea1-3fe1-4a16-8bff-d6371335afb0 │
+│ CC-Ubuntu18.04-20200918.1                           │ cc1164e5-a0e2-4550-9218-6cf51ed269ee │
+│ CC-Ubuntu18.04-20200918                             │ a43e067a-f0ec-4c47-908d-3becbd2a8be6 │
+│ CC-Ubuntu16.04-20200918                             │ 25a61639-5cf7-48bf-b26e-9102dcfd93c2 │
+│ CC-CentOS8-8.2.2004.3                               │ bfae1d49-1c1a-495b-8f1b-ceb97188d1a2 │
+│ CC-CentOS8-8.2.2004.2                               │ 5ba745c2-3e57-42b0-9dce-d01b2d2b1173 │
+│ CC-CentOS7-2003.1                                   │ 81130f2b-e0c6-442c-8528-b6873f548369 │
+│ CC-Ubuntu18.04-20200908                             │ eae0a014-4d48-49aa-a5a1-28345a4bb712 │
+│ CC-Ubuntu16.04-20200904                             │ 141e1ca8-7278-4791-a42e-4773097d5d9a │
+│ CC-CentOS7-2003                                     │ 06dba8ce-dc74-42ae-9cf6-a505b2d8ed3f │
+│ CC-Ubuntu18.04-20200831                             │ 50f76216-022a-4b3c-87b2-c589f218a602 │
+│ CC-Ubuntu18.04-20200827                             │ 15029740-9609-42c9-bbaf-44c8ab6f0eee │
+│ CC-Ubuntu18.04-20200821.1                           │ 4c94691b-be5f-4a28-ad08-5308cd761d62 │
+│ CC-Ubuntu16.04-20200822                             │ 27bf1648-cc3d-41b6-ac8a-75ca42fba4fc │
+│ CC-CentOS8-8.2.2004.1                               │ 4894412a-4fcd-4c37-8d02-c1352929b0fd │
+│ CC-CentOS8-8.2.2004                                 │ da672124-ee5c-4c6d-98d9-1042a8b2b0f3 │
+│ CC-Ubuntu16.04-20200814                             │ 1bdc64a8-b3cd-4006-8187-844c42bc0bb4 │
+│ CC-Ubuntu18.04-20200812                             │ bdd09824-a866-462f-9c2e-9d536034ae3e │
+│ Sage-VirtualWaggle-Ubuntu18.04-20200805             │ 2ada99f8-d412-4a58-9f58-e72a1eaa58d6 │
+│ Sage-VirtualWaggle-Ubuntu18.04-20200729             │ a1855352-f9cb-45ad-91f8-8c1fb5e510a6 │
+│ CC-Ubuntu18.04-20200610.1                           │ 89e5f888-e9a3-4a2c-8040-f1bcb86c19d9 │
+│ CC-Ubuntu16.04-20200611                             │ 3cd6a82d-a034-4023-8047-8a22766ad47e │
+│ CC-Ubuntu18.04-20200605                             │ 6eaba921-4ae6-4d47-b299-8f34fe84feb9 │
+│ CC-Ubuntu16.04-20200602                             │ 7b7e33f3-0e6f-4c3b-841e-4a1e288f91d8 │
+│ CC-Ubuntu18.04-20200429                             │ f08407cb-6c6b-4298-b85b-78cbf7c55408 │
+│ CC-Ubuntu16.04-20200430                             │ bba66e88-4c7c-46bb-b6f9-7fa3ab41a67b │
+│ CC-Ubuntu18.04-20200425                             │ 70731a67-903e-4df2-8d5b-0fbf745f1fda │
+│ CC-Ubuntu16.04-20200415                             │ e3d42afd-e0a4-4ff1-a9d1-628858f7fdd4 │
+│ CC-Ubuntu18.04-20200407                             │ c57bd526-6d0b-4f10-b9cc-86bb274f64bc │
+│ CC-Ubuntu16.04-20200407                             │ 7066a3a6-2ece-4a64-af4f-bc2f4eb26f43 │
+│ CC-Ubuntu16.04-20200403                             │ db68c9c1-0584-42e2-85c5-165bb41fcc6d │
+│ CC-Ubuntu18.04-20200402.1                           │ ab45774c-28d1-485f-8ba8-48adecca3d35 │
+│ CC-Ubuntu18.04-20200402                             │ af98d29b-f51e-478e-8176-5cd376dd1a81 │
+│ CC-CentOS8-8.1.1911                                 │ 0bd0e402-dfbc-4fe9-a3a3-419d60936f5f │
+│ CC-Ubuntu18.04-20200325                             │ 1266e2df-dd2e-4739-b62b-0b2ed5784743 │
+│ CC-Ubuntu16.04-20200326                             │ c945989b-4d7f-4c47-bd15-ae785682b36d │
+│ CC-SAGE-Edge                                        │ 4bf15320-c05a-4dca-b9c4-5caf1f90e8c5 │
+│ CC-Ubuntu18.04-20200304                             │ c0cb98c4-c6a7-472e-9bcc-7f48faef0fd2 │
+│ CC-Ubuntu16.04-20200229                             │ f5fad004-58b2-4c6d-84b7-8ab2e1423528 │
+│ CC-Ubuntu18.04-20200229                             │ 80c1423d-2a38-483b-9f11-aa74362b82b1 │
+│ CC-Ubuntu16.04-20200225                             │ 16957d1e-616a-49e1-b883-b3a0d402516f │
+│ CC-Ubuntu16.04-20200212                             │ 92495889-2453-418e-b4cb-5b4ca2881d1b │
+│ CC-Ubuntu18.04-20200210                             │ 938a7209-9235-451d-8903-cef30cba2ba9 │
+│ CC-Ubuntu18.04-20191218                             │ 5cbe0ba5-36d0-4022-b33a-2a7cde9bef1a │
+│ CC-Ubuntu18.04-20200129.1                           │ bd7487c2-f37c-44ba-a8a0-097bada1481e │
+│ CC-Ubuntu16.04-20191217                             │ 0abb26ae-6a66-451e-a42a-8eb37530f650 │
+│ CC-Ubuntu16.04-20200129                             │ a4ce4f21-f355-4d63-beab-0d769e9e974b │
+│ CC-CentOS7-1907.1                                   │ b89f851a-d32a-410c-bf75-9deb2b1c2b63 │
+│ snap-4-8-80-new-hamid                               │ 1eaa52f0-6ca3-47c0-9772-0027c3930fc5 │
+│ snap-16-32-160-new-hamid                            │ adc189de-e3d1-4a7a-bb13-7e9daeb89c26 │
+│ snapshot-kiumars-thur-21-07-at-1548                 │ 940c196d-84db-4f8f-8a1b-90711192f28c │
+│ CC-Ubuntu18.04-20191211                             │ 12321d69-f06f-45a1-b6a0-6ed12de93d9f │
+│ snap-ch-16-parsec-all-NPB                           │ 3fd68b4d-f2f1-4655-b673-69da86554c89 │
+│ CC-Ubuntu18.04-20191021                             │ 0231bfd6-4f16-4d4a-a5c7-b3023e147815 │
+│ CC-Ubuntu18.04-20191018                             │ a94965de-42ff-4258-97ae-d9738463191e │
+│ CC-Ubuntu18.04-20191010                             │ 643dcf1e-d587-420d-b715-7de1ca1fb8dd │
+│ CC-Ubuntu18.04-20191003                             │ 6017185a-ffcb-4170-af9f-1c99831dd81d │
+│ CC-Ubuntu18.04-20190918                             │ dd17968b-67bf-4ff9-9191-5f294df889c2 │
+│ CC-Ubuntu18.04-20191023                             │ b0aea193-dd4a-494e-8e19-a27665a3681b │
+│ CC-Ubuntu16.04-20191021                             │ 8408bed5-f1c4-436f-812f-1a33d1c1ec4f │
+│ CC-Ubuntu16.04-20191015                             │ a33a8556-9729-42b7-82c1-830d7fbee306 │
+│ CC-Ubuntu16.04-20191010                             │ 33cf8632-186d-477f-b34d-d178e02e3ccd │
+│ CC-Ubuntu16.04-20191005                             │ 4bfd8517-1580-41c1-9e90-9cd82d4a0b1d │
+│ CC-Ubuntu16.04-20190918                             │ ea84f4f8-0c41-4b5a-8868-83bcd50d30f0 │
+│ CC-Ubuntu16.04-20191211                             │ b9a4ccec-5eb0-4ce4-a03c-7679025089b4 │
+│ Ubuntu_19_04_E516_billscreen                        │ 308ed20c-132b-443c-8d15-f061a6bea367 │
+│ Ubuntu 19.04 Desktop                                │ 0a88754e-88ad-41d7-9611-e8c2161f8835 │
+│ CC-Ubuntu18.04-20190903                             │ 52c24abd-3cc5-4282-8097-fece63b7ff7d │
+│ CC-Ubuntu16.04-20190903                             │ 9661088c-07e7-4abb-ace6-7b322b510f2a │
+│ cirros-0.3.5-x86_64-disk                            │ 468e0042-4bf7-409c-98d4-f7f546fcecbd │
+│ cirros-0.3.4-x86_64                                 │ a6f94bf0-878a-4730-b31f-cd367e351863 │
+│ rmandav-snap                                        │ d5165c8f-ae15-4b1c-9a80-031dc41860f1 │
+│ nixos-raw                                           │ df6d5d23-ede4-4894-9de1-19e82528b95c │
+│ line_counter_image                                  │ 4e969bc9-16ac-425a-9a83-3f9b1d3a1a63 │
+│ line_counter_appliance                              │ 31982017-34ec-4b11-81d2-1a6aa5508c6b │
+│ kzeng-snap                                          │ 3df00b82-4486-4d4d-a5fe-d2db56384796 │
+│ kloudbuster_v6                                      │ ee60911e-891b-4dfe-96f2-e907965cb85e │
+│ jpetstore-cody                                      │ 07e8ab88-6298-4aaf-b9d6-8fd3dcfa8fe8 │
+│ dibbs-snapshot-image2                               │ ae903537-7618-4c49-9538-e42edadca4d2 │
+│ debian-9.3.5-20180213                               │ 21052875-6c1e-4434-867b-17bdc1ac3e3e │
+│ das_arun_deeplearning_CC-Ubuntu16.04                │ 1decb35b-dd9b-4d88-b9e2-62bdbe68124a │
+│ cometcloudWorkerKepler                              │ 33131133-ee42-4ed0-95d3-6bd7764e661c │
+│ cometcloudWorkerDocker-new                          │ 52c6b623-f030-4c5a-968e-df210e753da1 │
+│ cometcloudWorkerDocker                              │ a747daa0-d403-474a-8fad-a2e589098773 │
+│ ark-cenOS                                           │ 33db80fb-04cd-457e-8c14-f6f4e3614aa3 │
+│ akb_project                                         │ 31ef34a5-1109-4b8c-b653-54f32734b099 │
+│ Win10                                               │ 2c6cf23c-81e8-4260-98cc-7a496356da7d │
+│ Ubuntu64                                            │ 64905615-e622-4246-8fbc-cdbc757228e6 │
+│ Ubuntu-Server-16.04-x64                             │ ba3f8620-1832-4382-b5dc-6d6bf421260a │
+│ Ubuntu-Server-14.04-LTS                             │ fc507be9-41e4-4c2c-b142-5c4256f8a814 │
+│ TraceImage                                          │ 23270bf4-71e5-4346-b841-9c0500c2dead │
+│ OCI-Ubuntu-16.04-Jupyter-V4                         │ ec021115-2eb0-4dda-9dcc-9d4e6c270694 │
+│ Nixos-raw-snapshot                                  │ b6f98e4a-a488-4dc4-adb1-04590ff4b2fd │
+│ KloudBuster Image v6                                │ 78b3b8bd-d4c9-4ab7-8824-f7e974cd2dd3 │
+│ Kali_kartheek_1                                     │ 0c332299-efd3-4705-84d1-6903674eec74 │
+│ Fedora-20                                           │ a80ee7be-e7ef-47ec-b7f3-b8b003444784 │
+│ DarwinWM                                            │ 794f6f03-bf9c-4a7c-bf07-c6aa8c10da2f │
+│ CentOS-7-2015                                       │ 5d6a73e3-7978-4acf-be06-245ffb8198d2 │
+│ CentOS-6                                            │ 0686af56-9246-41be-91c1-d43d6c817f83 │
+│ CENTOS-7-HADOOP                                     │ 59fd4ba3-c9fc-4c5c-aeee-f2175b22b3c7 │
+│ CC-Ubuntu18.04-20190814                             │ 973797d8-7642-4f3e-99e8-cbf0114a54dd │
+│ CC-Ubuntu18.04-20190807                             │ 28d3bca7-2d2f-4229-9f6a-4db274d67e41 │
+│ CC-Ubuntu18.04-20190801.1                           │ 09897d48-db2f-417e-91a1-5114aa170530 │
+│ CC-Ubuntu18.04-20190726                             │ 69d0c89c-e0ce-451c-bf27-1346e11805b2 │
+│ CC-Ubuntu18.04-20190708                             │ a4435e63-1fb5-4445-bc11-e96013959dab │
+│ CC-Ubuntu18.04-20190705                             │ f33e2288-62e1-4f64-b05b-4b51cb129b0b │
+│ CC-Ubuntu18.04-20190627.1                           │ ed108f9c-55a1-428d-b647-bee49dd33f57 │
+│ CC-Ubuntu18.04-20190626                             │ 94a5bc86-3670-4999-b0fd-ea79e9ffc653 │
+│ CC-Ubuntu18.04-20190822                             │ 16d83b21-7cde-47e0-9230-22994c6cdc64 │
+│ CC-Ubuntu16.04-20190816                             │ cd3a6a37-ad5b-4919-a340-1140bffcffed │
+│ CC-Ubuntu16.04-20190814                             │ f7e87e50-b89f-44d6-8e31-55e921e64e5f │
+│ CC-Ubuntu16.04-20190807                             │ f4f0e064-4502-4ec5-a26b-e146499833a3 │
+│ CC-Ubuntu16.04-20190731                             │ ac773eec-bde0-44f3-8ef2-7cd2372a8d26 │
+│ CC-Ubuntu16.04-20190729                             │ 9fcaac8f-fabf-4eda-b721-e75eaa91bd7a │
+│ CC-Ubuntu16.04-20190724.1                           │ c24737b6-9742-437b-8bdf-ab51f1635c4b │
+│ CC-Ubuntu16.04-20190708                             │ beb1d260-6589-4494-a799-19a43fd76ba6 │
+│ CC-Ubuntu16.04-20190705                             │ d37107c3-4a46-4143-8374-3cbab276b703 │
+│ CC-Ubuntu16.04-20190628                             │ 2e69e68c-bb8e-4ae1-bdad-dad9e27e8b99 │
+│ CC-Ubuntu16.04-20190621                             │ 70ce44d3-678a-441b-8bcf-c5df0b6311f8 │
+│ CC-Ubuntu16.04-20190613.1                           │ 3108d03d-1c7c-4b82-a835-70f6ee4b7fdb │
+│ CC-Ubuntu16.04-20190530.3                           │ d056477a-aacc-4c39-9372-5a69bce2fd75 │
+│ CC-Ubuntu16.04-20190521                             │ 9db5e271-8c6c-4a81-b9e1-9c75587f4e66 │
+│ CC-Ubuntu16.04-20190419                             │ 128b2511-a2fd-4c75-b5ce-7f27a8648b08 │
+│ CC-Ubuntu16.04-20190406                             │ 5a7cefa5-c417-4d0e-b31c-7822e2ead9d4 │
+│ CC-Ubuntu16.04-20190325                             │ 4c8e6dac-97f0-4224-b7a2-0daef96b5c9f │
+│ CC-Ubuntu16.04-20190320.1                           │ 992f0847-ac0a-454c-b5b5-fa62587f3b76 │
+│ CC-Ubuntu16.04-20190320                             │ 566ed604-1bfb-4ac9-81b9-00f82f1675b7 │
+│ CC-Ubuntu16.04-20190313                             │ 730815b9-6078-4899-8047-59c536bf2283 │
+│ CC-Ubuntu16.04-20190308                             │ db546a44-8c00-47d0-be66-f4d4309ad2e2 │
+│ CC-Ubuntu16.04-20190221.1                           │ 0bd7a864-3099-4d50-b835-54605f6f5ca4 │
+│ CC-Ubuntu16.04-20190221                             │ 2c62735a-869d-4aea-8979-0f176c61376a │
+│ CC-Ubuntu16.04-20190218                             │ 1dc9ddea-7b94-450a-9ad2-10047eb01e4b │
+│ CC-Ubuntu16.04-20190215                             │ 9a873437-01c3-421d-90d7-fbb12631f6f5 │
+│ CC-Ubuntu16.04-20190208                             │ 3224449d-8625-4f8e-902a-620f0d33e06a │
+│ CC-Ubuntu16.04-20190123                             │ 153efaf4-a81f-442e-ba57-b74e7d22f652 │
+│ CC-Ubuntu16.04-20190122                             │ 4f5ec20d-274c-4e6c-aa21-2aa1c628fd9a │
+│ CC-Ubuntu16.04-20190112                             │ 6fb3a7b9-fa7d-410f-9029-a6097cb7f00a │
+│ CC-Ubuntu16.04-20190101                             │ c555e318-1cbc-4e86-a681-6ded7ebec69b │
+│ CC-Ubuntu16.04-20181207                             │ 63f22155-7559-4c41-9c2e-1fdadefbf909 │
+│ CC-Ubuntu16.04-20181127                             │ ef154426-2b2a-45ec-8cee-c58aadc4e28d │
+│ CC-Ubuntu16.04-20181018                             │ 0b261cb9-e9ab-4f38-8988-1ccc71f9c070 │
+│ CC-Ubuntu16.04-20180831                             │ 21a54fd6-f1f5-46bc-83d3-4bd346e25682 │
+│ CC-Ubuntu16.04-20180424                             │ 59876aa4-4d5e-4037-a7be-088998e53e6b │
+│ CC-Ubuntu16.04-20180413                             │ 378d5918-c5e9-4b5a-abe9-1f145017573b │
+│ CC-Ubuntu16.04-20180329                             │ 2e86c8ec-e3a5-4e0c-bb76-4f0f152c3d8d │
+│ CC-Ubuntu16.04-20180205                             │ 1895dc93-7cd8-4b46-a252-4eb55b80859f │
+│ CC-Ubuntu16.04-20171221                             │ 30adb881-f921-404d-a2de-cf530795b2aa │
+│ CC-Ubuntu16.04-20171110                             │ 9d5745c1-caee-4a42-ae4e-4c810589c749 │
+│ CC-Ubuntu16.04-20171028                             │ c80567e8-12f9-44fc-8335-f62831ee73a6 │
+│ CC-Ubuntu16.04-20170410                             │ 2808416b-f1b6-4429-9a4f-a03a1b0da4c3 │
+│ CC-Ubuntu16.04-20161214                             │ cce5fe00-ef3d-4d42-9ec9-39ab57b5488e │
+│ CC-Ubuntu16.04-20161010                             │ 58e3df11-a1ff-4b6b-bbdf-3835dd0b20a2 │
+│ CC-Ubuntu16.04-20160610                             │ 01a6d6d1-e692-4e86-b776-dbb387c64958 │
+│ CC-Ubuntu16.04-20190822                             │ ed43d2a6-9af8-4a2a-8664-aa7eae714db7 │
+│ CC-Ubuntu-14-04-DevStack-Mitaka-Stable-8-11-2016    │ 01338c79-bb1c-4ec9-ac0a-e228784a36bb │
+│ CC-MatLab                                           │ cfff4034-0172-4bc4-9f43-6abb559e6cf9 │
+│ CC-CentOS7-20150628_01                              │ 0e6544d4-6ca3-4f25-a508-2d3eb241eb91 │
+│ CC-CentOS7-1905                                     │ 2ecda68f-b810-4871-8231-f5e95a3bbbe6 │
+│ CC-CentOS7-1901.3                                   │ 90cc930c-7073-40a9-839c-161092524412 │
+│ CC-CentOS7-1901.2                                   │ 518e95d2-14c2-4a12-b918-d9338db4c8d9 │
+│ CC-CentOS7-1901.1                                   │ f8d8fcf9-8902-4fe1-9ef6-f945f31ed66a │
+│ CC-CentOS7-1901.0                                   │ 34df8c22-539d-4e31-8539-dac19bbcd30e │
+│ CC-CentOS7-1901                                     │ bd339fdb-1f8c-4298-ae8d-cacd57393b0d │
+│ CC-CentOS7-1811                                     │ 302f678f-8e80-4a53-bd02-2ede73467d4e │
+│ CC-CentOS7-1809                                     │ 2da5d442-fa33-4df0-bfd2-e322496229f6 │
+│ CC-CentOS7-1805                                     │ 9e7ed30f-59b5-494f-b938-a7946a16de0d │
+│ CC-CentOS7-1802.2                                   │ 7fefd7c7-e1fa-44d7-a55f-babdd61f0a7b │
+│ CC-CentOS7-1802.1                                   │ a86d55f7-1407-47d8-a6d4-0c30a8b12d9c │
+│ CC-CentOS7-1802                                     │ b78d9fd8-db45-4d38-8d92-e960e5d3ae2d │
+│ CC-CentOS7-1711.1                                   │ c0b58e7a-7b6f-47fe-8ed8-cb40df0bc8f1 │
+│ CC-CentOS7-1711                                     │ 1fe5138b-300b-4b30-8d22-e728abbd7773 │
+│ CC-CentOS7-1710                                     │ 053b3438-edb5-4d17-873f-525600b9d9a9 │
+│ CC-CentOS7-1612.0                                   │ dc59301a-8d0f-4125-a09f-8ae1965fda64 │
+│ CC-CentOS7-1610.0                                   │ 3e96c7a0-fed8-425c-86b2-11383e477f94 │
+│ CC-CentOS7-1602.0                                   │ 8eaefc2e-f5c1-4dbd-8d6f-42381395ecf2 │
+│ CC-CentOS7-1907                                     │ 21cbb76c-f868-431c-a5ca-b36d210ad6b1 │
+│ CC-C7-autologin                                     │ be46bd5a-c4a5-4495-ad30-356186d8ff04 │
+└─────────────────────────────────────────────────────┴──────────────────────────────────────┘
+
+DEBUG: Exit code: 0
+Step 'Fetching Chameleon images...' completed in 1.45 seconds
+
+
+
+=== Fetching Chameleon flavors... ===
+
+DEBUG: Chameleon flavors output:
+Running on cloud: chameleon
+Authentication at site KVM@TACC...
+                                Flavors
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━┳━━━━━━━━━┓
+┃ Name                                             ┃ CPU     ┃ RAM     ┃
+┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━╇━━━━━━━━━┩
+│ reservation:0b78e36c-fdbc-4465-b864-cd114296ebd3 │ Unknown │ 2048    │
+│ reservation:0ca41cb3-8122-42c3-a3d1-b98a610ea4af │ Unknown │ 2048    │
+│ m1.tiny                                          │ Unknown │ 512     │
+│ reservation:1a1ad0b3-13ad-435f-961b-2db423f29e78 │ Unknown │ 2048    │
+│ reservation:1fb18ceb-056f-4bff-9718-2bc56798e79e │ Unknown │ 2048    │
+│ m1.small                                         │ Unknown │ 2048    │
+│ g1.h100.vgpu.1g.12gb                             │ Unknown │ 36000   │
+│ reservation:27fc6d19-ad27-4cb3-aecf-9a301c0c41ac │ Unknown │ 2048    │
+│ m1.medium                                        │ Unknown │ 4096    │
+│ reservation:3dc59f86-0b3f-4785-815f-10855a67c4a0 │ Unknown │ 2048    │
+│ m1.large                                         │ Unknown │ 8192    │
+│ reservation:42bd2e39-5e6f-4f3c-a973-840366eaa368 │ Unknown │ 2048    │
+│ reservation:4732b7bf-dbef-4d68-bb28-9441c3475b74 │ Unknown │ 2048    │
+│ m1.xlarge                                        │ Unknown │ 16384   │
+│ g1.h100.pci.4                                    │ Unknown │ 1000000 │
+│ reservation:5cff0a79-cffa-4f78-b86b-e2c08af985d8 │ Unknown │ 2048    │
+│ m1.xxlarge                                       │ Unknown │ 32768   │
+│ reservation:648cb82e-e3bc-42dc-8c96-c7ddf4ffcd81 │ Unknown │ 2048    │
+│ reservation:6f8bb040-0675-4fd7-9e17-097d59feab9d │ Unknown │ 2048    │
+│ reservation:9a75c083-fc79-4c5b-94d2-16c616066d30 │ Unknown │ 2048    │
+│ reservation:b17f7168-5a22-49ff-92b2-c82ccd997bac │ Unknown │ 2048    │
+│ reservation:b62caa48-544b-48ed-aa3e-eb82d6729195 │ Unknown │ 2048    │
+│ reservation:d54c3f40-648f-49c9-92a3-d222308427d3 │ Unknown │ 2048    │
+│ g1.h100.pci.1                                    │ Unknown │ 250000  │
+│ reservation:f3106700-df7a-4bd9-9a2c-20288414adfa │ Unknown │ 2048    │
+└──────────────────────────────────────────────────┴─────────┴─────────┘
+
+DEBUG: Exit code: 0
+Step 'Fetching Chameleon flavors...' completed in 2.16 seconds
+
+
+
+=== Uploading SSH key to Chameleon... ===
+
+DEBUG: Chameleon key upload output:
+Running on cloud: chameleon
+Authentication at site KVM@TACC...
+Successfully uploaded key /Users/grey/.ssh/id_rsa.pub.
+
+DEBUG: Exit code: 0
+Step 'Uploading SSH key to Chameleon...' completed in 0.74 seconds
+
+
+
+=== Deleting SSH key from Chameleon... ===
+
+DEBUG: Chameleon key delete output:
+Running on cloud: chameleon
+Authentication at site KVM@TACC...
+Successfully deleted key smoke-key.
+
+DEBUG: Exit code: 0
+Step 'Deleting SSH key from Chameleon...' completed in 0.61 seconds
+
+
+
+=== Fetching Chameleon security groups... ===
+
+DEBUG: Chameleon security_groups output:
+Running on cloud: chameleon
+Authentication at site KVM@TACC...
+                                          Security Groups
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Name                            ┃ Description                                                   ┃
+┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┩
+│ user-allow-ssh                  │ Enable SSH and ICMP traffic for user                          │
+│ test-sg-c5a4c4                  │ Test SG for smoke test                                        │
+│ cloudops-ai-sg                  │ CloudOps AI monitoring deployment - restricted inbound access │
+│ avellucci-ssh                   │ SSH access for avellucci VM                                   │
+│ test-sg-2a2b19                  │ Test SG for smoke test                                        │
+│ sugwu-ssh                       │                                                               │
+│ swallace6-allow-ssh             │ Enable SSH and ICMP traffic for swallace6                     │
+│ allow-ssh-icmp                  │ Allow SSH and ICMP for smoke testing                          │
+│ test-sg-e2f45f                  │ Test SG for smoke test                                        │
+│ test-sg-3c5f00                  │ Test SG for smoke test                                        │
+│ test-sg-a8ec86                  │ Test SG for smoke test                                        │
+│ aless-allow-ssh                 │ Enable SSH and ICMP traffic for aless                         │
+│ gregor-chameleon-tacc-allow-ssh │ Enable SSH and ICMP traffic for gregor-chameleon-tacc         │
+│ sstewart-allow-ssh              │ Enable SSH and ICMP traffic for sstewart                      │
+│ allow-ssh                       │ SSH in                                                        │
+│ test-sg-50239a                  │ Test SG for smoke test                                        │
+│ default                         │ Default security group                                        │
+│ test-sg-48bddc                  │ Test SG for smoke test                                        │
+└─────────────────────────────────┴───────────────────────────────────────────────────────────────┘
+
+DEBUG: Exit code: 0
+Step 'Fetching Chameleon security groups...' completed in 0.76 seconds
+
+
+
+=== Fetching Chameleon SSH config... ===
+
+DEBUG: Chameleon ssh_config output:
+Running on cloud: chameleon
+Could not generate SSH config.
+
+DEBUG: Exit code: 0
+Step 'Fetching Chameleon SSH config...' completed in 0.00 seconds
+
+Benchmark saved to /Users/grey/work/cloudmesh-ai-vm-results/gregor/smoke/chameleon-cli-gregor-dev4-2026-12-02--20-34.txt and /Users/grey/work/cloudmesh-ai-vm-results/gregor/smoke/json/chameleon-cli-gregor-dev4-2026-12-02--20-34.json
+{
+  "experiment": {
+    "benchmark": "Chameleon CLI",
+    "date": "2026-12-02T20:34:32.129184",
+    "user": "gregor",
+    "branch": "dev4",
+    "commit": "bf4b892aa9a9196b3ab4b3ce25512bb38f53c52b"
+  },
+  "system": {
+    "platform": {
+      "system": "Darwin",
+      "release": "27.2.0",
+      "version": "Darwin Kernel Version 27.2.0: Thu Oct 15 00:02:46 PDT 2026; root:xnu-13432.41.4~25/RELEASE_ARM64_T6000",
+      "machine": "arm64",
+      "processor": "arm",
+      "node": "g-macpro",
+      "platform_version": "27.2.1",
+      "sys_platform": "darwin",
+      "python": "3.15.2 (main, Oct 25 2026, 16:57:51) [Clang 21.0.0 (clang-2100.3.34.2)]",
+      "python_version": "3.15.2",
+      "python_pip": null
+    }
+  },
+  "timers": [
+    {
+      "name": "provider_list",
+      "status": "ok",
+      "time": 0.0078,
+      "sum": 0.0078,
+      "msg": null
+    },
+    {
+      "name": "provider_set",
+      "status": "ok",
+      "time": 0.0034,
+      "sum": 0.0034,
+      "msg": null
+    },
+    {
+      "name": "start",
+      "status": "ok",
+      "time": 49.0892,
+      "sum": 49.0892,
+      "msg": null
+    },
+    {
+      "name": "list",
+      "status": "ok",
+      "time": 6.3924,
+      "sum": 6.3924,
+      "msg": null
+    },
+    {
+      "name": "stop",
+      "status": "ok",
+      "time": 1.6536,
+      "sum": 1.6536,
+      "msg": null
+    },
+    {
+      "name": "delete",
+      "status": "ok",
+      "time": 5.3588,
+      "sum": 5.3588,
+      "msg": null
+    },
+    {
+      "name": "images",
+      "status": "ok",
+      "time": 1.4544,
+      "sum": 1.4544,
+      "msg": null
+    },
+    {
+      "name": "flavors",
+      "status": "ok",
+      "time": 2.1595,
+      "sum": 2.1595,
+      "msg": null
+    },
+    {
+      "name": "key_upload",
+      "status": "ok",
+      "time": 0.7401,
+      "sum": 0.7401,
+      "msg": null
+    },
+    {
+      "name": "key_delete",
+      "status": "ok",
+      "time": 0.6073,
+      "sum": 0.6073,
+      "msg": null
+    },
+    {
+      "name": "security_groups",
+      "status": "ok",
+      "time": 0.7642,
+      "sum": 0.7642,
+      "msg": null
+    },
+    {
+      "name": "ssh_config",
+      "status": "ok",
+      "time": 0.002,
+      "sum": 0.002,
+      "msg": null
+    }
+  ]
+}
+PASSED
+
+=============================== warnings summary ===============================
+tests/smoke/chameleon/test-chameleon-cli.py::test_chameleon_cli_lifecycle
+  /Users/grey/work/cloudmesh-ai-cm-11-23-2026/cloudmesh-ai-vm/.venv/lib/python3.15/site-packages/bqscales/traits.py:56: DeprecationWarning: metadata {'args': (None,)} was set from the constructor. With traitlets 4.1, metadata should be set using the .tag() method, e.g., Int().tag(key1='value1', key2='value2')
+    super(Date, self).__init__(args=args, **kwargs)
+
+tests/smoke/chameleon/test-chameleon-cli.py: 10 warnings
+  /Users/grey/work/cloudmesh-ai-cm-11-23-2026/cloudmesh-ai-vm/.venv/lib/python3.15/site-packages/openstack/config/cloud_region.py:400: RemovedInSDK60Warning: Support for InfluxDB requires the influxdb library which only supports InfluxDB 1.x and is deprecated. As a result, influxdb is also deprecated and will be removed in a future release.
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+================== 1 passed, 11 warnings in 68.78s (0:01:08) ===================

@@ -62,9 +62,7 @@ def test_resolve_vms_regex_match(mock_get_provider, mock_ctx, mock_provider):
 
 
 @patch("cloudmesh.ai.command.vm._shared.context.get_active_provider")
-def test_resolve_vms_no_match_raises_exception(
-    mock_get_provider, mock_ctx, mock_provider
-):
+def test_resolve_vms_no_match_raises_exception(mock_get_provider, mock_ctx, mock_provider):
     mock_get_provider.return_value = mock_provider
     with pytest.raises(click.ClickException) as excinfo:
         resolve_vms(mock_ctx, name="nonexistent-*")
@@ -89,8 +87,8 @@ def test_resolve_vms_last_vm(mock_state, mock_get_provider, mock_ctx, mock_provi
     mock_state.get_last_vm.return_value = "testuser-1"
     mock_provider.cloud_name = "test-cloud"
     mock_provider.info.return_value = {
-    "Name": "testuser-1",
-    "State": "active",
+        "Name": "testuser-1",
+        "State": "active",
     }
 
     # When no name, count, or range is provided, it should resolve to last VM

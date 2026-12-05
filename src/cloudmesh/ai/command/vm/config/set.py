@@ -22,9 +22,7 @@ def set_config(ctx: click.Context, key: str, value: str):
     """Set a configuration value."""
     parsed_val = parse_value(value)
     state.config.set(key, parsed_val)
-    console.print(
-        f"Configured [bold green]{key}[/bold green] = {parsed_val} ({type(parsed_val).__name__})."
-    )
+    console.print(f"Configured [bold green]{key}[/bold green] = {parsed_val} ({type(parsed_val).__name__}).")
 
 
 cmd = set_config

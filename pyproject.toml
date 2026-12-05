@@ -76,4 +76,3 @@ addopts = "-vv -s -ra"
 [tool.ruff.lint]
 # Ignore N999 (Invalid module name), BLE001 (blind exception) and S110 (try-except-pass) specifically for tests
 per-file-ignores = { "tests/**/*" = ["N999", "BLE001", "S110"] }
-

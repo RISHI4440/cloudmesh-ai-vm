@@ -44,9 +44,7 @@ def restart(
     restarted_count = 0
     for vm_name in vms_to_restart:
         if provider.restart(vm_name):
-            console.print(
-                f"Successfully restarted VM [bold green]{vm_name}[/bold green]."
-            )
+            console.print(f"Successfully restarted VM [bold green]{vm_name}[/bold green].")
             restarted_count += 1
         else:
             console.print(f"[red]Failed to restart VM {vm_name}.[/red]")

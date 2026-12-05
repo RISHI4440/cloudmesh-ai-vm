@@ -59,9 +59,7 @@ class TestProviderCompliance:
                         self.provider.get_provider_info.return_value = {}
                 elif hasattr(provider_cls, "_init_oci_client"):
                     try:
-                        with patch.object(
-                            provider_cls, "_init_oci_client", return_value=None
-                        ):
+                        with patch.object(provider_cls, "_init_oci_client", return_value=None):
                             self.provider = provider_cls(config=config)
                     except Exception:
                         self.provider = MagicMock(spec=provider_cls)
@@ -93,9 +91,7 @@ class TestProviderCompliance:
         """
         try:
             result = self.provider.validate_config()
-            assert isinstance(result, dict), (
-                f"validate_config for {self.cloud_name} must return a dict"
-            )
+            assert isinstance(result, dict), f"validate_config for {self.cloud_name} must return a dict"
         except Exception as e:
             pytest.fail(f"validate_config for {self.cloud_name} crashed: {e}")
 
@@ -113,9 +109,7 @@ class TestProviderCompliance:
         """
         try:
             result = self.provider.get_provider_info()
-            assert isinstance(result, dict), (
-                f"get_provider_info for {self.cloud_name} must return a dict"
-            )
+            assert isinstance(result, dict), f"get_provider_info for {self.cloud_name} must return a dict"
         except Exception as e:
             from cloudmesh.ai.vm.exceptions import ProviderFeatureNotSupported
 
@@ -133,16 +127,14 @@ class TestProviderCompliance:
 
             provider_method = getattr(self.provider_cls, name, None)
             if provider_method is None:
-                pytest.fail(
-                    f"Provider {self.cloud_name} is missing required method {name}"
-                )
+                pytest.fail(f"Provider {self.cloud_name} is missing required method {name}")
 
             base_sig = inspect.signature(base_method)
             provider_sig = inspect.signature(provider_method)
 
-            assert base_sig == provider_sig, (
-                f"Signature mismatch for {self.cloud_name}.{name}: Base {base_sig} vs Provider {provider_sig}"
-            )
+            assert (
+                base_sig == provider_sig
+            ), f"Signature mismatch for {self.cloud_name}.{name}: Base {base_sig} vs Provider {provider_sig}"
 
     # --- OPTIONAL TESTS (Skipped if not supported) ---
 
@@ -159,14 +151,10 @@ class TestProviderCompliance:
             self.provider.delete = MagicMock(return_value=True)
             self.provider.exists = MagicMock(return_value=True)
 
-        vm_id = self.helper.ensure_supported(
-            self.provider.start, name="compliance-test-vm"
-        )
+        vm_id = self.helper.ensure_supported(self.provider.start, name="compliance-test-vm")
         if vm_id:
             assert self.helper.ensure_supported(self.provider.stop, name=vm_id) is True
-            assert (
-                self.helper.ensure_supported(self.provider.delete, name=vm_id) is True
-            )
+            assert self.helper.ensure_supported(self.provider.delete, name=vm_id) is True
 
     def test_zero_to_hero_scenario(self):
         """
@@ -187,9 +175,7 @@ class TestProviderCompliance:
 
         # 1. Validate Configuration
         config_errors = self.provider.validate_config()
-        assert isinstance(config_errors, dict), (
-            f"validate_config for {self.cloud_name} must return a dict"
-        )
+        assert isinstance(config_errors, dict), f"validate_config for {self.cloud_name} must return a dict"
 
         # 2. Start the VM
         vm_id = self.helper.ensure_supported(self.provider.start, name="hero-vm")
@@ -203,15 +189,11 @@ class TestProviderCompliance:
 
         # 4. Stop the VM
         stop_success = self.helper.ensure_supported(self.provider.stop, name=vm_id)
-        assert stop_success is True, (
-            f"Stop failed for {self.cloud_name} during scenario"
-        )
+        assert stop_success is True, f"Stop failed for {self.cloud_name} during scenario"
 
         # 5. Delete the VM
         delete_success = self.helper.ensure_supported(self.provider.delete, name=vm_id)
-        assert delete_success is True, (
-            f"Delete failed for {self.cloud_name} during scenario"
-        )
+        assert delete_success is True, f"Delete failed for {self.cloud_name} during scenario"
         if COMPLIANCE_MODE == "unit":
             from unittest.mock import MagicMock
 
@@ -221,14 +203,10 @@ class TestProviderCompliance:
             self.provider.delete = MagicMock(return_value=True)
             self.provider.exists = MagicMock(return_value=True)
 
-        vm_id = self.helper.ensure_supported(
-            self.provider.start, name="compliance-test-vm"
-        )
+        vm_id = self.helper.ensure_supported(self.provider.start, name="compliance-test-vm")
         if vm_id:
             assert self.helper.ensure_supported(self.provider.stop, name=vm_id) is True
-            assert (
-                self.helper.ensure_supported(self.provider.delete, name=vm_id) is True
-            )
+            assert self.helper.ensure_supported(self.provider.delete, name=vm_id) is True
 
     def test_vm_restart(self):
         """
@@ -239,12 +217,7 @@ class TestProviderCompliance:
 
             self.provider.restart = MagicMock(return_value=True)
 
-        assert (
-            self.helper.ensure_supported(
-                self.provider.restart, name="compliance-test-vm"
-            )
-            is True
-        )
+        assert self.helper.ensure_supported(self.provider.restart, name="compliance-test-vm") is True
 
     def test_ssh_key_management(self):
         """
@@ -257,19 +230,11 @@ class TestProviderCompliance:
             self.provider.get_keys = MagicMock(return_value=[{"name": "test-key"}])
             self.provider.delete_key = MagicMock(return_value=True)
 
-        assert (
-            self.helper.ensure_supported(
-                self.provider.upload_key, "/tmp/id_rsa.pub", "test-key"
-            )
-            is True
-        )
+        assert self.helper.ensure_supported(self.provider.upload_key, "/tmp/id_rsa.pub", "test-key") is True
         keys = self.helper.ensure_supported(self.provider.get_keys)
         if keys:
             self.helper.assert_is_list_of_dicts(keys, item_key="name")
-            assert (
-                self.helper.ensure_supported(self.provider.delete_key, "test-key")
-                is True
-            )
+            assert self.helper.ensure_supported(self.provider.delete_key, "test-key") is True
 
     def test_security_groups(self):
         """
@@ -282,12 +247,7 @@ class TestProviderCompliance:
             self.provider.add_security_group_rule = MagicMock(return_value="rule-123")
             self.provider.delete_security_group = MagicMock(return_value=True)
 
-        assert (
-            self.helper.ensure_supported(
-                self.provider.create_security_group, "compliance-sg", "Test SG"
-            )
-            is True
-        )
+        assert self.helper.ensure_supported(self.provider.create_security_group, "compliance-sg", "Test SG") is True
         rule_id = self.helper.ensure_supported(
             self.provider.add_security_group_rule,
             "compliance-sg",
@@ -297,12 +257,7 @@ class TestProviderCompliance:
         )
         if rule_id:
             assert isinstance(rule_id, str)
-            assert (
-                self.helper.ensure_supported(
-                    self.provider.delete_security_group, "compliance-sg"
-                )
-                is True
-            )
+            assert self.helper.ensure_supported(self.provider.delete_security_group, "compliance-sg") is True
 
     def test_floating_ip(self):
         """
@@ -314,14 +269,7 @@ class TestProviderCompliance:
             self.provider.assign_floating_ip = MagicMock(return_value="1.2.3.4")
             self.provider.release_floating_ip = MagicMock(return_value=True)
 
-        ip = self.helper.ensure_supported(
-            self.provider.assign_floating_ip, "compliance-test-vm"
-        )
+        ip = self.helper.ensure_supported(self.provider.assign_floating_ip, "compliance-test-vm")
         if ip:
             assert isinstance(ip, str)
-            assert (
-                self.helper.ensure_supported(
-                    self.provider.release_floating_ip, "compliance-test-vm"
-                )
-                is True
-            )
+            assert self.helper.ensure_supported(self.provider.release_floating_ip, "compliance-test-vm") is True

@@ -13,4 +13,3 @@ def delete_container(ctx: click.Context, name: str):
         console.print(f"[green]Container {name} deleted successfully.[/green]")
     else:
         console.print(f"[red]Failed to delete container {name}.[/red]")
-

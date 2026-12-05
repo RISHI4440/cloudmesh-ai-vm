@@ -1,4 +1,4 @@
-from typing import Any, Dict
+from typing import Any
 from cloudmesh.ai.vm.openstack.OpenstackManager import OpenstackManager
 from cloudmesh.ai.vm.logger import logger
 
@@ -36,10 +36,8 @@ class Provider(OpenstackManager):
         if "cloud_name" in kwargs:
             # Import lazily to avoid circular import issues at module load time.
             from cloudmesh.ai.vm.logger import logger
-            logger.warning(
-                "cloud_name argument is ignored for JetstreamManager – it is "
-                "fixed to 'jetstream'"
-            )
+
+            logger.warning("cloud_name argument is ignored for JetstreamManager – it is " "fixed to 'jetstream'")
             # Remove the argument so ``super()`` does not see a duplicate.
             kwargs.pop("cloud_name")
 
@@ -94,15 +92,9 @@ class Provider(OpenstackManager):
         cloud_config = self.get_cloud_config(self.cloud_name)
 
         flavor = kwargs.get("flavor") or cloud_config.get("flavor") or "m3.medium"
-        num_instances = kwargs.get("num_instances") or cloud_config.get(
-            "num_instances", 1
-        )
-        hours_per_day = kwargs.get("hours_per_day") or cloud_config.get(
-            "hours_per_day", 8
-        )
-        days_per_week = kwargs.get("days_per_week") or cloud_config.get(
-            "days_per_week", 5
-        )
+        num_instances = kwargs.get("num_instances") or cloud_config.get("num_instances", 1)
+        hours_per_day = kwargs.get("hours_per_day") or cloud_config.get("hours_per_day", 8)
+        days_per_week = kwargs.get("days_per_week") or cloud_config.get("days_per_week", 5)
         weeks = kwargs.get("weeks") or cloud_config.get("weeks", 52)
 
         if flavor not in su_costs:
@@ -125,6 +117,7 @@ class Provider(OpenstackManager):
         )
 
         return {"value": total_sus, "unit": "SU", "details": details}
+
 
 # Compatibility alias for imports expecting ``JetstreamManager``
 JetstreamManager = Provider

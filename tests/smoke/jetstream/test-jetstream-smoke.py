@@ -114,12 +114,8 @@ def test_jetstream_smoke(temp_config, ssh_key):
         with StopWatch.timer("jetstream_connectivity"):
             print(f"Checking connectivity for VM {vm_name}...")
             user = cloud_config.get("user", "ubuntu")
-            hostname = provider._execute_ssh_command(
-                fip, user, priv_key_path, "hostname"
-            )
-            assert "Error" not in hostname, (
-                f"Connectivity check failed for {vm_name}: {hostname}"
-            )
+            hostname = provider._execute_ssh_command(fip, user, priv_key_path, "hostname")
+            assert "Error" not in hostname, f"Connectivity check failed for {vm_name}: {hostname}"
             print(f"Connectivity check successful. Hostname: {hostname}")
 
         # SSH Key Management
@@ -135,9 +131,7 @@ def test_jetstream_smoke(temp_config, ssh_key):
             escaped_key = pub_key_content.replace("'", "'''")
             verify_cmd = f"grep -q '{escaped_key}' ~/.ssh/authorized_keys"
             result = provider._execute_ssh_command(fip, user, priv_key_path, verify_cmd)
-            assert "SSH Error" not in result, (
-                f"SSH key was not found in {vm_name}'s authorized_keys"
-            )
+            assert "SSH Error" not in result, f"SSH key was not found in {vm_name}'s authorized_keys"
             print("SSH key verified successfully.")
 
         with StopWatch.timer("jetstream_delete_key"):
@@ -147,12 +141,8 @@ def test_jetstream_smoke(temp_config, ssh_key):
         with StopWatch.timer("jetstream_verify_key_deleted"):
             print("Verifying SSH key is removed...")
             verify_cmd_del = f"grep -q '{escaped_key}' ~/.ssh/authorized_keys"
-            result_del = provider._execute_ssh_command(
-                fip, user, priv_key_path, verify_cmd_del
-            )
-            assert "SSH Error" in result_del, (
-                f"SSH key should have been removed from {vm_name}"
-            )
+            result_del = provider._execute_ssh_command(fip, user, priv_key_path, verify_cmd_del)
+            assert "SSH Error" in result_del, f"SSH key should have been removed from {vm_name}"
             print("SSH key removal verified.")
 
         # Test info

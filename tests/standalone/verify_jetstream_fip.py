@@ -23,8 +23,11 @@ def test_get_floating_ip_libcloud_only():
         mock_node.name = "test-vm"
         mock_node.public_ips = ["1.2.3.4"]
 
-        with patch.object(mgr, "_find_node", return_value=mock_node), \
-             patch.object(mgr, "_run_cli_command", side_effect=RuntimeError("CLI should not be called!")):
+        with patch.object(mgr, "_find_node", return_value=mock_node), patch.object(
+            mgr,
+            "_run_cli_command",
+            side_effect=RuntimeError("CLI should not be called!"),
+        ):
             fip = mgr._get_floating_ip("test-vm")
             print(f"Result (Driver has IP): {fip}")
             assert fip == "1.2.3.4", "Should have retrieved IP from libcloud driver"
@@ -34,8 +37,9 @@ def test_get_floating_ip_libcloud_only():
         mock_node_no_ip.name = "test-vm"
         mock_node_no_ip.public_ips = []
 
-        with patch.object(mgr, "_find_node", return_value=mock_node_no_ip), \
-             patch.object(mgr, "_run_cli_command", side_effect=RuntimeError("CLI failed as expected")):
+        with patch.object(mgr, "_find_node", return_value=mock_node_no_ip), patch.object(
+            mgr, "_run_cli_command", side_effect=RuntimeError("CLI failed as expected")
+        ):
             fip = mgr._get_floating_ip("test-vm")
             print(f"Result (Driver lacks IP, CLI fails): {fip}")
             assert fip is None, "Should return None when both driver and CLI fail"

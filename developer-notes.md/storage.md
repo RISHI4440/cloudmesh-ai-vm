@@ -62,7 +62,7 @@ Then add a line like this to `/etc/fstab`:
 ## 4. Data Protection and Recovery
 
 ### Snapshots
-A snapshot is a point-in-time copy of a block volume. 
+A snapshot is a point-in-time copy of a block volume.
 - **Use Case**: Take a snapshot before upgrading a database version. If the upgrade fails, you can restore the volume to exactly how it was.
 
 ### Backups

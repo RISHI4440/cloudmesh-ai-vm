@@ -13,9 +13,11 @@ from tests.smoke.benchmark_helper import (
 )
 from tests.smoke.cli_helper import setup_cli_config
 
+
 @pytest.fixture
 def runner():
     return CliRunner()
+
 
 @pytest.fixture
 def config(tmp_path, runner):
@@ -24,6 +26,7 @@ def config(tmp_path, runner):
     }
     setup_cli_config(tmp_path, "docker", provider_config)
 
+
 @pytest.fixture(scope="module")
 def docker_container_name():
     """
@@ -31,7 +34,7 @@ def docker_container_name():
     """
     import yaml
     import os
-    
+
     config_path = os.path.expanduser("~/.config/cloudmesh/clouds.yaml")
     username = "smoke-user"
     try:
@@ -45,6 +48,7 @@ def docker_container_name():
     short_uuid = str(uuid.uuid4())[:5]
     return f"cloudmesh-docker-{username}-{short_uuid}"
 
+
 def test_docker_cli_lifecycle(runner, config, docker_container_name):
     """
     Smoke test for Docker CLI lifecycle.
@@ -57,10 +61,14 @@ def test_docker_cli_lifecycle(runner, config, docker_container_name):
 
     # 1. Run (Create & Start)
     with StopWatch.timer("run"):
-        result = runner.invoke(container.container_group, ["run", "--name", container_name, "--image", "alpine", "sleep", "3600"], env=env)
+        result = runner.invoke(
+            container.container_group,
+            ["run", "--name", container_name, "--image", "alpine", "sleep", "3600"],
+            env=env,
+        )
     StopWatch.status("run", result.exit_code == 0)
     output = Text.from_ansi(result.output).plain
-    
+
     try:
         assert result.exit_code == 0, f"Docker run failed: {output}"
         assert f"Container {container_name} created and started" in output
@@ -105,7 +113,11 @@ def test_docker_cli_lifecycle(runner, config, docker_container_name):
 
         # 7. Resume (Unpause) (New Symmetry Feature)
         with StopWatch.timer("resume"):
-            result = runner.invoke(container.container_group, ["suspend", "resume", container_name], env=env)
+            result = runner.invoke(
+                container.container_group,
+                ["suspend", "resume", container_name],
+                env=env,
+            )
         StopWatch.status("resume", result.exit_code == 0)
         assert result.exit_code == 0
         assert f"Container {container_name} resumed" in Text.from_ansi(result.output).plain

@@ -23,9 +23,7 @@ def upload(key_path):
         result = km.github_upload(key_path)
 
     if result["success"]:
-        console.print(
-            f"[bold green]Successfully uploaded key:[/bold green] {result['output']}"
-        )
+        console.print(f"[bold green]Successfully uploaded key:[/bold green] {result['output']}")
     else:
         console.print(f"[bold red]Failed to upload key:[/bold red] {result['error']}")
 

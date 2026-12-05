@@ -87,18 +87,28 @@ class TestOpenstackDetailed:
     # ---------------------------------------------------------------------
     LIST_ADDRESS_LAYOUTS = {
         "floating_after_fixed": lambda fixed, fip: (
-            {"auto_allocated_network": [{"addr": fixed, "OS-EXT-IPS:type": "fixed"},
-                                          {"addr": fip, "OS-EXT-IPS:type": "floating"}]},
+            {
+                "auto_allocated_network": [
+                    {"addr": fixed, "OS-EXT-IPS:type": "fixed"},
+                    {"addr": fip, "OS-EXT-IPS:type": "floating"},
+                ]
+            },
             fip,
         ),
         "floating_before_fixed": lambda fixed, fip: (
-            {"auto_allocated_network": [{"addr": fip, "OS-EXT-IPS:type": "floating"},
-                                          {"addr": fixed, "OS-EXT-IPS:type": "fixed"}]},
+            {
+                "auto_allocated_network": [
+                    {"addr": fip, "OS-EXT-IPS:type": "floating"},
+                    {"addr": fixed, "OS-EXT-IPS:type": "fixed"},
+                ]
+            },
             fip,
         ),
         "floating_on_second_network": lambda fixed, fip: (
-            {"private": [{"addr": fixed, "OS-EXT-IPS:type": "fixed"}],
-             "public": [{"addr": fip, "OS-EXT-IPS:type": "floating"}]},
+            {
+                "private": [{"addr": fixed, "OS-EXT-IPS:type": "fixed"}],
+                "public": [{"addr": fip, "OS-EXT-IPS:type": "floating"}],
+            },
             fip,
         ),
         "network_named_floating": lambda fixed, fip: (
@@ -145,8 +155,12 @@ class TestOpenstackDetailed:
                 name=f"vm{idx}",
                 id=f"id{idx}",
                 status="ACTIVE",
-                addresses={"net": [{"addr": fixed, "OS-EXT-IPS:type": "fixed"},
-                                 {"addr": fip, "OS-EXT-IPS:type": "floating"}]},
+                addresses={
+                    "net": [
+                        {"addr": fixed, "OS-EXT-IPS:type": "fixed"},
+                        {"addr": fip, "OS-EXT-IPS:type": "floating"},
+                    ]
+                },
                 image=SimpleNamespace(name="img1"),
                 flavor=SimpleNamespace(name="flv1"),
             )
@@ -185,7 +199,7 @@ class TestOpenstackDetailed:
     def test_assign_floating_ip_success(self, provider):
         mock_fip = MagicMock(id="fip-123", ip="1.2.3.4")
         mock_node = MagicMock(id="node-123")
-        
+
         # We need to mock the driver since we are testing the Manager's orchestration
         provider.driver = MagicMock()
         provider.driver.ex_create_floating_ip.return_value = mock_fip
@@ -198,20 +212,16 @@ class TestOpenstackDetailed:
         ):
             ip = provider.assign_floating_ip("test-vm")
             assert ip == "1.2.3.4"
-            provider.driver.ex_attach_floating_ip_to_node.assert_called_once_with(
-                mock_node, mock_fip
-            )
+            provider.driver.ex_attach_floating_ip_to_node.assert_called_once_with(mock_node, mock_fip)
 
     def test_release_floating_ip_success(self, provider):
         mock_fip = MagicMock(id="fip-123")
         mock_node = MagicMock(id="node-123")
-        
+
         provider.driver = MagicMock()
-        
+
         with patch.object(provider, "_find_node", return_value=mock_node):
             result = provider.release_floating_ip("test-vm")
             assert result is True
-            provider.driver.ex_detach_floating_ip_from_node.assert_called_once_with(
-                mock_node, mock_fip
-            )
+            provider.driver.ex_detach_floating_ip_from_node.assert_called_once_with(mock_node, mock_fip)
             provider.driver.ex_delete_floating_ip.assert_called_once_with(mock_fip)

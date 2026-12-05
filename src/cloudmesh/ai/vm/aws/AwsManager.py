@@ -1,4 +1,5 @@
 import logging
+
 logger = logging.getLogger("cloudmesh.ai.vm")
 
 import subprocess
@@ -13,6 +14,7 @@ from cloudmesh.ai.vm.exceptions import (
 
 from libcloud.compute.providers import get_driver
 from libcloud.compute.types import Provider as LibcloudProvider
+
 
 class Provider(LibcloudManager):
     """
@@ -46,10 +48,7 @@ class Provider(LibcloudManager):
         """Create and start an AWS EC2 instance."""
         cloud_config = self.get_cloud_config("aws")
         vm_name = name or "vm-aws"
-        instance_type = (
-            flavor or cloud_config.get("flavor")
-            or cloud_config.get("size")
-        )
+        instance_type = flavor or cloud_config.get("flavor") or cloud_config.get("size")
         image_id = image or cloud_config.get("image")
 
         if not image_id:
@@ -61,9 +60,7 @@ class Provider(LibcloudManager):
             raise ValueError("AWS image must be an AMI ID")
         if self._find_node(vm_name) is not None:
             raise ValueError(f"AWS instance {vm_name} already exists")
-        images = self.driver.list_images(
-            ex_image_ids=[image_id]
-        )
+        images = self.driver.list_images(ex_image_ids=[image_id])
         selected_image = next(
             (item for item in images if item.id == image_id),
             None,
@@ -72,17 +69,11 @@ class Provider(LibcloudManager):
             raise ValueError(f"AMI {image_id} not found")
         sizes = self.driver.list_sizes()
         selected_size = next(
-            (
-                item for item in sizes
-                if item.id == instance_type
-                or item.name == instance_type
-            ),
+            (item for item in sizes if item.id == instance_type or item.name == instance_type),
             None,
         )
         if selected_size is None:
-            raise ValueError(
-                f"EC2 instance type {instance_type} not found"
-            )
+            raise ValueError(f"EC2 instance type {instance_type} not found")
 
         create_kwargs = {}
         key_name = kwargs.get("key_name", cloud_config.get("key_name"))
@@ -93,12 +84,8 @@ class Provider(LibcloudManager):
             cloud_config.get("security_group_ids"),
         )
         if security_group_ids:
-            if (
-                not isinstance(security_group_ids, list)
-                or not all(
-                    isinstance(group, str) and group
-                    for group in security_group_ids
-                )
+            if not isinstance(security_group_ids, list) or not all(
+                isinstance(group, str) and group for group in security_group_ids
             ):
                 raise ValueError("security_group_ids must be a list of IDs")
             create_kwargs["ex_security_group_ids"] = security_group_ids
@@ -112,9 +99,7 @@ class Provider(LibcloudManager):
             if selected_subnet is None:
                 raise ValueError(f"Subnet {subnet_id} not found")
             create_kwargs["ex_subnet"] = selected_subnet
-        assign_public_ip = kwargs.get(
-            "assign_public_ip", cloud_config.get("assign_public_ip", False)
-        )
+        assign_public_ip = kwargs.get("assign_public_ip", cloud_config.get("assign_public_ip", False))
         if not isinstance(assign_public_ip, bool):
             raise ValueError("assign_public_ip must be a boolean")
         create_kwargs["ex_assign_public_ip"] = assign_public_ip
@@ -126,7 +111,6 @@ class Provider(LibcloudManager):
         )
         logger.info("Created AWS EC2 instance %s (ID: %s)", vm_name, node.id)
         return node.id
-
 
     def exists(self, name: str) -> bool:
         """Check whether an AWS EC2 instance exists by name or ID."""
@@ -182,10 +166,6 @@ class Provider(LibcloudManager):
             logger.error("Error deleting AWS VM %s: %s", name, e)
             return False
 
-
-
-
-
     @staticmethod
     def _elastic_ip_resource(address):
         """Build a Libcloud-compatible reference to an EIP allocation."""
@@ -198,10 +178,7 @@ class Provider(LibcloudManager):
         """Check whether an Elastic IP carries this provider's ownership tags."""
         resource = self._elastic_ip_resource(address)
         tags = self.driver.ex_describe_tags(resource)
-        return (
-            tags.get("cloudmesh-ai-vm:managed") == "true"
-            and tags.get("cloudmesh-ai-vm:resource") == "elastic-ip"
-        )
+        return tags.get("cloudmesh-ai-vm:managed") == "true" and tags.get("cloudmesh-ai-vm:resource") == "elastic-ip"
 
     def _tag_elastic_ip(self, address) -> bool:
         """Mark an Elastic IP allocation as managed by this provider."""
@@ -222,25 +199,18 @@ class Provider(LibcloudManager):
         if node is None:
             raise ValueError(f"VM {name} not found in AWS")
 
-        existing = self.driver.ex_describe_all_addresses(
-            only_associated=True
-        )
+        existing = self.driver.ex_describe_all_addresses(only_associated=True)
         for address in existing:
             if address.instance_id == node.id and address.domain == "vpc":
                 if not self._is_managed_elastic_ip(address):
-                    raise RuntimeError(
-                        f"Elastic IP {address.ip} is not managed by "
-                        "cloudmesh-ai-vm"
-                    )
+                    raise RuntimeError(f"Elastic IP {address.ip} is not managed by " "cloudmesh-ai-vm")
                 return address.ip
 
         address = self.driver.ex_allocate_address(domain="vpc")
 
         try:
             if not self._tag_elastic_ip(address):
-                raise RuntimeError(
-                    f"Failed to tag Elastic IP {address.ip} for ownership"
-                )
+                raise RuntimeError(f"Failed to tag Elastic IP {address.ip} for ownership")
 
             association_id = self.driver.ex_associate_address_with_node(
                 node=node,
@@ -248,9 +218,7 @@ class Provider(LibcloudManager):
                 domain="vpc",
             )
             if not association_id:
-                raise RuntimeError(
-                    "AWS did not return an Elastic IP association ID"
-                )
+                raise RuntimeError("AWS did not return an Elastic IP association ID")
             return address.ip
 
         except Exception:
@@ -261,10 +229,7 @@ class Provider(LibcloudManager):
                     raise RuntimeError("Missing Elastic IP allocation ID")
 
                 current = next(
-                    (
-                        item for item in addresses
-                        if item.extra.get("allocation_id") == allocation_id
-                    ),
+                    (item for item in addresses if item.extra.get("allocation_id") == allocation_id),
                     None,
                 )
 
@@ -273,11 +238,7 @@ class Provider(LibcloudManager):
                         "Cannot verify Elastic IP %s; manual reconciliation required",
                         address.ip,
                     )
-                elif (
-                    current.instance_id
-                    or current.extra.get("association_id")
-                    or current.extra.get("interface_id")
-                ):
+                elif current.instance_id or current.extra.get("association_id") or current.extra.get("interface_id"):
                     logger.error(
                         "Elastic IP %s is associated; manual cleanup required",
                         address.ip,
@@ -288,9 +249,7 @@ class Provider(LibcloudManager):
                         domain="vpc",
                     )
                     if not released:
-                        logger.error(
-                            "Failed to release Elastic IP %s", address.ip
-                        )
+                        logger.error("Failed to release Elastic IP %s", address.ip)
             except Exception:
                 logger.exception(
                     "Could not verify or clean up Elastic IP %s",
@@ -319,27 +278,17 @@ class Provider(LibcloudManager):
         node = self._find_node(name)
         if node is None:
             return False
-        addresses = self.driver.ex_describe_all_addresses(
-            only_associated=True
-        )
-        associated = [
-            address for address in addresses
-            if address.instance_id == node.id
-            and address.domain == "vpc"
-        ]
+        addresses = self.driver.ex_describe_all_addresses(only_associated=True)
+        associated = [address for address in addresses if address.instance_id == node.id and address.domain == "vpc"]
         if not associated:
             return False
         if len(associated) > 1:
-            raise RuntimeError(
-                f"VM {name} has multiple Elastic IPs; "
-                "explicit address selection is required"
-            )
+            raise RuntimeError(f"VM {name} has multiple Elastic IPs; " "explicit address selection is required")
         address = associated[0]
 
         if not self._is_managed_elastic_ip(address):
             raise RuntimeError(
-                f"Elastic IP {address.ip} is not managed by cloudmesh-ai-vm; "
-                "refusing to disassociate or release it"
+                f"Elastic IP {address.ip} is not managed by cloudmesh-ai-vm; " "refusing to disassociate or release it"
             )
 
         if not address.extra.get("association_id"):
@@ -393,28 +342,19 @@ class Provider(LibcloudManager):
         if not allocation_id:
             raise ValueError("An Elastic IP allocation ID is required")
 
-        addresses = self.driver.ex_describe_all_addresses(
-            only_associated=False
-        )
-        matches = [
-            address for address in addresses
-            if address.extra.get("allocation_id") == allocation_id
-        ]
+        addresses = self.driver.ex_describe_all_addresses(only_associated=False)
+        matches = [address for address in addresses if address.extra.get("allocation_id") == allocation_id]
 
         if not matches:
             return False
 
         if len(matches) != 1:
-            raise RuntimeError(
-                f"Multiple Elastic IP records match allocation {allocation_id}"
-            )
+            raise RuntimeError(f"Multiple Elastic IP records match allocation {allocation_id}")
 
         address = matches[0]
 
         if address.domain != "vpc":
-            raise RuntimeError(
-                f"Elastic IP allocation {allocation_id} is not VPC-scoped"
-            )
+            raise RuntimeError(f"Elastic IP allocation {allocation_id} is not VPC-scoped")
 
         if (
             address.instance_id
@@ -422,15 +362,11 @@ class Provider(LibcloudManager):
             or address.extra.get("interface_id")
             or address.extra.get("private_ip")
         ):
-            raise RuntimeError(
-                f"Elastic IP allocation {allocation_id} is still associated; "
-                "refusing to release it"
-            )
+            raise RuntimeError(f"Elastic IP allocation {allocation_id} is still associated; " "refusing to release it")
 
         if not self._is_managed_elastic_ip(address):
             raise RuntimeError(
-                f"Elastic IP allocation {allocation_id} is not managed "
-                "by cloudmesh-ai-vm; refusing to release it"
+                f"Elastic IP allocation {allocation_id} is not managed " "by cloudmesh-ai-vm; refusing to release it"
             )
 
         return bool(
@@ -451,9 +387,7 @@ class Provider(LibcloudManager):
 
             reboot = getattr(self.driver, "reboot_node", None)
             if not callable(reboot):
-                raise ProviderFeatureNotSupported(
-                    self.cloud_name, "restart"
-                )
+                raise ProviderFeatureNotSupported(self.cloud_name, "restart")
 
             return bool(reboot(node))
         except ProviderFeatureNotSupported:
@@ -461,7 +395,6 @@ class Provider(LibcloudManager):
         except Exception as e:
             logger.error("Error restarting AWS VM %s: %s", name, e)
             return False
-
 
     def suspend(self, name: str | None = None) -> bool:
         """
@@ -485,13 +418,12 @@ class Provider(LibcloudManager):
             if node is None:
                 return False
             from libcloud.compute.types import NodeState
+
             if node.state == NodeState.STOPPED:
                 return bool(self.driver.start_node(node))
             if node.state == NodeState.RUNNING:
                 return bool(self.driver.reboot_node(node))
-            logger.warning(
-                "Cannot reset AWS VM %s in state %s", name, node.state
-            )
+            logger.warning("Cannot reset AWS VM %s in state %s", name, node.state)
             return False
         except Exception as e:
             logger.error("Error resetting AWS VM %s: %s", name, e)
@@ -502,9 +434,7 @@ class Provider(LibcloudManager):
 
         version = "Unknown"
         try:
-            result = subprocess.run(
-                ["aws", "--version"], capture_output=True, text=True
-            )
+            result = subprocess.run(["aws", "--version"], capture_output=True, text=True)
             if result.returncode == 0:
                 version = result.stdout.strip()
         except Exception:
@@ -570,6 +500,7 @@ class Provider(LibcloudManager):
             return resp.get("output")
         except Exception as e:
             raise VMProviderError(f"Failed to retrieve console output for {vm_name}: {e}")
+
 
 # Compatibility alias for matrix tests and historic imports.
 AwsManager = Provider

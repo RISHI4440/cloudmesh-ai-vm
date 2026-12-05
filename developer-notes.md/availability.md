@@ -41,7 +41,7 @@ For mission-critical apps, you deploy across different geographic regions (e.g.,
 
 When designing for availability, you must define two key metrics:
 
-- **RPO (Recovery Point Objective)**: "How much data can we afford to lose?" 
+- **RPO (Recovery Point Objective)**: "How much data can we afford to lose?"
   - If your RPO is 1 hour, you must take snapshots/backups at least every hour.
 - **RTO (Recovery Time Objective)**: "How long can we be offline?"
   - If your RTO is 5 minutes, you need an automated failover system (like a Load Balancer); manual restoration from backup would be too slow.

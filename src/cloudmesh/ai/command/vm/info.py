@@ -52,9 +52,7 @@ def info(
         raise VMCommandError(f"No information found for VM '{name}'.")
 
     if "error" in vm_info:
-        raise VMCommandError(
-            f"Could not retrieve info for VM '{name}': {vm_info['error']}"
-        )
+        raise VMCommandError(f"Could not retrieve info for VM '{name}': {vm_info['error']}")
 
     # 2. Display the information
     console.print(f"\n[bold blue]Information for VM: {name}[/bold blue]")

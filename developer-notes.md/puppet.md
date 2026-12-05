@@ -82,7 +82,7 @@ multipass launch --name puppet-vm
 ```
 
 #### 2. Apply the Manifest
-Since Puppet is not installed by default on Ubuntu, we will use a Multipass command to install Puppet and apply the manifest. 
+Since Puppet is not installed by default on Ubuntu, we will use a Multipass command to install Puppet and apply the manifest.
 
 **Copy the manifest to the VM:**
 ```bash

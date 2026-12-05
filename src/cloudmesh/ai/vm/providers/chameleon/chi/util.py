@@ -99,8 +99,7 @@ class TimerProgressBar:
             lines.append(self._current_status_text)
         inner = "\n".join(escape(line) for line in lines)
         self.status_output.value = (
-            '<pre style="max-height:200px;overflow:auto;margin:4px 0;font-family:inherit;">'
-            f"{inner}</pre>"
+            '<pre style="max-height:200px;overflow:auto;margin:4px 0;font-family:inherit;">' f"{inner}</pre>"
         )
 
     def wait(self, callback, expected_timeout, timeout, interval=5):
@@ -124,12 +123,7 @@ class TimerProgressBar:
             self.label.value = f"{str(elapased).split('.')[0]} elapsed."
 
             if elapased.total_seconds() < expected_timeout:
-                self.progress.value = (
-                    100
-                    * expected_proportion
-                    * elapased.total_seconds()
-                    / expected_timeout
-                )
+                self.progress.value = 100 * expected_proportion * elapased.total_seconds() / expected_timeout
             else:
                 self.progress.value = 100 * (
                     expected_proportion

@@ -1,4 +1,5 @@
 import shutil
+
 # Removed builtins import; native list generics are used.
 from typing import Any, List, Dict
 from cloudmesh.ai.vm.exceptions import (
@@ -69,9 +70,7 @@ class Provider(LocalBaseManager):
                 self._run_command([self._get_wsl_binary(), "-d", name])
                 return name
             except Exception as e:
-                raise VMProviderError(
-                    f"Failed to start existing WSL2 distribution {name}: {e}"
-                )
+                raise VMProviderError(f"Failed to start existing WSL2 distribution {name}: {e}")
 
         # Attempt to import if not exists
         cloud_config = self.get_cloud_config("wsl2")
@@ -80,21 +79,15 @@ class Provider(LocalBaseManager):
         install_dir = cloud_config.get("install_dir", "C:\\WSL")
 
         if not rootfs:
-            raise ConfigError(
-                f"Rootfs image path not configured in YAML for wsl2. Cannot import {name}."
-            )
+            raise ConfigError(f"Rootfs image path not configured in YAML for wsl2. Cannot import {name}.")
 
         try:
             # wsl --import <Distro> <InstallLocation> <FileName>
-            self._run_command(
-                [self._get_wsl_binary(), "--import", name, install_dir, rootfs]
-            )
+            self._run_command([self._get_wsl_binary(), "--import", name, install_dir, rootfs])
             self._run_command([self._get_wsl_binary(), "-d", name])
             return name
         except Exception as e:
-            raise VMProviderError(
-                f"Failed to import and start WSL2 distribution {name}: {e}"
-            )
+            raise VMProviderError(f"Failed to import and start WSL2 distribution {name}: {e}")
 
     def stop(self, name: str | None = None) -> bool:
         """Stops (terminates) a WSL2 distribution.
@@ -107,9 +100,7 @@ class Provider(LocalBaseManager):
         """
         vm_name = name or self._get_default_vm(self.cloud_name)
         if not vm_name:
-            raise VMResourceError(
-                "No distribution name provided and no default found."
-            )
+            raise VMResourceError("No distribution name provided and no default found.")
         if not self.exists(vm_name):
             raise VMResourceError(f"Distribution {vm_name} not found.")
         try:
@@ -118,9 +109,7 @@ class Provider(LocalBaseManager):
             self._run_command([binary, "--terminate", vm_name])
             return True
         except Exception as e:
-            raise VMProviderError(
-                f"Failed to stop WSL2 distribution {vm_name}: {e}"
-            )
+            raise VMProviderError(f"Failed to stop WSL2 distribution {vm_name}: {e}")
 
     def delete(self, name: str | None = None) -> bool:
         """
@@ -170,7 +159,6 @@ class Provider(LocalBaseManager):
         Mirrors other local providers that raise this exception to trigger SSH fallback.
         """
         raise ProviderFeatureNotSupported(self.cloud_name, f"console:{console_type}")
-
 
     def login(self, name: str | None = None) -> bool:
         """
@@ -302,9 +290,7 @@ class Provider(LocalBaseManager):
         wsl_user = cloud_config.get("wsl_username", "root")
 
         try:
-            result = self._run_command(
-                [self._get_wsl_binary(), "-d", name, "-u", wsl_user, "sh", "-c", cmd]
-            )
+            result = self._run_command([self._get_wsl_binary(), "-d", name, "-u", wsl_user, "sh", "-c", cmd])
             return result.stdout
         except Exception as e:
             return f"Error executing command: {e}"
@@ -384,11 +370,10 @@ class Provider(LocalBaseManager):
             "cloud_name": self.cloud_name,
             "version": self.version,
             "config": {
-                "install_dir": self.get_cloud_config("wsl2").get(
-                    "install_dir", "C:\\WSL"
-                ),
+                "install_dir": self.get_cloud_config("wsl2").get("install_dir", "C:\\WSL"),
             },
         }
+
 
 # Compatibility alias for matrix tests and external imports.
 Wsl2Manager = Provider

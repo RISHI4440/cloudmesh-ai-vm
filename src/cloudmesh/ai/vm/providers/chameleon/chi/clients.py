@@ -73,9 +73,7 @@ def blazar(session=None) -> "BlazarClient":
     """
     from blazarclient.client import Client as BlazarClient
 
-    return BlazarClient(
-        "1", service_type="reservation", session=(session or session_factory())
-    )
+    return BlazarClient("1", service_type="reservation", session=(session or session_factory()))
 
 
 def cinder(session=None) -> "CinderClient":

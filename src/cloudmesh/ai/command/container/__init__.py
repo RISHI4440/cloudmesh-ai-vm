@@ -1,4 +1,4 @@
-import os
+# Removed unused os import (F401)
 
 import click
 
@@ -38,9 +38,23 @@ def container_group(ctx: click.Context) -> None:
         console.print(f"[bold red]Error initializing Docker manager: {e}[/bold red]")
         ctx.exit(1)
 
+
 # Commands will be loaded here
 def load_container_commands():
-    from . import delete, info, list, run, stop, security_group, login, image, ip, restart, suspend
+    from . import (
+        delete,
+        info,
+        list,
+        run,
+        stop,
+        security_group,
+        login,
+        image,
+        ip,
+        restart,
+        suspend,
+    )
+
     container_group.add_command(list.list_containers, name="list")
     container_group.add_command(run.run_container, name="run")
     container_group.add_command(stop.stop_container, name="stop")
@@ -52,5 +66,6 @@ def load_container_commands():
     container_group.add_command(ip.ip, name="ip")
     container_group.add_command(restart.restart_container, name="restart")
     container_group.add_command(suspend.suspend, name="suspend")
+
 
 load_container_commands()

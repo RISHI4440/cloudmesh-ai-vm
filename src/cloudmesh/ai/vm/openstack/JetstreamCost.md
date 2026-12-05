@@ -51,11 +51,11 @@ JETSTREAM_FLAVORS = {
     "m3.xl": 32,
     "m3.2xl": 64,
     "m3.3xl": 128,
-    
+
     # Large Memory Instances
     "r3.large": 128,
     "r3.xl": 256,
-    
+
     # GPU Instances (Partial & Full)
     "g3.medium": 16,
     "g3.large": 32,
@@ -68,33 +68,33 @@ JETSTREAM_FLAVORS = {
     "g5.4xl": 512,
 }
 
-def calculate_jetstream_sus(flavor: str, num_instances: int, hours_per_day: float, 
+def calculate_jetstream_sus(flavor: str, num_instances: int, hours_per_day: float,
                               days_per_week: float, total_weeks: float) -> float:
     """
     Calculates the total Service Units (SUs) required for a Jetstream2 allocation.
-    
+
     Parameters:
     - flavor (str): The instance size/flavor (e.g., 'm3.medium', 'g4.xl')
     - num_instances (int): Number of instances used concurrently
     - hours_per_day (float): Active hours per day (1 to 24)
     - days_per_week (float): Active days per week (1 to 7)
     - total_weeks (float): Total duration in weeks (e.g., 52 for a full year)
-    
+
     Returns:
     - float: Total estimated Service Units (SUs)
     """
     if flavor not in JETSTREAM_FLAVORS:
         raise ValueError(f"Unknown flavor '{flavor}'. Choose from: {list(JETSTREAM_FLAVORS.keys())}")
-    
+
     su_per_hour = JETSTREAM_FLAVORS[flavor]
-    
+
     # Total active hours calculation
     # Average active hours per week = hours_per_day * days_per_week
     total_hours = hours_per_day * days_per_week * total_weeks
-    
+
     # Total SUs = (SU cost per hour) * (Total Hours) * (Number of Instances)
     total_sus = su_per_hour * total_hours * num_instances
-    
+
     return total_sus
 
 
@@ -102,10 +102,10 @@ def calculate_jetstream_sus(flavor: str, num_instances: int, hours_per_day: floa
 if __name__ == "__main__":
     # Example 1: 2 'm3.medium' instances running 8 hours a day, 5 days a week, for 52 weeks
     sus_needed = calculate_jetstream_sus(
-        flavor="m3.medium", 
-        num_instances=2, 
-        hours_per_day=8, 
-        days_per_week=5, 
+        flavor="m3.medium",
+        num_instances=2,
+        hours_per_day=8,
+        days_per_week=5,
         total_weeks=52
     )
     print(f"Estimated SUs required: {sus_needed:,.2f}")

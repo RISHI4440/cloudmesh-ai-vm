@@ -57,12 +57,11 @@ def provider(mock_config):
     # ---------------------------------------------------------------------
     import sys
     import types
+
     mock_conn = MagicMock()
     # Simulate missing compute endpoint by making ``compute`` a property that raises.
     type(mock_conn).compute = PropertyMock(
-        side_effect=EndpointNotFound(
-            "publicURL endpoint for compute service in KVM@TACC region not found"
-        )
+        side_effect=EndpointNotFound("publicURL endpoint for compute service in KVM@TACC region not found")
     )
     # Provide stub attributes accessed by the provider
     mock_conn.session = MagicMock()
@@ -118,9 +117,7 @@ def test_create_reservation_success(provider):
         mock_lease.id = "lease-123"
         mock_chi.lease.create_lease.return_value = mock_lease
 
-        result = provider.create_reservation(
-            name="smoke-reservation", node_type="bare_metal", count=1, duration=1
-        )
+        result = provider.create_reservation(name="smoke-reservation", node_type="bare_metal", count=1, duration=1)
 
         assert result == "lease-123"
 
@@ -128,9 +125,7 @@ def test_create_reservation_success(provider):
 def test_create_reservation_no_project(provider):
     provider.config["clouds"]["chameleon"]["project_name"] = None
 
-    result = provider.create_reservation(
-        name="smoke-reservation", node_type="bare_metal", count=1
-    )
+    result = provider.create_reservation(name="smoke-reservation", node_type="bare_metal", count=1)
 
     assert result is None
 
@@ -158,12 +153,16 @@ def test_start_compute_endpoint_missing(provider):
 
     # Mock the chi server calls to avoid unrelated failures.
     import cloudmesh.ai.vm.openstack.ChameleonManager as cm
+
     cm.chi.server.list_keypair.return_value = []
 
     # Patch "open" to return a dummy public key. The dummy ``openstack`` module
     # (injected by the ``provider`` fixture) already raises ``EndpointNotFound``
     # for the compute service, so we only need to patch the file read.
-    with patch("builtins.open", mock_open(read_data="ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQCtest")):
+    with patch(
+        "builtins.open",
+        mock_open(read_data="ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQCtest"),
+    ):
         with pytest.raises(VMProviderError) as excinfo:
             provider.start(name="test-vm")
 
@@ -196,8 +195,7 @@ def test_delete_exact_name_match(provider):
         deleted_ids = set()
         mock_chi.server.delete_server.side_effect = deleted_ids.add
         mock_chi.server.list_servers.side_effect = lambda: [
-            server for server in initial_servers
-            if server.id not in deleted_ids
+            server for server in initial_servers if server.id not in deleted_ids
         ]
         mock_chi.server.get_server.side_effect = Exception("not found by name")
 
@@ -219,8 +217,7 @@ def test_delete_by_exact_id(provider):
         deleted_ids = set()
         mock_chi.server.delete_server.side_effect = deleted_ids.add
         mock_chi.server.list_servers.side_effect = lambda: [
-            server for server in initial_servers
-            if server.id not in deleted_ids
+            server for server in initial_servers if server.id not in deleted_ids
         ]
         mock_chi.server.get_server.side_effect = Exception("not found")
 
@@ -242,9 +239,7 @@ def test_delete_nonexistent_with_single_server_is_safe(provider, capsys):
     """
     with patch("cloudmesh.ai.vm.openstack.ChameleonManager.chi") as mock_chi:
         # Precondition: exactly one unrelated VM exists.
-        only_server = _fake_server(
-            "production-vm", "33333333-cccc-4ccc-8ccc-cccccccccccc"
-        )
+        only_server = _fake_server("production-vm", "33333333-cccc-4ccc-8ccc-cccccccccccc")
         mock_chi.server.list_servers.return_value = [only_server]
         mock_chi.server.get_server.side_effect = Exception("not found")
         listed = mock_chi.server.list_servers()
@@ -290,8 +285,7 @@ def test_delete_unique_uuid_prefix(provider):
         deleted_ids = set()
         mock_chi.server.delete_server.side_effect = deleted_ids.add
         mock_chi.server.list_servers.side_effect = lambda: [
-            server for server in initial_servers
-            if server.id not in deleted_ids
+            server for server in initial_servers if server.id not in deleted_ids
         ]
         mock_chi.server.get_server.side_effect = Exception("not found")
 
@@ -311,8 +305,9 @@ def test_delete_api_failure_raises_vm_provider_error(provider):
         mock_chi.server.get_server.side_effect = Exception("not found")
         mock_chi.server.delete_server.side_effect = RuntimeError("chi API down")
 
-        with patch.object(provider, "release_floating_ip"), pytest.raises(
-            VMProviderError, match="CHI delete failed"
+        with (
+            patch.object(provider, "release_floating_ip"),
+            pytest.raises(VMProviderError, match="CHI delete failed"),
         ):
             provider.delete("vm-a")
 
@@ -328,8 +323,7 @@ def test_delete_get_server_mismatch_is_never_deleted(provider):
         deleted_ids = set()
         mock_chi.server.delete_server.side_effect = deleted_ids.add
         mock_chi.server.list_servers.side_effect = lambda: [
-            server for server in initial_servers
-            if server.id not in deleted_ids
+            server for server in initial_servers if server.id not in deleted_ids
         ]
         # get_server() erroneously returns an unrelated VM.
         mock_chi.server.get_server.return_value = unrelated
@@ -389,8 +383,7 @@ def test_delete_get_server_conflicting_id_uses_list_entry(provider):
         deleted_ids = set()
         mock_chi.server.delete_server.side_effect = deleted_ids.add
         mock_chi.server.list_servers.side_effect = lambda: [
-            server for server in [list_entry]
-            if server.id not in deleted_ids
+            server for server in [list_entry] if server.id not in deleted_ids
         ]
         # get_server() returns a stale object: same name, different ID.
         mock_chi.server.get_server.return_value = stale
@@ -416,8 +409,7 @@ def test_delete_get_server_unlisted_prefix_vm_rejected(provider):
         deleted_ids = set()
         mock_chi.server.delete_server.side_effect = deleted_ids.add
         mock_chi.server.list_servers.side_effect = lambda: [
-            server for server in [listed]
-            if server.id not in deleted_ids
+            server for server in [listed] if server.id not in deleted_ids
         ]
         # get_server() returns a VM that is not part of list_servers().
         mock_chi.server.get_server.return_value = unlisted
@@ -463,14 +455,11 @@ def test_delete_releases_fip_only_of_verified_server(provider):
             ]
         }
         other = _fake_server("vm-a", "99999999-eeee-4eee-8eee-eeeeeeeeeeee")
-        other.addresses = {
-            "ext-net": [{"addr": "129.97.1.200", "OS-EXT-IPS:type": "floating"}]
-        }
+        other.addresses = {"ext-net": [{"addr": "129.97.1.200", "OS-EXT-IPS:type": "floating"}]}
         deleted_ids = set()
         mock_chi.server.delete_server.side_effect = deleted_ids.add
         mock_chi.server.list_servers.side_effect = lambda: [
-            server for server in [target]
-            if server.id not in deleted_ids
+            server for server in [target] if server.id not in deleted_ids
         ]
         # get_server() would resolve the name to an unrelated, unlisted VM.
         mock_chi.server.get_server.return_value = other
@@ -480,9 +469,7 @@ def test_delete_releases_fip_only_of_verified_server(provider):
         assert result is True
         # Only the verified server's FIP is detached; the unrelated VM's FIP
         # (129.97.1.200) must never be touched.
-        target.detach_floating_ip.assert_called_once_with(
-            "129.97.1.100", delete=True
-        )
+        target.detach_floating_ip.assert_called_once_with("129.97.1.100", delete=True)
         other.detach_floating_ip.assert_not_called()
         mock_chi.server.delete_server.assert_called_once_with(target.id)
 
@@ -491,9 +478,7 @@ def test_release_floating_ip_with_verified_server_skips_name_lookup(provider):
     """Passing the validated server object skips all name-based lookups."""
     with patch("cloudmesh.ai.vm.openstack.ChameleonManager.chi") as mock_chi:
         server = _fake_server("vm-a", "11111111-aaaa-4aaa-8aaa-aaaaaaaaaaaa")
-        server.addresses = {
-            "ext-net": [{"addr": "129.97.1.100", "OS-EXT-IPS:type": "floating"}]
-        }
+        server.addresses = {"ext-net": [{"addr": "129.97.1.100", "OS-EXT-IPS:type": "floating"}]}
         mock_chi.server.get_server.side_effect = AssertionError(
             "name-based lookup must not happen when a server object is given"
         )
@@ -512,9 +497,7 @@ def test_delete_vm_and_exclusive_lease_success(provider):
     server = MagicMock()
     server.id = "vm-123"
     server.name = "test-vm"
-    server.get_metadata.return_value = {
-        "cloudmesh_lease_id": "lease-123"
-    }
+    server.get_metadata.return_value = {"cloudmesh_lease_id": "lease-123"}
 
     lease = MagicMock()
     lease.id = "lease-123"
@@ -575,23 +558,17 @@ def test_delete_vm_preserves_shared_lease(provider):
     target = MagicMock()
     target.id = "vm-123"
     target.name = "target-vm"
-    target.get_metadata.return_value = {
-        "cloudmesh_lease_id": "lease-shared"
-    }
+    target.get_metadata.return_value = {"cloudmesh_lease_id": "lease-shared"}
 
     other = MagicMock()
     other.id = "vm-456"
     other.name = "other-vm"
-    other.get_metadata.return_value = {
-        "cloudmesh_lease_id": "lease-shared"
-    }
+    other.get_metadata.return_value = {"cloudmesh_lease_id": "lease-shared"}
 
     lease = MagicMock()
     lease.id = "lease-shared"
     lease.name = "res-target-vm"
-    lease.flavor_reservations = [
-        {"id": "reservation-123", "amount": 1}
-    ]
+    lease.flavor_reservations = [{"id": "reservation-123", "amount": 1}]
     lease.device_reservations = []
     lease.node_reservations = []
     lease.fip_reservations = []
@@ -622,14 +599,10 @@ def test_delete_vm_failure_preserves_lease(provider):
     server = MagicMock()
     server.id = "vm-123"
     server.name = "test-vm"
-    server.get_metadata.return_value = {
-        "cloudmesh_lease_id": "lease-123"
-    }
+    server.get_metadata.return_value = {"cloudmesh_lease_id": "lease-123"}
 
     cm.chi.server.list_servers.return_value = [server]
-    cm.chi.server.delete_server.side_effect = RuntimeError(
-        "Nova deletion failed"
-    )
+    cm.chi.server.delete_server.side_effect = RuntimeError("Nova deletion failed")
 
     with (
         patch.object(provider, "_setup_chi_context"),
@@ -649,18 +622,14 @@ def test_delete_vm_timeout_preserves_lease(provider):
     server = MagicMock()
     server.id = "vm-123"
     server.name = "test-vm"
-    server.get_metadata.return_value = {
-        "cloudmesh_lease_id": "lease-123"
-    }
+    server.get_metadata.return_value = {"cloudmesh_lease_id": "lease-123"}
 
     cm.chi.server.list_servers.return_value = [server]
 
     with (
         patch.object(provider, "_setup_chi_context"),
         patch.object(provider, "release_floating_ip"),
-        patch.object(
-            provider, "_wait_for_server_deletion", return_value=False
-        ) as wait_mock,
+        patch.object(provider, "_wait_for_server_deletion", return_value=False) as wait_mock,
     ):
         with pytest.raises(VMProviderError, match="Timed out"):
             provider.delete("test-vm")
@@ -677,16 +646,12 @@ def test_delete_vm_lease_cleanup_failure(provider):
     server = MagicMock()
     server.id = "vm-123"
     server.name = "test-vm"
-    server.get_metadata.return_value = {
-        "cloudmesh_lease_id": "lease-123"
-    }
+    server.get_metadata.return_value = {"cloudmesh_lease_id": "lease-123"}
 
     lease = MagicMock()
     lease.id = "lease-123"
     lease.name = "res-test-vm"
-    lease.flavor_reservations = [
-        {"id": "reservation-123", "amount": 1}
-    ]
+    lease.flavor_reservations = [{"id": "reservation-123", "amount": 1}]
     lease.device_reservations = []
     lease.node_reservations = []
     lease.fip_reservations = []
@@ -714,9 +679,7 @@ def test_delete_vm_without_server_id_preserves_lease(provider):
     server = MagicMock()
     server.id = None
     server.name = "test-vm"
-    server.get_metadata.return_value = {
-        "cloudmesh_lease_id": "lease-123"
-    }
+    server.get_metadata.return_value = {"cloudmesh_lease_id": "lease-123"}
 
     cm.chi.server.list_servers.return_value = [server]
 
@@ -740,9 +703,7 @@ def test_delete_preserves_lease_when_legacy_vm_exists(provider):
     target = MagicMock()
     target.id = "server-123"
     target.name = "test-vm"
-    target.get_metadata.return_value = {
-        "cloudmesh_lease_id": "lease-123"
-    }
+    target.get_metadata.return_value = {"cloudmesh_lease_id": "lease-123"}
 
     legacy = MagicMock()
     legacy.id = "server-legacy"
@@ -780,16 +741,12 @@ def test_delete_releases_lease_with_unrelated_tagged_vm(provider):
     target = MagicMock()
     target.id = "server-123"
     target.name = "test-vm"
-    target.get_metadata.return_value = {
-        "cloudmesh_lease_id": "lease-123"
-    }
+    target.get_metadata.return_value = {"cloudmesh_lease_id": "lease-123"}
 
     unrelated = MagicMock()
     unrelated.id = "server-other"
     unrelated.name = "other-vm"
-    unrelated.get_metadata.return_value = {
-        "cloudmesh_lease_id": "lease-other"
-    }
+    unrelated.get_metadata.return_value = {"cloudmesh_lease_id": "lease-other"}
 
     lease = MagicMock()
     lease.id = "lease-123"
@@ -825,11 +782,13 @@ def lease_start_setup(provider, monkeypatch):
 
     monkeypatch.delenv("CLOUDMESH_CHAMELEON_MOCK", raising=False)
 
-    provider.config["clouds"]["chameleon"].update({
-        "key_path": "/tmp/test-chameleon-key.pub",
-        "image": "test-image",
-        "flavor": "test-flavor",
-    })
+    provider.config["clouds"]["chameleon"].update(
+        {
+            "key_path": "/tmp/test-chameleon-key.pub",
+            "image": "test-image",
+            "flavor": "test-flavor",
+        }
+    )
 
     connection = MagicMock()
     connection.compute = MagicMock()
@@ -906,18 +865,14 @@ def test_start_allows_terminated_lease_name(provider, lease_start_setup):
     provider.start(name="test-vm", assign_ip=False)
 
     lease.submit.assert_called_once_with(idempotent=False)
-    server.set_metadata_item.assert_called_once_with(
-        "cloudmesh_lease_id", "new-lease"
-    )
+    server.set_metadata_item.assert_called_once_with("cloudmesh_lease_id", "new-lease")
 
 
 def test_start_lease_listing_failure_blocks_creation(provider, lease_start_setup):
     """Blazar errors must never be interpreted as an empty lease list."""
     cm = lease_start_setup
 
-    cm.chi.lease.list_leases.side_effect = RuntimeError(
-        "Blazar API unavailable"
-    )
+    cm.chi.lease.list_leases.side_effect = RuntimeError("Blazar API unavailable")
 
     with pytest.raises(Exception, match="Blazar API unavailable"):
         provider.start(name="test-vm")
@@ -937,9 +892,7 @@ def test_start_metadata_failure_preserves_resources(provider, lease_start_setup)
 
     server = cm.chi.server.Server.return_value
     server.id = "server-123"
-    server.set_metadata_item.side_effect = RuntimeError(
-        "Nova metadata API unavailable"
-    )
+    server.set_metadata_item.side_effect = RuntimeError("Nova metadata API unavailable")
 
     with pytest.raises(VMProviderError) as excinfo:
         provider.start(name="test-vm", assign_ip=False)
@@ -950,9 +903,7 @@ def test_start_metadata_failure_preserves_resources(provider, lease_start_setup)
     assert "lease-123" in message
     assert "Inspect Chameleon resources before retrying" in message
 
-    server.set_metadata_item.assert_called_once_with(
-        "cloudmesh_lease_id", "lease-123"
-    )
+    server.set_metadata_item.assert_called_once_with("cloudmesh_lease_id", "lease-123")
     cm.chi.server.delete_server.assert_not_called()
     lease.delete.assert_not_called()
 
@@ -981,9 +932,7 @@ def test_delete_preserves_lease_with_malformed_flavor_reservation(provider):
     server = MagicMock()
     server.id = "server-123"
     server.name = "test-vm"
-    server.get_metadata.return_value = {
-        "cloudmesh_lease_id": "lease-123"
-    }
+    server.get_metadata.return_value = {"cloudmesh_lease_id": "lease-123"}
 
     lease = MagicMock()
     lease.id = "lease-123"
@@ -1011,9 +960,7 @@ def test_delete_preserves_lease_with_malformed_flavor_reservation(provider):
     lease.delete.assert_not_called()
 
 
-def test_start_lease_activation_failure_preserves_resources(
-    provider, lease_start_setup
-):
+def test_start_lease_activation_failure_preserves_resources(provider, lease_start_setup):
     """An uncertain lease activation must preserve resources for inspection."""
     cm = lease_start_setup
     cm.chi.lease.list_leases.return_value = []
@@ -1058,9 +1005,7 @@ def test_start_vm_launch_failure_preserves_lease(provider, lease_start_setup):
     cm.chi.server.delete_server.assert_not_called()
 
 
-def test_start_pre_vm_failure_rolls_back_owned_lease(
-    provider, lease_start_setup
-):
+def test_start_pre_vm_failure_rolls_back_owned_lease(provider, lease_start_setup):
     """Release a newly created lease when VM submission never began."""
     cm = lease_start_setup
     cm.chi.lease.list_leases.return_value = []
@@ -1068,17 +1013,13 @@ def test_start_pre_vm_failure_rolls_back_owned_lease(
     lease = cm.chi.lease.Lease.return_value
     lease.id = "lease-123"
     lease.name = "res-test-vm"
-    lease.flavor_reservations = [
-        {"id": "reservation-123", "amount": 1}
-    ]
+    lease.flavor_reservations = [{"id": "reservation-123", "amount": 1}]
     lease.device_reservations = []
     lease.node_reservations = []
     lease.fip_reservations = []
     lease.network_reservations = []
 
-    lease.get_reserved_flavors.side_effect = RuntimeError(
-        "Reserved flavor unavailable"
-    )
+    lease.get_reserved_flavors.side_effect = RuntimeError("Reserved flavor unavailable")
 
     cm.chi.server.list_servers.return_value = []
 
@@ -1091,9 +1032,7 @@ def test_start_pre_vm_failure_rolls_back_owned_lease(
     lease.delete.assert_called_once_with()
 
 
-def test_start_pre_vm_failure_preserves_referenced_lease(
-    provider, lease_start_setup
-):
+def test_start_pre_vm_failure_preserves_referenced_lease(provider, lease_start_setup):
     """Never roll back a lease referenced by an existing VM."""
     cm = lease_start_setup
     cm.chi.lease.list_leases.return_value = []
@@ -1101,24 +1040,18 @@ def test_start_pre_vm_failure_preserves_referenced_lease(
     lease = cm.chi.lease.Lease.return_value
     lease.id = "lease-123"
     lease.name = "res-test-vm"
-    lease.flavor_reservations = [
-        {"id": "reservation-123", "amount": 1}
-    ]
+    lease.flavor_reservations = [{"id": "reservation-123", "amount": 1}]
     lease.device_reservations = []
     lease.node_reservations = []
     lease.fip_reservations = []
     lease.network_reservations = []
 
-    lease.get_reserved_flavors.side_effect = RuntimeError(
-        "Reserved flavor unavailable"
-    )
+    lease.get_reserved_flavors.side_effect = RuntimeError("Reserved flavor unavailable")
 
     existing_server = MagicMock()
     existing_server.id = "other-server-456"
     existing_server.name = "other-vm"
-    existing_server.get_metadata.return_value = {
-        "cloudmesh_lease_id": "lease-123"
-    }
+    existing_server.get_metadata.return_value = {"cloudmesh_lease_id": "lease-123"}
     cm.chi.server.list_servers.return_value = [existing_server]
 
     with pytest.raises(VMProviderError) as excinfo:
@@ -1131,9 +1064,7 @@ def test_start_pre_vm_failure_preserves_referenced_lease(
     cm.chi.server.delete_server.assert_not_called()
 
 
-def test_start_security_group_failure_rolls_back_vm_and_lease(
-    provider, lease_start_setup, monkeypatch
-):
+def test_start_security_group_failure_rolls_back_vm_and_lease(provider, lease_start_setup, monkeypatch):
     """A failed SG attachment rolls back the owned VM before its lease."""
     cm = lease_start_setup
     cm.chi.lease.list_leases.return_value = []
@@ -1141,9 +1072,7 @@ def test_start_security_group_failure_rolls_back_vm_and_lease(
     lease = cm.chi.lease.Lease.return_value
     lease.id = "lease-123"
     lease.name = "res-test-vm"
-    lease.flavor_reservations = [
-        {"id": "reservation-123", "amount": 1}
-    ]
+    lease.flavor_reservations = [{"id": "reservation-123", "amount": 1}]
     lease.device_reservations = []
     lease.node_reservations = []
     lease.fip_reservations = []
@@ -1152,9 +1081,7 @@ def test_start_security_group_failure_rolls_back_vm_and_lease(
     server = cm.chi.server.Server.return_value
     server.id = "server-123"
     server.name = "test-vm"
-    server.get_metadata.return_value = {
-        "cloudmesh_lease_id": "lease-123"
-    }
+    server.get_metadata.return_value = {"cloudmesh_lease_id": "lease-123"}
 
     # The server must be absent before provisioning and present afterward.
     cm.chi.server.list_servers.side_effect = [[server], []]
@@ -1166,12 +1093,8 @@ def test_start_security_group_failure_rolls_back_vm_and_lease(
         MagicMock(return_value=True),
     )
 
-    cm.chi.network.list_security_groups.return_value = [
-        MagicMock(name="existing-sg", id="sg-123")
-    ]
-    server.add_security_group.side_effect = RuntimeError(
-        "Security group attachment failed"
-    )
+    cm.chi.network.list_security_groups.return_value = [MagicMock(name="existing-sg", id="sg-123")]
+    server.add_security_group.side_effect = RuntimeError("Security group attachment failed")
 
     with pytest.raises(VMProviderError) as excinfo:
         provider.start(name="test-vm", assign_ip=False)
@@ -1182,9 +1105,7 @@ def test_start_security_group_failure_rolls_back_vm_and_lease(
     lease.delete.assert_called_once_with()
 
 
-def test_start_vm_deletion_timeout_preserves_lease(
-    provider, lease_start_setup, monkeypatch
-):
+def test_start_vm_deletion_timeout_preserves_lease(provider, lease_start_setup, monkeypatch):
     """Never release the lease when VM deletion cannot be confirmed."""
     cm = lease_start_setup
     cm.chi.lease.list_leases.return_value = []
@@ -1192,9 +1113,7 @@ def test_start_vm_deletion_timeout_preserves_lease(
     lease = cm.chi.lease.Lease.return_value
     lease.id = "lease-123"
     lease.name = "res-test-vm"
-    lease.flavor_reservations = [
-        {"id": "reservation-123", "amount": 1}
-    ]
+    lease.flavor_reservations = [{"id": "reservation-123", "amount": 1}]
     lease.device_reservations = []
     lease.node_reservations = []
     lease.fip_reservations = []
@@ -1203,9 +1122,7 @@ def test_start_vm_deletion_timeout_preserves_lease(
     server = cm.chi.server.Server.return_value
     server.id = "server-123"
     server.name = "test-vm"
-    server.get_metadata.return_value = {
-        "cloudmesh_lease_id": "lease-123"
-    }
+    server.get_metadata.return_value = {"cloudmesh_lease_id": "lease-123"}
 
     cm.chi.server.get_server.return_value = None
     cm.chi.server.list_servers.return_value = [server]
@@ -1216,12 +1133,8 @@ def test_start_vm_deletion_timeout_preserves_lease(
         MagicMock(return_value=False),
     )
 
-    cm.chi.network.list_security_groups.return_value = [
-        MagicMock(name="existing-sg", id="sg-123")
-    ]
-    server.add_security_group.side_effect = RuntimeError(
-        "Security group attachment failed"
-    )
+    cm.chi.network.list_security_groups.return_value = [MagicMock(name="existing-sg", id="sg-123")]
+    server.add_security_group.side_effect = RuntimeError("Security group attachment failed")
 
     with pytest.raises(VMProviderError) as excinfo:
         provider.start(name="test-vm", assign_ip=False)
@@ -1236,9 +1149,7 @@ def test_start_vm_deletion_timeout_preserves_lease(
     lease.delete.assert_not_called()
 
 
-def test_start_vm_ownership_mismatch_preserves_resources(
-    provider, lease_start_setup
-):
+def test_start_vm_ownership_mismatch_preserves_resources(provider, lease_start_setup):
     """Never delete a VM whose lease metadata does not match."""
     cm = lease_start_setup
     cm.chi.lease.list_leases.return_value = []
@@ -1246,9 +1157,7 @@ def test_start_vm_ownership_mismatch_preserves_resources(
     lease = cm.chi.lease.Lease.return_value
     lease.id = "lease-123"
     lease.name = "res-test-vm"
-    lease.flavor_reservations = [
-        {"id": "reservation-123", "amount": 1}
-    ]
+    lease.flavor_reservations = [{"id": "reservation-123", "amount": 1}]
     lease.device_reservations = []
     lease.node_reservations = []
     lease.fip_reservations = []
@@ -1257,19 +1166,13 @@ def test_start_vm_ownership_mismatch_preserves_resources(
     server = cm.chi.server.Server.return_value
     server.id = "server-123"
     server.name = "test-vm"
-    server.get_metadata.return_value = {
-        "cloudmesh_lease_id": "different-lease"
-    }
+    server.get_metadata.return_value = {"cloudmesh_lease_id": "different-lease"}
 
     cm.chi.server.get_server.return_value = None
     cm.chi.server.list_servers.return_value = [server]
 
-    cm.chi.network.list_security_groups.return_value = [
-        MagicMock(name="existing-sg", id="sg-123")
-    ]
-    server.add_security_group.side_effect = RuntimeError(
-        "Security group attachment failed"
-    )
+    cm.chi.network.list_security_groups.return_value = [MagicMock(name="existing-sg", id="sg-123")]
+    server.add_security_group.side_effect = RuntimeError("Security group attachment failed")
 
     with pytest.raises(VMProviderError) as excinfo:
         provider.start(name="test-vm", assign_ip=False)
@@ -1283,9 +1186,7 @@ def test_start_vm_ownership_mismatch_preserves_resources(
     lease.delete.assert_not_called()
 
 
-def test_start_rollback_preserves_preexisting_floating_ip(
-    provider, lease_start_setup, monkeypatch
-):
+def test_start_rollback_preserves_preexisting_floating_ip(provider, lease_start_setup, monkeypatch):
     """Rollback must not delete an IP allocated before provisioning."""
     cm = lease_start_setup
     cm.chi.lease.list_leases.return_value = []
@@ -1293,9 +1194,7 @@ def test_start_rollback_preserves_preexisting_floating_ip(
     lease = cm.chi.lease.Lease.return_value
     lease.id = "lease-123"
     lease.name = "res-test-vm"
-    lease.flavor_reservations = [
-        {"id": "reservation-123", "amount": 1}
-    ]
+    lease.flavor_reservations = [{"id": "reservation-123", "amount": 1}]
     lease.device_reservations = []
     lease.node_reservations = []
     lease.fip_reservations = []
@@ -1304,9 +1203,7 @@ def test_start_rollback_preserves_preexisting_floating_ip(
     server = cm.chi.server.Server.return_value
     server.id = "server-123"
     server.name = "test-vm"
-    server.get_metadata.return_value = {
-        "cloudmesh_lease_id": "lease-123"
-    }
+    server.get_metadata.return_value = {"cloudmesh_lease_id": "lease-123"}
     server.associate_floating_ip.return_value = "129.114.10.20"
 
     cm.chi.server.get_server.return_value = None
@@ -1328,12 +1225,8 @@ def test_start_rollback_preserves_preexisting_floating_ip(
         MagicMock(return_value=True),
     )
 
-    cm.chi.network.list_security_groups.return_value = [
-        MagicMock(name="existing-sg", id="sg-123")
-    ]
-    server.add_security_group.side_effect = RuntimeError(
-        "Security group attachment failed"
-    )
+    cm.chi.network.list_security_groups.return_value = [MagicMock(name="existing-sg", id="sg-123")]
+    server.add_security_group.side_effect = RuntimeError("Security group attachment failed")
 
     with pytest.raises(VMProviderError) as excinfo:
         provider.start(name="test-vm", assign_ip=True)
@@ -1345,9 +1238,7 @@ def test_start_rollback_preserves_preexisting_floating_ip(
     lease.delete.assert_called_once_with()
 
 
-def test_start_rollback_releases_new_floating_ip(
-    provider, lease_start_setup, monkeypatch
-):
+def test_start_rollback_releases_new_floating_ip(provider, lease_start_setup, monkeypatch):
     """Release a newly allocated IP after a verified provisioning failure."""
     cm = lease_start_setup
     cm.chi.lease.list_leases.return_value = []
@@ -1355,9 +1246,7 @@ def test_start_rollback_releases_new_floating_ip(
     lease = cm.chi.lease.Lease.return_value
     lease.id = "lease-123"
     lease.name = "res-test-vm"
-    lease.flavor_reservations = [
-        {"id": "reservation-123", "amount": 1}
-    ]
+    lease.flavor_reservations = [{"id": "reservation-123", "amount": 1}]
     lease.device_reservations = []
     lease.node_reservations = []
     lease.fip_reservations = []
@@ -1366,9 +1255,7 @@ def test_start_rollback_releases_new_floating_ip(
     server = cm.chi.server.Server.return_value
     server.id = "server-123"
     server.name = "test-vm"
-    server.get_metadata.return_value = {
-        "cloudmesh_lease_id": "lease-123"
-    }
+    server.get_metadata.return_value = {"cloudmesh_lease_id": "lease-123"}
     server.associate_floating_ip.return_value = "129.114.10.20"
 
     cm.chi.server.get_server.return_value = None
@@ -1406,12 +1293,8 @@ def test_start_rollback_releases_new_floating_ip(
         MagicMock(return_value=True),
     )
 
-    cm.chi.network.list_security_groups.return_value = [
-        MagicMock(name="existing-sg", id="sg-123")
-    ]
-    server.add_security_group.side_effect = RuntimeError(
-        "Security group attachment failed"
-    )
+    cm.chi.network.list_security_groups.return_value = [MagicMock(name="existing-sg", id="sg-123")]
+    server.add_security_group.side_effect = RuntimeError("Security group attachment failed")
 
     with pytest.raises(VMProviderError) as excinfo:
         provider.start(name="test-vm", assign_ip=True)
@@ -1424,9 +1307,7 @@ def test_start_rollback_releases_new_floating_ip(
     lease.delete.assert_called_once_with()
 
 
-def test_start_rollback_deletes_new_security_group(
-    provider, lease_start_setup, monkeypatch
-):
+def test_start_rollback_deletes_new_security_group(provider, lease_start_setup, monkeypatch):
     """Rollback deletes an owned security group after VM deletion."""
     cm = lease_start_setup
     cm.chi.lease.list_leases.return_value = []
@@ -1443,9 +1324,7 @@ def test_start_rollback_deletes_new_security_group(
     server = cm.chi.server.Server.return_value
     server.id = "server-123"
     server.name = "test-vm"
-    server.get_metadata.return_value = {
-        "cloudmesh_lease_id": "lease-123"
-    }
+    server.get_metadata.return_value = {"cloudmesh_lease_id": "lease-123"}
 
     cm.chi.server.get_server.return_value = None
     cm.chi.server.list_servers.side_effect = [[server], []]
@@ -1472,9 +1351,7 @@ def test_start_rollback_deletes_new_security_group(
     }
     neutron.list_ports.return_value = {"ports": []}
 
-    server.add_security_group.side_effect = RuntimeError(
-        "Security group attachment failed"
-    )
+    server.add_security_group.side_effect = RuntimeError("Security group attachment failed")
 
     with pytest.raises(VMProviderError) as excinfo:
         provider.start(name="test-vm", assign_ip=False)
@@ -1484,9 +1361,8 @@ def test_start_rollback_deletes_new_security_group(
     neutron.delete_security_group.assert_called_once_with("new-sg-123")
     lease.delete.assert_called_once_with()
 
-def test_start_rollback_preserves_referenced_security_group(
-    provider, lease_start_setup, monkeypatch
-):
+
+def test_start_rollback_preserves_referenced_security_group(provider, lease_start_setup, monkeypatch):
     """Rollback preserves a security group referenced by another port."""
     cm = lease_start_setup
     cm.chi.lease.list_leases.return_value = []
@@ -1503,9 +1379,7 @@ def test_start_rollback_preserves_referenced_security_group(
     server = cm.chi.server.Server.return_value
     server.id = "server-123"
     server.name = "test-vm"
-    server.get_metadata.return_value = {
-        "cloudmesh_lease_id": "lease-123"
-    }
+    server.get_metadata.return_value = {"cloudmesh_lease_id": "lease-123"}
 
     cm.chi.server.get_server.return_value = None
     cm.chi.server.list_servers.side_effect = [[server], []]
@@ -1539,9 +1413,7 @@ def test_start_rollback_preserves_referenced_security_group(
         ]
     }
 
-    server.add_security_group.side_effect = RuntimeError(
-        "Security group attachment failed"
-    )
+    server.add_security_group.side_effect = RuntimeError("Security group attachment failed")
 
     with pytest.raises(VMProviderError) as excinfo:
         provider.start(name="test-vm", assign_ip=False)
@@ -1552,9 +1424,8 @@ def test_start_rollback_preserves_referenced_security_group(
     assert "still referenced by a network port" in str(excinfo.value)
     lease.delete.assert_called_once_with()
 
-def test_start_rollback_reports_security_group_cleanup_failure(
-    provider, lease_start_setup, monkeypatch
-):
+
+def test_start_rollback_reports_security_group_cleanup_failure(provider, lease_start_setup, monkeypatch):
     """Report security group deletion failures without hiding the cause."""
     cm = lease_start_setup
     cm.chi.lease.list_leases.return_value = []
@@ -1571,9 +1442,7 @@ def test_start_rollback_reports_security_group_cleanup_failure(
     server = cm.chi.server.Server.return_value
     server.id = "server-123"
     server.name = "test-vm"
-    server.get_metadata.return_value = {
-        "cloudmesh_lease_id": "lease-123"
-    }
+    server.get_metadata.return_value = {"cloudmesh_lease_id": "lease-123"}
 
     cm.chi.server.get_server.return_value = None
     cm.chi.server.list_servers.side_effect = [[server], []]
@@ -1599,13 +1468,9 @@ def test_start_rollback_reports_security_group_cleanup_failure(
         ]
     }
     neutron.list_ports.return_value = {"ports": []}
-    neutron.delete_security_group.side_effect = RuntimeError(
-        "Security group deletion API unavailable"
-    )
+    neutron.delete_security_group.side_effect = RuntimeError("Security group deletion API unavailable")
 
-    server.add_security_group.side_effect = RuntimeError(
-        "Security group attachment failed"
-    )
+    server.add_security_group.side_effect = RuntimeError("Security group attachment failed")
 
     with pytest.raises(VMProviderError) as excinfo:
         provider.start(name="test-vm", assign_ip=False)
@@ -1618,9 +1483,7 @@ def test_start_rollback_reports_security_group_cleanup_failure(
     lease.delete.assert_called_once_with()
 
 
-def test_start_floating_ip_allocation_failure_preserves_uncertain_resources(
-    provider, lease_start_setup, monkeypatch
-):
+def test_start_floating_ip_allocation_failure_preserves_uncertain_resources(provider, lease_start_setup, monkeypatch):
     """Do not delete an IP when allocation outcome is uncertain."""
     cm = lease_start_setup
     cm.chi.lease.list_leases.return_value = []
@@ -1637,9 +1500,7 @@ def test_start_floating_ip_allocation_failure_preserves_uncertain_resources(
     server = cm.chi.server.Server.return_value
     server.id = "server-123"
     server.name = "test-vm"
-    server.get_metadata.return_value = {
-        "cloudmesh_lease_id": "lease-123"
-    }
+    server.get_metadata.return_value = {"cloudmesh_lease_id": "lease-123"}
 
     cm.chi.server.get_server.return_value = None
     cm.chi.server.list_servers.side_effect = [[server], []]
@@ -1656,9 +1517,7 @@ def test_start_floating_ip_allocation_failure_preserves_uncertain_resources(
 
     neutron = cm.chi.network.neutron.return_value
     neutron.list_floatingips.return_value = {"floatingips": []}
-    neutron.create_floatingip.side_effect = TimeoutError(
-        "Floating IP allocation request timed out"
-    )
+    neutron.create_floatingip.side_effect = TimeoutError("Floating IP allocation request timed out")
 
     with pytest.raises(VMProviderError) as excinfo:
         provider.start(name="test-vm", assign_ip=True)
@@ -1672,9 +1531,8 @@ def test_start_floating_ip_allocation_failure_preserves_uncertain_resources(
     provider._wait_for_server_deletion.assert_called_once_with("server-123")
     lease.delete.assert_called_once_with()
 
-def test_start_security_group_creation_timeout_preserves_unknown_group(
-    provider, lease_start_setup, monkeypatch
-):
+
+def test_start_security_group_creation_timeout_preserves_unknown_group(provider, lease_start_setup, monkeypatch):
     """Preserve an unidentified group after a creation timeout."""
     cm = lease_start_setup
     cm.chi.lease.list_leases.return_value = []
@@ -1691,9 +1549,7 @@ def test_start_security_group_creation_timeout_preserves_unknown_group(
     server = cm.chi.server.Server.return_value
     server.id = "server-123"
     server.name = "test-vm"
-    server.get_metadata.return_value = {
-        "cloudmesh_lease_id": "lease-123"
-    }
+    server.get_metadata.return_value = {"cloudmesh_lease_id": "lease-123"}
 
     cm.chi.server.get_server.return_value = None
     cm.chi.server.list_servers.side_effect = [[server], []]
@@ -1708,9 +1564,7 @@ def test_start_security_group_creation_timeout_preserves_unknown_group(
     security_group = cm.chi.network.SecurityGroup.return_value
     security_group.id = "new-sg-123"
     security_group.name = "test-user-allow-ssh"
-    security_group.submit.side_effect = TimeoutError(
-        "Security group creation request timed out"
-    )
+    security_group.submit.side_effect = TimeoutError("Security group creation request timed out")
 
     neutron = cm.chi.network.neutron.return_value
     neutron.list_security_groups.return_value = {
@@ -1723,9 +1577,7 @@ def test_start_security_group_creation_timeout_preserves_unknown_group(
     }
     neutron.list_ports.return_value = {"ports": []}
 
-    server.add_security_group.side_effect = RuntimeError(
-        "Security group attachment failed"
-    )
+    server.add_security_group.side_effect = RuntimeError("Security group attachment failed")
 
     with pytest.raises(VMProviderError) as excinfo:
         provider.start(name="test-vm", assign_ip=False)

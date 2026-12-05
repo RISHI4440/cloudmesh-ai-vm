@@ -26,6 +26,7 @@ import yaml
 # Helper utilities
 # ---------------------------------------------------------------------------
 
+
 def _load_yaml(path: str) -> Dict:
     """Load a YAML file, raising a helpful ``AssertionError`` on failure.
 
@@ -56,9 +57,7 @@ def _load_yaml(path: str) -> Dict:
         # Convert to user‑friendly 1‑based line/column numbers.
         line_msg = f"line {line + 1}" if line is not None else "unknown line"
         col_msg = f"column {column + 1}" if column is not None else "unknown column"
-        raise AssertionError(
-            f"Invalid YAML in {path}: ({line_msg}, {col_msg}, attribute '{attribute}')"
-        ) from e
+        raise AssertionError(f"Invalid YAML in {path}: ({line_msg}, {col_msg}, attribute '{attribute}')") from e
     assert isinstance(data, dict), f"Root of {path} must be a mapping"
     return data
 
@@ -78,9 +77,9 @@ def _assert_provider_keys(provider: str, required: List[str], cfg: Dict) -> None
         assert key in provider_cfg, f"Missing required key '{key}' for provider '{provider}'"
         val = provider_cfg[key]
         # Ensure the value exists and is not an empty string.
-        assert val is not None and str(val).strip() != "", (
-            f"Key '{key}' for provider '{provider}' must have a non‑empty value"
-        )
+        assert (
+            val is not None and str(val).strip() != ""
+        ), f"Key '{key}' for provider '{provider}' must have a non‑empty value"
         # Path‑like values should expand correctly.
         if key.endswith("_path"):
             expanded = os.path.expanduser(str(val))
@@ -101,13 +100,17 @@ def _assert_openstack_provider_structure(provider_name: str, provider_cfg: Dict)
         assert k in provider_cfg, f"Missing key '{k}' in OpenStack provider '{provider_name}'"
     auth_cfg = provider_cfg["auth"]
     assert isinstance(auth_cfg, dict), f"'auth' for provider '{provider_name}' must be a mapping"
-    auth_keys = ["auth_url", "application_credential_id", "application_credential_secret"]
+    auth_keys = [
+        "auth_url",
+        "application_credential_id",
+        "application_credential_secret",
+    ]
     for k in auth_keys:
         assert k in auth_cfg, f"Missing auth key '{k}' in OpenStack provider '{provider_name}'"
         val = auth_cfg[k]
-        assert val is not None and str(val).strip() != "", (
-            f"Auth key '{k}' for provider '{provider_name}' must have a non‑empty value"
-        )
+        assert (
+            val is not None and str(val).strip() != ""
+        ), f"Auth key '{k}' for provider '{provider_name}' must have a non‑empty value"
 
 
 # ---------------------------------------------------------------------------
@@ -164,6 +167,7 @@ def test_cloudmesh_chameleon_region():
     assert ch_cfg is not None
     has_region = "region" in ch_cfg or "region_name" in ch_cfg
     assert has_region, "Chameleon configuration must contain a 'region' or 'region_name' key"
+
 
 # ---------------------------------------------------------------------------
 # OpenStack configuration tests
@@ -227,7 +231,11 @@ def test_openstack_jetstream_format():
     # Validate auth sub‑keys
     auth = jet["auth"]
     assert isinstance(auth, dict), "Jetstream 'auth' must be a mapping"
-    auth_keys = ["auth_url", "application_credential_id", "application_credential_secret"]
+    auth_keys = [
+        "auth_url",
+        "application_credential_id",
+        "application_credential_secret",
+    ]
     for key in auth_keys:
         assert key in auth, f"Jetstream auth missing required key '{key}'"
         val = auth[key]
@@ -242,9 +250,9 @@ def test_openstack_jetstream_format():
     if isinstance(identity_val, int):
         assert identity_val > 0, "identity_api_version must be a positive integer"
     else:
-        assert isinstance(identity_val, str) and identity_val.isdigit(), (
-            "identity_api_version must be an integer or numeric string"
-        )
+        assert (
+            isinstance(identity_val, str) and identity_val.isdigit()
+        ), "identity_api_version must be an integer or numeric string"
 
 
 def test_openstack_chameleon_format():
@@ -276,7 +284,11 @@ def test_openstack_chameleon_format():
     # Validate auth sub‑keys
     auth = ch["auth"]
     assert isinstance(auth, dict), "Chameleon 'auth' must be a mapping"
-    auth_keys = ["auth_url", "application_credential_id", "application_credential_secret"]
+    auth_keys = [
+        "auth_url",
+        "application_credential_id",
+        "application_credential_secret",
+    ]
     for key in auth_keys:
         assert key in auth, f"Chameleon auth missing required key '{key}'"
         val = auth[key]
@@ -290,6 +302,6 @@ def test_openstack_chameleon_format():
     if isinstance(identity_val, int):
         assert identity_val > 0, "identity_api_version must be a positive integer"
     else:
-        assert isinstance(identity_val, str) and identity_val.isdigit(), (
-            "identity_api_version must be an integer or numeric string"
-        )
+        assert (
+            isinstance(identity_val, str) and identity_val.isdigit()
+        ), "identity_api_version must be an integer or numeric string"

@@ -44,9 +44,7 @@ def unshelve(
     unshelved_count = 0
     for vm_name in vms_to_unshelve:
         if provider.unshelve(vm_name):
-            console.print(
-                f"Successfully unshelved VM [bold green]{vm_name}[/bold green]."
-            )
+            console.print(f"Successfully unshelved VM [bold green]{vm_name}[/bold green].")
             unshelved_count += 1
         else:
             console.print(f"[red]Failed to unshelve VM {vm_name}.[/red]")

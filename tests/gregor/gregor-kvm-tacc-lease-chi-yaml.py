@@ -105,9 +105,7 @@ for i in range(10):
         else:
             raise
 else:
-    raise chi.exception.ResourceError(
-        "Timed out waiting for network ports to route Floating IP"
-    )
+    raise chi.exception.ResourceError("Timed out waiting for network ports to route Floating IP")
 
 s.refresh()
 
@@ -117,9 +115,7 @@ sg_list = network.list_security_groups(name_filter="allow-ssh")
 if sg_list:
     sg = sg_list[0]
 else:
-    sg = network.SecurityGroup(
-        {"name": "allow-ssh", "description": "Enable SSH traffic on TCP port 22"}
-    )
+    sg = network.SecurityGroup({"name": "allow-ssh", "description": "Enable SSH traffic on TCP port 22"})
     sg.add_rule("ingress", "tcp", 22)
     sg.submit()
 

@@ -4,7 +4,7 @@ This chapter explores the evolution of cloud connectivity scripts, moving from s
 
 ## 1. The Naive Approach: Hardcoded Configuration
 
-A common starting point for cloud scripts is to hardcode credentials directly into the source code. 
+A common starting point for cloud scripts is to hardcode credentials directly into the source code.
 
 ### Example of a Naive Implementation
 ```python

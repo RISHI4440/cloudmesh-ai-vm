@@ -44,10 +44,7 @@ def list_keys(ctx: click.Context, all: bool, as_json: bool):
                         render_table(
                             f"SSH Keys on {cloud_name}",
                             ["Name", "Fingerprint"],
-                            [
-                                [k.get("name"), k.get("fingerprint", "N/A")]
-                                for k in keys
-                            ],
+                            [[k.get("name"), k.get("fingerprint", "N/A")] for k in keys],
                         )
                     any_keys = True
             except Exception as e:

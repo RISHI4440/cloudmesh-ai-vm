@@ -7,12 +7,7 @@ from cloudmesh.ai.vm.local.VBoxManager import Provider
 
 @pytest.fixture
 def mock_config():
-    return {
-        "clouds": {
-            "vbox": {}
-        }
-    }
-
+    return {"clouds": {"vbox": {}}}
 
 
 @pytest.fixture
@@ -32,9 +27,7 @@ def test_start_success(provider):
 
     assert provider._run_command.call_count == 2
     provider._run_command.assert_any_call(["VBoxManage", "list", "vms"])
-    provider._run_command.assert_any_call(
-        ["VBoxManage", "startvm", "vbox-vm", "--type", "headless"]
-    )
+    provider._run_command.assert_any_call(["VBoxManage", "startvm", "vbox-vm", "--type", "headless"])
 
 
 def test_stop_success(provider):
@@ -47,9 +40,7 @@ def test_stop_success(provider):
 
     assert provider._run_command.call_count == 2
     provider._run_command.assert_any_call(["VBoxManage", "list", "vms"])
-    provider._run_command.assert_any_call(
-        ["VBoxManage", "controlvm", "vbox-vm", "poweroff"]
-    )
+    provider._run_command.assert_any_call(["VBoxManage", "controlvm", "vbox-vm", "poweroff"])
 
 
 def test_delete_success(provider):
@@ -62,9 +53,7 @@ def test_delete_success(provider):
 
     assert provider._run_command.call_count == 2
     provider._run_command.assert_any_call(["VBoxManage", "list", "vms"])
-    provider._run_command.assert_any_call(
-        ["VBoxManage", "unregistervm", "vbox-vm", "--delete"]
-    )
+    provider._run_command.assert_any_call(["VBoxManage", "unregistervm", "vbox-vm", "--delete"])
 
 
 def test_list_parsing(provider):
@@ -80,10 +69,7 @@ def test_list_parsing(provider):
     assert vms[1]["name"] == "VM 2"
     assert vms[1]["uuid"] == "{uuid2}"
 
-    provider._run_command.assert_called_once_with(
-        ["VBoxManage", "list", "vms"]
-    )
-
+    provider._run_command.assert_called_once_with(["VBoxManage", "list", "vms"])
 
 
 def test_suspend_success(provider):
@@ -96,9 +82,7 @@ def test_suspend_success(provider):
 
     assert provider._run_command.call_count == 2
     provider._run_command.assert_any_call(["VBoxManage", "list", "vms"])
-    provider._run_command.assert_any_call(
-        ["VBoxManage", "controlvm", "vbox-vm", "savestate"]
-    )
+    provider._run_command.assert_any_call(["VBoxManage", "controlvm", "vbox-vm", "savestate"])
 
 
 def test_restart_success(provider):
@@ -115,12 +99,6 @@ def test_restart_success(provider):
 
     assert provider.restart(name="vbox-vm") is True
 
-    assert (
-        provider._run_command.call_count == 2
-    )  # Only stop and start were called, exists was mocked
-    provider._run_command.assert_any_call(
-        ["VBoxManage", "controlvm", "vbox-vm", "poweroff"]
-    )
-    provider._run_command.assert_any_call(
-        ["VBoxManage", "startvm", "vbox-vm", "--type", "headless"]
-    )
+    assert provider._run_command.call_count == 2  # Only stop and start were called, exists was mocked
+    provider._run_command.assert_any_call(["VBoxManage", "controlvm", "vbox-vm", "poweroff"])
+    provider._run_command.assert_any_call(["VBoxManage", "startvm", "vbox-vm", "--type", "headless"])

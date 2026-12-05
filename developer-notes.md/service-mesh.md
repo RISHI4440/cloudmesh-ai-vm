@@ -31,7 +31,7 @@ The mesh allows for fine-grained control over how requests are routed:
 
 ## 3. The Sidecar Pattern
 
-The most common way to implement a service mesh is via the **Sidecar Pattern**. 
+The most common way to implement a service mesh is via the **Sidecar Pattern**.
 
 Imagine your application container as the "main" part of a pod. The service mesh deploys a tiny network proxy (like **Envoy**) in the same pod, running as a "sidecar."
 

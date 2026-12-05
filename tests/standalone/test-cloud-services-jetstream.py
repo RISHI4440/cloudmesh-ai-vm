@@ -95,9 +95,7 @@ def main():
     if not catalog:
         sys.exit(f"❌ No service catalog returned for cloud '{args.cloud}'.")
 
-    print(
-        f"📋 Found {len(catalog)} services in the Keystone catalog for '{args.cloud}'. Probing endpoints...\n"
-    )
+    print(f"📋 Found {len(catalog)} services in the Keystone catalog for '{args.cloud}'. Probing endpoints...\n")
 
     results = []
 
@@ -105,11 +103,7 @@ def main():
         srv_type = entry.get("type", "unknown")
         srv_name = entry.get("name", "unknown")
 
-        public_eps = [
-            ep.get("url")
-            for ep in entry.get("endpoints", [])
-            if ep.get("interface") == "public"
-        ]
+        public_eps = [ep.get("url") for ep in entry.get("endpoints", []) if ep.get("interface") == "public"]
         endpoint_url = public_eps[0] if public_eps else None
 
         if not endpoint_url:
@@ -150,30 +144,22 @@ def main():
         probe = item["probe"]
         icon = "✅" if probe["ok"] else "❌"
         status_text = f"{icon} {probe['status']}"
-        print(
-            f"{item['type']:<{col_type}} {item['name']:<{col_name}} {status_text:<{col_status}} {item['url']}"
-        )
+        print(f"{item['type']:<{col_type}} {item['name']:<{col_name}} {status_text:<{col_status}} {item['url']}")
 
     print(separator)
 
     # Highlight Heat / Orchestration specifically
-    heat_item = next(
-        (r for r in results if "orchestrat" in r["type"] or "heat" in r["name"]), None
-    )
+    heat_item = next((r for r in results if "orchestrat" in r["type"] or "heat" in r["name"]), None)
     if heat_item:
         print("\n🔥 Heat Orchestration Status:")
         if heat_item["probe"]["ok"]:
             print(f"   ✅ Heat is ACTIVE and responding at {heat_item['url']}.")
         else:
-            print(
-                "   ❌ Heat is REGISTERED in Keystone, but the endpoint is NOT RESPONDING."
-            )
+            print("   ❌ Heat is REGISTERED in Keystone, but the endpoint is NOT RESPONDING.")
             print(f"      Detail: {heat_item['probe']['message']}")
             print(f"      Conclusion: Heat is disabled / down on '{args.cloud}'.")
     else:
-        print(
-            f"\n🔥 Heat Orchestration is NOT registered in the service catalog for '{args.cloud}'."
-        )
+        print(f"\n🔥 Heat Orchestration is NOT registered in the service catalog for '{args.cloud}'.")
 
 
 if __name__ == "__main__":

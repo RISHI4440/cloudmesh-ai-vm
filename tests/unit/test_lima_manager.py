@@ -69,9 +69,7 @@ def test_start_default_name(provider):
 def test_stop_success(provider):
     def side_effect(command, **kwargs):
         if command == ["limactl", "list"]:
-            return MagicMock(
-                returncode=0, stdout="NAME STATUS IMAGE\ntest-vm Running ubuntu\n"
-            )
+            return MagicMock(returncode=0, stdout="NAME STATUS IMAGE\ntest-vm Running ubuntu\n")
         return MagicMock(returncode=0, stdout="Stopped")
 
     provider._run_command.side_effect = side_effect
@@ -83,17 +81,13 @@ def test_stop_success(provider):
 def test_delete_success(provider):
     def side_effect(command, **kwargs):
         if command == ["limactl", "list"]:
-            return MagicMock(
-                returncode=0, stdout="NAME STATUS IMAGE\ntest-vm Running ubuntu\n"
-            )
+            return MagicMock(returncode=0, stdout="NAME STATUS IMAGE\ntest-vm Running ubuntu\n")
         return MagicMock(returncode=0, stdout="Deleted")
 
     provider._run_command.side_effect = side_effect
 
     assert provider.delete(name="test-vm") is True
-    provider._run_command.assert_any_call(
-        ["limactl", "delete", "-f", "test-vm"], stream=True
-    )
+    provider._run_command.assert_any_call(["limactl", "delete", "-f", "test-vm"], stream=True)
 
 
 def test_list_parsing(provider):
@@ -116,9 +110,7 @@ def test_list_parsing(provider):
 def test_login(provider):
     def side_effect(command, **kwargs):
         if command == ["limactl", "list"]:
-            return MagicMock(
-                returncode=0, stdout="NAME STATUS IMAGE\ntest-vm Running ubuntu\n"
-            )
+            return MagicMock(returncode=0, stdout="NAME STATUS IMAGE\ntest-vm Running ubuntu\n")
         return MagicMock(returncode=0, stdout="Shell")
 
     provider._run_command.side_effect = side_effect
@@ -129,9 +121,7 @@ def test_login(provider):
 def test_restart(provider):
     def side_effect(command, **kwargs):
         if command == ["limactl", "list"]:
-            return MagicMock(
-                returncode=0, stdout="NAME STATUS IMAGE\ntest-vm Running ubuntu\n"
-            )
+            return MagicMock(returncode=0, stdout="NAME STATUS IMAGE\ntest-vm Running ubuntu\n")
         return MagicMock(returncode=0, stdout="Success")
 
     provider._run_command.side_effect = side_effect
@@ -172,9 +162,7 @@ def test_info_uses_list_without_unsupported_command(provider):
             "image": "ubuntu",
         },
     }
-    provider._run_command.assert_called_once_with(
-        ["limactl", "list"], stream=False
-    )
+    provider._run_command.assert_called_once_with(["limactl", "list"], stream=False)
 
 
 def test_restart_stopped_vm(provider):
@@ -196,7 +184,4 @@ def test_restart_stopped_vm(provider):
 
     assert provider.restart(name="test-vm") is True
     provider._run_command.assert_any_call(["limactl", "start", "test-vm"])
-    assert not any(
-        call.args[0] == ["limactl", "stop", "test-vm"]
-        for call in provider._run_command.call_args_list
-    )
+    assert not any(call.args[0] == ["limactl", "stop", "test-vm"] for call in provider._run_command.call_args_list)

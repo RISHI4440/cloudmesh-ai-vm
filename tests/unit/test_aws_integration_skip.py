@@ -9,9 +9,7 @@ import pytest
 INTEGRATION_DIR = Path(__file__).resolve().parents[1] / "integration"
 CONFTEST_PATH = INTEGRATION_DIR / "conftest.py"
 
-spec = importlib.util.spec_from_file_location(
-    "aws_integration_conftest_under_test", CONFTEST_PATH
-)
+spec = importlib.util.spec_from_file_location("aws_integration_conftest_under_test", CONFTEST_PATH)
 module = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(module)
 
@@ -45,9 +43,7 @@ def test_aws_live_test_requires_explicit_config(monkeypatch):
         aws_live_provider()
 
 
-def test_aws_initialization_error_is_not_skipped(
-    monkeypatch, tmp_path
-):
+def test_aws_initialization_error_is_not_skipped(monkeypatch, tmp_path):
     """Unexpected provider initialization errors must propagate."""
     config_file = tmp_path / "clouds.yaml"
     config_file.write_text(
@@ -79,11 +75,7 @@ def test_aws_initialization_error_is_not_skipped(
 def test_aws_live_test_skips_incomplete_config(monkeypatch, tmp_path):
     """Incomplete AWS configuration must skip before provider initialization."""
     config_file = tmp_path / "clouds.yaml"
-    config_file.write_text(
-        "clouds:\n"
-        "  aws:\n"
-        "    region: us-east-1\n"
-    )
+    config_file.write_text("clouds:\n" "  aws:\n" "    region: us-east-1\n")
 
     monkeypatch.setenv("OS_CLOUD", "aws")
     monkeypatch.setenv("CLOUDMESH_VM_CONFIG", str(config_file))

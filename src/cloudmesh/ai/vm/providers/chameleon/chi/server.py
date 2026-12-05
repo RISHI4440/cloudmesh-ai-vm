@@ -214,9 +214,7 @@ class Server:
                 # Ignore any cleanup errors
                 pass
 
-        retry_create(
-            3 if retry_on_error else 1, _server_create_func, _server_cleanup_func
-        )
+        retry_create(3 if retry_on_error else 1, _server_create_func, _server_cleanup_func)
 
     @classmethod
     def _from_nova_server(cls, nova_server):
@@ -230,17 +228,9 @@ class Server:
         flavor_name = nova_server.flavor.get("original_name", "")
 
         try:
-            network_id = (
-                list(nova_server.networks.keys())[0]
-                if len(nova_server.networks) > 0
-                else None
-            )
+            network_id = list(nova_server.networks.keys())[0] if len(nova_server.networks) > 0 else None
         except Exception:
-            network_id = (
-                nova_server.networks[0]["uuid"]
-                if len(nova_server.networks) > 0
-                else None
-            )
+            network_id = nova_server.networks[0]["uuid"] if len(nova_server.networks) > 0 else None
 
         server = cls(
             name=nova_server.name,
@@ -248,11 +238,7 @@ class Server:
             image_name=get_image_name(image_id) if image_id else None,
             flavor_name=flavor_name,
             key_name=nova_server.key_name,
-            network_name=(
-                chi_network.get_network(network_id)["name"]
-                if network_id is not None
-                else None
-            ),
+            network_name=(chi_network.get_network(network_id)["name"] if network_id is not None else None),
         )
 
         try:
@@ -332,9 +318,7 @@ class Server:
         except Exception as e:
             raise ResourceError(f"Could not refresh server: {e}")
 
-    def wait(
-        self, status: str = "ACTIVE", show: str = "widget", timeout: int = 20 * 60
-    ) -> None:
+    def wait(self, status: str = "ACTIVE", show: str = "widget", timeout: int = 20 * 60) -> None:
         """
         Waits for the server's status to reach the specified status.
 
@@ -457,9 +441,7 @@ class Server:
                 )
         return formatted
 
-    def associate_floating_ip(
-        self, fip: str | None = None, port_id: str | None = None
-    ) -> None:
+    def associate_floating_ip(self, fip: str | None = None, port_id: str | None = None) -> None:
         """
         Associates a floating IP with the server.
 
@@ -563,8 +545,7 @@ class Server:
             res = pb.wait(_callback, timeout * 0.9, timeout)
             if not res:
                 raise ResourceError(
-                    f"Waited too long for the port {port} on host {host} to "
-                    "start accepting connections."
+                    f"Waited too long for the port {port} on host {host} to " "start accepting connections."
                 )
         else:
             res = _callback()
@@ -587,9 +568,7 @@ class Server:
             kwargs["connect_kwargs"] = {}
         key_filename = get_from_context("keypair_private_key")
         # Set key file only if user did not specify
-        if not kwargs["connect_kwargs"].get("key_filename") and not kwargs[
-            "connect_kwargs"
-        ].get("pkey"):
+        if not kwargs["connect_kwargs"].get("key_filename") and not kwargs["connect_kwargs"].get("pkey"):
             kwargs["connect_kwargs"].setdefault("key_filename", key_filename)
         ip = self.get_floating_ip()
         conn = Connection(ip, user=user, **kwargs)
@@ -721,14 +700,11 @@ def list_flavors(reservable=None, gpu=None, reservation_id=None) -> list[Flavor]
         chi_flavors = []
         for f in flavors:
             extras = f.get_keys()
-            is_reservable = not any(
-                e.startswith("resources:CUSTOM_RESERVATION_") for e in extras
-            )
+            is_reservable = not any(e.startswith("resources:CUSTOM_RESERVATION_") for e in extras)
             is_gpu = f.extra_specs.get("trait:CUSTOM_GPU") == "required"
             matching_reservation = (
                 reservation_id is None
-                or extras.get("aggregate_instance_extra_specs:reservation", None)
-                == reservation_id
+                or extras.get("aggregate_instance_extra_specs:reservation", None) == reservation_id
             )
             if (
                 (reservable is None or reservable == is_reservable)
@@ -951,17 +927,13 @@ def associate_floating_ip(server_id, floating_ip_address=None, port_id=None):
     if port_id:
         port_obj = next(port for port in ports if port["id"] == port_id)
         if not port_obj:
-            raise exception.ResourceError(
-                f"Port {port_id} not found on server {server_id}"
-            )
+            raise exception.ResourceError(f"Port {port_id} not found on server {server_id}")
         ports = [port_obj]
     else:
         for port in ports:
             floating_ip_args = {"port_id": port["id"]}
             try:
-                return conn.network.update_ip(
-                    floating_ip_obj["id"], **floating_ip_args
-                )["floating_ip_address"]
+                return conn.network.update_ip(floating_ip_obj["id"], **floating_ip_args)["floating_ip_address"]
             except SDKException:
                 # Ignore errors and try the next port
                 pass
@@ -1047,8 +1019,7 @@ def wait_for_tcp(host, port, timeout=(60 * 20), sleep_time=5):
             time.sleep(sleep_time)
             if time.perf_counter() - start_time >= timeout:
                 raise ServiceError(
-                    f"Waited too long for the port {port} on host {host} to "
-                    "start accepting connections."
+                    f"Waited too long for the port {port} on host {host} to " "start accepting connections."
                 ) from ex
 
 

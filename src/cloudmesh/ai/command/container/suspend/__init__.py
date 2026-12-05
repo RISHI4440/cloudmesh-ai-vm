@@ -1,10 +1,12 @@
 import click
 from cloudmesh.ai.command._shared.context import console
 
+
 @click.group()
 def suspend():
     """Pause and resume Docker containers."""
     pass
+
 
 @suspend.command("pause")
 @click.argument("name")
@@ -16,6 +18,7 @@ def pause_container(ctx: click.Context, name: str):
         console.print(f"[green]Container {name} paused.[/green]")
     else:
         console.print(f"[red]Failed to pause container {name}.[/red]")
+
 
 @suspend.command("resume")
 @click.argument("name")

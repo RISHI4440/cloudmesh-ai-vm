@@ -46,11 +46,7 @@ class BaseVMProvider(ABC):
             if not vms:
                 return False
             # Check for name matches (case‑insensitive)
-            return any(
-                str(vm.get("name")).lower() == name.lower()
-                for vm in vms
-                if isinstance(vm, dict)
-            )
+            return any(str(vm.get("name")).lower() == name.lower() for vm in vms if isinstance(vm, dict))
         except Exception:
             # Return False to avoid noisy stack traces in stop/delete if listing fails
             return False
@@ -102,7 +98,6 @@ class BaseVMProvider(ABC):
         compatibility shim ``list`` is provided below for legacy callers.
         """
         raise ProviderFeatureNotSupported(self.cloud_name, "list_instances")
-
 
     def get_console_connection_keys(self, vm: dict[str, Any]) -> dict[str, str] | None:
         """Retrieves connection details like SSH keys for a given VM."""

@@ -20,7 +20,6 @@ class LocalBaseManager:
 
 class MultipassManager(LocalBaseManager):
     def reset(self, name=None):
-
         if platform.system() != "Darwin":
             self.print("Daemon reset via launchctl is only supported on macOS.")
             return False

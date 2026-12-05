@@ -14,14 +14,15 @@ from cloudmesh.ai.common.io import banner
 from cloudmesh.ai.common.stopwatch import StopWatch
 from tests.smoke.benchmark_helper import (
     create_benchmark_payload,
-    get_results_username,
     save_benchmark,
 )
 from tests.smoke.cli_helper import setup_cli_config
 
+
 @pytest.fixture
 def runner():
     return CliRunner()
+
 
 @pytest.fixture
 def config(tmp_path, runner):
@@ -61,6 +62,7 @@ def config(tmp_path, runner):
     pprint(provider_config)
     return provider_config
 
+
 def test_jetstream_cli_lifecycle(runner, config):
     """
     Smoke test for Jetstream CLI lifecycle.
@@ -89,9 +91,7 @@ def test_jetstream_cli_lifecycle(runner, config):
     print(result.output)
     StopWatch.status("start", result.exit_code == 0)
     if result.exit_code != 0:
-        pytest.skip(
-            f"Jetstream start failed (expected without real credentials): {result.output}"
-        )
+        pytest.skip(f"Jetstream start failed (expected without real credentials): {result.output}")
 
     output = Text.from_ansi(result.output).plain
     assert "Generating VM name" in output
@@ -110,11 +110,11 @@ def test_jetstream_cli_lifecycle(runner, config):
         banner("4. list")
         with StopWatch.timer("list"):
             result = runner.invoke(vm.vm_group, ["list"], env=env)
-        print(result.output)    
+        print(result.output)
         StopWatch.status("list", result.exit_code == 0)
         assert result.exit_code == 0
 
-        # Check if the actual started VM name is in the 
+        # Check if the actual started VM name is in the
         # output of the list command
         plain_output = Text.from_ansi(result.output).plain
         assert vm_name in plain_output
@@ -136,7 +136,7 @@ def test_jetstream_cli_lifecycle(runner, config):
             pytest.skip("Jetstream stop failed")
 
         banner("13. security-groups")
-        with StopWatch.timer("security-group"):                
+        with StopWatch.timer("security-group"):
             result = runner.invoke(vm.vm_group, ["security-group"], env=env)
         print(result.output)
         if result.exit_code != 0:
@@ -145,7 +145,7 @@ def test_jetstream_cli_lifecycle(runner, config):
         banner("14. ssh-config")
         with StopWatch.timer("ssh-config"):
             result = runner.invoke(vm.vm_group, ["ssh-config"], env=env)
-        print(result.output)    
+        print(result.output)
         assert result.exit_code == 0
 
         banner("6. delete")
@@ -193,7 +193,7 @@ def test_jetstream_cli_lifecycle(runner, config):
         print(result.output)
         if result.exit_code != 0:
             pytest.skip("Jetstream key upload failed")
-            
+
         banner("12. keys delete")
         with StopWatch.timer("key_delete"):
             result = runner.invoke(vm.vm_group, ["key", "delete", "smoke-key"], env=env)
@@ -218,7 +218,7 @@ def test_jetstream_cli_lifecycle(runner, config):
         payload = create_benchmark_payload(benchmark_name="Jetstream CLI", user=username)
 
         print(json.dumps(payload, indent=2))
-            
+
 
 def test_jetstream_cli_start_with_name(runner, config):
     """

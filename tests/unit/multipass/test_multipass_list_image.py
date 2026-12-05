@@ -21,14 +21,16 @@ def make_provider(items):
 
 
 def test_list_includes_image_release():
-    provider = make_provider([
-        {
-            "name": "test-running",
-            "state": "Running",
-            "ipv4": ["10.97.0.56"],
-            "release": "24.04 LTS",
-        }
-    ])
+    provider = make_provider(
+        [
+            {
+                "name": "test-running",
+                "state": "Running",
+                "ipv4": ["10.97.0.56"],
+                "release": "24.04 LTS",
+            }
+        ]
+    )
 
     vms = provider.list()
 
@@ -45,14 +47,16 @@ def test_list_includes_image_release():
 
 
 def test_list_stopped_vm_without_ip():
-    provider = make_provider([
-        {
-            "name": "test-stopped",
-            "state": "Stopped",
-            "ipv4": [],
-            "release": "22.04 LTS",
-        }
-    ])
+    provider = make_provider(
+        [
+            {
+                "name": "test-stopped",
+                "state": "Stopped",
+                "ipv4": [],
+                "release": "22.04 LTS",
+            }
+        ]
+    )
 
     vms = provider.list()
 
@@ -62,13 +66,15 @@ def test_list_stopped_vm_without_ip():
 
 
 def test_list_missing_release_uses_empty_string():
-    provider = make_provider([
-        {
-            "name": "test-unknown",
-            "state": "Running",
-            "ipv4": [],
-        }
-    ])
+    provider = make_provider(
+        [
+            {
+                "name": "test-unknown",
+                "state": "Running",
+                "ipv4": [],
+            }
+        ]
+    )
 
     assert provider.list()[0]["image"] == ""
 

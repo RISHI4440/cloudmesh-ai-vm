@@ -4,7 +4,11 @@ import shutil
 import time
 from typing import Any, List, Dict
 
-from cloudmesh.ai.vm.exceptions import VMProviderError, VMResourceError, ProviderFeatureNotSupported
+from cloudmesh.ai.vm.exceptions import (
+    VMProviderError,
+    VMResourceError,
+    ProviderFeatureNotSupported,
+)
 from cloudmesh.ai.vm.logger import logger
 
 from ..LocalBaseManager import LocalBaseManager
@@ -100,6 +104,7 @@ class Provider(LocalBaseManager):
     def login(self, name: str | None = None) -> bool:
         """VirtualBox does not provide a login operation; return True for API compatibility."""
         return True
+
     def suspend(self, name: str | None = None) -> bool:
         """Suspends a VirtualBox VM.
 
@@ -204,9 +209,7 @@ class Provider(LocalBaseManager):
             )
             return result.stdout
         except Exception as e:
-            raise VMProviderError(
-                f"Error executing command on VirtualBox VM {name} (requires Guest Additions): {e}"
-            )
+            raise VMProviderError(f"Error executing command on VirtualBox VM {name} (requires Guest Additions): {e}")
 
     def info(self, name: str | None = None, kind: str = "vm") -> dict[str, Any]:
         """Gets detailed information about a VirtualBox VM."""
@@ -231,13 +234,9 @@ class Provider(LocalBaseManager):
             "config": {"version": "VBoxManage"},
         }
 
-    def wait_for_status(
-        self, name: str, target_status: str, timeout: int = 300
-    ) -> bool:
+    def wait_for_status(self, name: str, target_status: str, timeout: int = 300) -> bool:
         """Polls the VirtualBox VM status until it matches target_status."""
-        logger.info(
-            f"Waiting for VirtualBox VM {name} to reach status {target_status}..."
-        )
+        logger.info(f"Waiting for VirtualBox VM {name} to reach status {target_status}...")
         start_time = time.time()
         target_status_lower = target_status.lower()
 
@@ -265,9 +264,7 @@ class Provider(LocalBaseManager):
 
             time.sleep(5)
 
-        logger.error(
-            f"Timeout reached waiting for VirtualBox VM {name} to reach status {target_status}."
-        )
+        logger.error(f"Timeout reached waiting for VirtualBox VM {name} to reach status {target_status}.")
         return False
 
     # ---------------------------------------------------------------------

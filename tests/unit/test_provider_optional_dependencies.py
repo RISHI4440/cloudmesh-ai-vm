@@ -23,11 +23,10 @@ assert "lima" in get_provider_classes()
 """
     result = subprocess.run(
         [sys.executable, "-c", script],
-        check=False, capture_output=True,
+        check=False,
+        capture_output=True,
         text=True,
         timeout=30,
     )
 
-    assert result.returncode == 0, (
-        f"Provider discovery failed:\n{result.stdout}\n{result.stderr}"
-    )
+    assert result.returncode == 0, f"Provider discovery failed:\n{result.stdout}\n{result.stderr}"

@@ -73,6 +73,7 @@ def test_lima_cli_lifecycle_repeat(runner, config):
 
     # List VMs – capture the actual name that Lima may have assigned
     from rich.text import Text
+
     with cli_step(f"Listing VMs (repeat) for {vm_name}", timer_name="list") as step:
         result = runner.invoke(vm.vm_group, ["list"], env=env)
         step.debug("Lima list output:", result)

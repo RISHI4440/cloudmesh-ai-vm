@@ -9,6 +9,7 @@ from cloudmesh.ai.vm.exceptions import (
     VMResourceError,
 )
 from cloudmesh.ai.vm.logger import logger
+
 # Sanitise any exception messages that may contain credentials.
 from cloudmesh.ai.command._shared.providers_utils import sanitize_output
 
@@ -56,10 +57,7 @@ class Provider(LibcloudManager):
                     return parts[index + 1]
                 break
 
-        raise VMProviderError(
-            f"Cannot determine resource group from Azure resource ID: "
-            f"{resource_id}"
-        )
+        raise VMProviderError(f"Cannot determine resource group from Azure resource ID: " f"{resource_id}")
 
     def _get_vm_nic(self, name: str):
         """Retrieve the single NIC attached to an Azure VM.
@@ -76,37 +74,23 @@ class Provider(LibcloudManager):
         nic_refs = network_profile.get("networkInterfaces") or []
 
         if len(nic_refs) != 1:
-            raise VMProviderError(
-                f"VM {name} must have exactly one attached NIC; "
-                f"found {len(nic_refs)}"
-            )
+            raise VMProviderError(f"VM {name} must have exactly one attached NIC; " f"found {len(nic_refs)}")
 
         nic_id = nic_refs[0].get("id")
         if not nic_id:
-            raise VMProviderError(
-                f"VM {name} has an attached NIC without a resource ID"
-            )
+            raise VMProviderError(f"VM {name} has an attached NIC without a resource ID")
 
         nic = self.driver.ex_get_nic(nic_id)
         if nic is None:
-            raise VMResourceError(
-                f"Attached NIC {nic_id} not found for VM {name}"
-            )
+            raise VMResourceError(f"Attached NIC {nic_id} not found for VM {name}")
 
-        ip_configs = (getattr(nic, "extra", None) or {}).get(
-            "ipConfigurations"
-        ) or []
+        ip_configs = (getattr(nic, "extra", None) or {}).get("ipConfigurations") or []
 
         if len(ip_configs) != 1:
-            raise VMProviderError(
-                f"NIC {nic_id} must have exactly one IP configuration; "
-                f"found {len(ip_configs)}"
-            )
+            raise VMProviderError(f"NIC {nic_id} must have exactly one IP configuration; " f"found {len(ip_configs)}")
 
         if not isinstance(ip_configs[0].get("properties"), dict):
-            raise VMProviderError(
-                f"NIC {nic_id} has an invalid IP configuration"
-            )
+            raise VMProviderError(f"NIC {nic_id} has an invalid IP configuration")
 
         return node, nic
 
@@ -121,23 +105,16 @@ class Provider(LibcloudManager):
 
         resource = response.object
         if not isinstance(resource, dict):
-            raise VMProviderError(
-                "Azure returned invalid public IP resource metadata"
-            )
+            raise VMProviderError("Azure returned invalid public IP resource metadata")
 
         if resource.get("id", "").lower() != public_ip.id.lower():
-            raise VMProviderError(
-                "Azure public IP resource identity could not be verified"
-            )
+            raise VMProviderError("Azure public IP resource identity could not be verified")
 
         tags = resource.get("tags") or {}
         if not isinstance(tags, dict):
             return False
 
-        return (
-            tags.get("cloudmesh-ai-vm:managed") == "true"
-            and tags.get("cloudmesh-ai-vm:resource") == "public-ip"
-        )
+        return tags.get("cloudmesh-ai-vm:managed") == "true" and tags.get("cloudmesh-ai-vm:resource") == "public-ip"
 
     def _get_public_ip_association(self, public_ip):
         """Read the current Azure association of a public IP resource.
@@ -147,24 +124,18 @@ class Provider(LibcloudManager):
         """
         current = self.driver.ex_get_public_ip(public_ip.id)
         if current is None:
-            raise VMProviderError(
-                f"Cannot verify public IP resource {public_ip.id}"
-            )
+            raise VMProviderError(f"Cannot verify public IP resource {public_ip.id}")
 
         properties = getattr(current, "extra", None)
         if not isinstance(properties, dict):
-            raise VMProviderError(
-                f"Invalid public IP properties for {public_ip.id}"
-            )
+            raise VMProviderError(f"Invalid public IP properties for {public_ip.id}")
 
         association = properties.get("ipConfiguration")
         if association is None:
             return None
 
         if not isinstance(association, dict) or not association.get("id"):
-            raise VMProviderError(
-                f"Cannot determine public IP association for {public_ip.id}"
-            )
+            raise VMProviderError(f"Cannot determine public IP association for {public_ip.id}")
 
         return association["id"]
 
@@ -234,24 +205,18 @@ class Provider(LibcloudManager):
             nic_id = nic.id
 
             if getattr(node, "public_ips", None):
-                raise VMProviderError(
-                    f"VM {name} already has a public IP"
-                )
+                raise VMProviderError(f"VM {name} already has a public IP")
 
             properties = deepcopy(nic.extra)
             ip_config = properties["ipConfigurations"][0]["properties"]
 
             if ip_config.get("publicIPAddress") is not None:
-                raise VMProviderError(
-                    f"NIC {nic.id} already has a public IP association"
-                )
+                raise VMProviderError(f"NIC {nic.id} already has a public IP association")
 
             cloud_config = self.get_cloud_config(self.cloud_name)
             resource_group = cloud_config.get("resource_group")
             if not resource_group:
-                raise ConfigError(
-                    "Missing 'resource_group' in Azure config"
-                )
+                raise ConfigError("Missing 'resource_group' in Azure config")
 
             public_ip = self.driver.ex_create_public_ip(
                 name=f"pip-{name}",
@@ -267,9 +232,7 @@ class Provider(LibcloudManager):
             )
 
             if not self._is_managed_public_ip(public_ip):
-                raise VMProviderError(
-                    f"Cannot verify ownership of public IP {public_ip.id}"
-                )
+                raise VMProviderError(f"Cannot verify ownership of public IP {public_ip.id}")
 
             ip_config["publicIPAddress"] = {"id": public_ip.id}
 
@@ -281,59 +244,31 @@ class Provider(LibcloudManager):
 
             current_nic = self.driver.ex_get_nic(nic_id)
             if current_nic is None:
-                raise VMProviderError(
-                    "Cannot verify Azure NIC update"
-                )
+                raise VMProviderError("Cannot verify Azure NIC update")
 
-            current_configs = (
-                (getattr(current_nic, "extra", None) or {})
-                .get("ipConfigurations") or []
-            )
+            current_configs = (getattr(current_nic, "extra", None) or {}).get("ipConfigurations") or []
 
             if len(current_configs) != 1:
-                raise VMProviderError(
-                    "Cannot verify Azure NIC IP configuration"
-                )
+                raise VMProviderError("Cannot verify Azure NIC IP configuration")
 
-            association = (
-                current_configs[0].get("properties", {})
-                .get("publicIPAddress") or {}
-            )
+            association = current_configs[0].get("properties", {}).get("publicIPAddress") or {}
 
-            if (
-                not isinstance(association, dict)
-                or association.get("id", "").lower()
-                != public_ip.id.lower()
-            ):
-                raise VMProviderError(
-                    "Azure NIC public IP association was not confirmed"
-                )
+            if not isinstance(association, dict) or association.get("id", "").lower() != public_ip.id.lower():
+                raise VMProviderError("Azure NIC public IP association was not confirmed")
 
             current_ip = self.driver.ex_get_public_ip(public_ip.id)
-            address = (
-                (getattr(current_ip, "extra", None) or {})
-                .get("ipAddress")
-                if current_ip is not None
-                else None
-            )
+            address = (getattr(current_ip, "extra", None) or {}).get("ipAddress") if current_ip is not None else None
 
             return address if isinstance(address, str) else None
 
         except Exception as exc:
             if public_ip is not None and nic_id is not None:
-                cleaned = self._cleanup_unassociated_public_ip(
-                    public_ip, nic_id
-                )
+                cleaned = self._cleanup_unassociated_public_ip(public_ip, nic_id)
                 if not cleaned:
-                    logger.warning(
-                        f"Public IP {public_ip.id} was preserved; "
-                        "manual reconciliation may be required"
-                    )
+                    logger.warning(f"Public IP {public_ip.id} was preserved; " "manual reconciliation may be required")
 
             safe_msg = sanitize_output(str(exc))
-            raise VMProviderError(
-                f"Failed to assign floating IP to {name}: {safe_msg}"
-            ) from exc
+            raise VMProviderError(f"Failed to assign floating IP to {name}: {safe_msg}") from exc
 
     def release_floating_ip(self, name: str, release_allocation: bool = True) -> bool:
         """Safely detach and release a Cloudmesh-managed Azure public IP."""
@@ -353,41 +288,28 @@ class Provider(LibcloudManager):
             public_ip = self.driver.ex_get_public_ip(public_ip_id)
 
             if public_ip is None or public_ip.id.lower() != public_ip_id.lower():
-                raise VMProviderError(
-                    "Azure public IP resource identity could not be verified"
-                )
+                raise VMProviderError("Azure public IP resource identity could not be verified")
 
             if not self._is_managed_public_ip(public_ip):
                 raise VMProviderError(
-                    f"Public IP {public_ip_id} is not managed by "
-                    "cloudmesh-ai-vm; refusing to detach or delete it"
+                    f"Public IP {public_ip_id} is not managed by " "cloudmesh-ai-vm; refusing to detach or delete it"
                 )
 
             ip_properties = getattr(public_ip, "extra", None)
             if not isinstance(ip_properties, dict):
-                raise VMProviderError(
-                    f"Cannot verify public IP association for {public_ip_id}"
-                )
+                raise VMProviderError(f"Cannot verify public IP association for {public_ip_id}")
 
             resource_association = ip_properties.get("ipConfiguration")
             if not isinstance(resource_association, dict):
-                raise VMProviderError(
-                    f"Cannot verify public IP association for {public_ip_id}"
-                )
+                raise VMProviderError(f"Cannot verify public IP association for {public_ip_id}")
 
             resource_config_id = resource_association.get("id")
             expected_prefix = nic.id.rstrip("/") + "/ipConfigurations/"
 
-            if (
-                not isinstance(resource_config_id, str)
-                or not resource_config_id.lower().startswith(
-                    expected_prefix.lower()
-                )
+            if not isinstance(resource_config_id, str) or not resource_config_id.lower().startswith(
+                expected_prefix.lower()
             ):
-                raise VMProviderError(
-                    f"Public IP {public_ip_id} is not verified as attached "
-                    f"to VM {name}'s NIC"
-                )
+                raise VMProviderError(f"Public IP {public_ip_id} is not verified as attached " f"to VM {name}'s NIC")
 
             # Remove only the public IP association. Preserve every other
             # NIC and IP configuration property.
@@ -397,9 +319,7 @@ class Provider(LibcloudManager):
             resource_group = cloud_config.get("resource_group")
 
             if not resource_group:
-                raise ConfigError(
-                    "Missing 'resource_group' in Azure config"
-                )
+                raise ConfigError("Missing 'resource_group' in Azure config")
 
             self.driver.ex_update_nic_properties(
                 network_interface=nic,
@@ -410,60 +330,39 @@ class Provider(LibcloudManager):
             # Independently verify the NIC no longer references this IP.
             current_nic = self.driver.ex_get_nic(nic.id)
             if current_nic is None:
-                raise VMProviderError(
-                    "Cannot verify NIC after public IP detachment"
-                )
+                raise VMProviderError("Cannot verify NIC after public IP detachment")
 
-            current_configs = (
-                (getattr(current_nic, "extra", None) or {})
-                .get("ipConfigurations")
-            )
+            current_configs = (getattr(current_nic, "extra", None) or {}).get("ipConfigurations")
 
             if not isinstance(current_configs, list) or len(current_configs) != 1:
-                raise VMProviderError(
-                    "Cannot verify NIC IP configuration after detachment"
-                )
+                raise VMProviderError("Cannot verify NIC IP configuration after detachment")
 
             current_properties = current_configs[0].get("properties")
             if not isinstance(current_properties, dict):
-                raise VMProviderError(
-                    "Invalid NIC properties after public IP detachment"
-                )
+                raise VMProviderError("Invalid NIC properties after public IP detachment")
 
             remaining = current_properties.get("publicIPAddress")
             if remaining is not None:
-                raise VMProviderError(
-                    "Azure NIC still reports a public IP association"
-                )
+                raise VMProviderError("Azure NIC still reports a public IP association")
 
             # Independently verify that Azure has removed the reverse
             # association from the public IP resource.
             current_ip = self.driver.ex_get_public_ip(public_ip_id)
             if current_ip is None or current_ip.id.lower() != public_ip_id.lower():
-                raise VMProviderError(
-                    "Cannot verify public IP resource after detachment"
-                )
+                raise VMProviderError("Cannot verify public IP resource after detachment")
 
             if self._get_public_ip_association(current_ip) is not None:
-                raise VMProviderError(
-                    "Azure public IP remains associated; refusing deletion"
-                )
+                raise VMProviderError("Azure public IP remains associated; refusing deletion")
 
             if not self.driver.ex_delete_public_ip(current_ip):
-                raise VMProviderError(
-                    f"Azure did not confirm deletion of public IP {public_ip_id}"
-                )
+                raise VMProviderError(f"Azure did not confirm deletion of public IP {public_ip_id}")
 
             return True
 
         except Exception as exc:
-            logger.error(
-                f"Error releasing public IP from Azure VM {name}: {exc}"
-            )
+            logger.error(f"Error releasing public IP from Azure VM {name}: {exc}")
             safe_msg = sanitize_output(str(exc))
-            raise VMProviderError(
-                f"Failed to release floating IP from {name}: {safe_msg}"
-            ) from exc
+            raise VMProviderError(f"Failed to release floating IP from {name}: {safe_msg}") from exc
 
     def get_provider_info(self) -> dict[str, Any]:
         """Gets detailed information about the Azure provider."""
@@ -525,9 +424,7 @@ class Provider(LibcloudManager):
                 return True
 
             # 2. Fallback: Hard Power Cycle
-            logger.info(
-                f"Native restart failed for {name}. Performing hard reset (stop -> start)..."
-            )
+            logger.info(f"Native restart failed for {name}. Performing hard reset (stop -> start)...")
             if self.stop(name):
                 return self.start(name=name)
             return False
@@ -550,6 +447,7 @@ class Provider(LibcloudManager):
         added later if Azure console support becomes necessary.
         """
         raise ProviderFeatureNotSupported(self.cloud_name, f"console:{console_type}")
+
 
 # Compatibility alias for matrix tests and historic imports.
 AzureManager = Provider

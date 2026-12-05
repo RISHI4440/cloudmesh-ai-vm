@@ -35,9 +35,7 @@ def load_commands_recursively(group: click.Group, current_dir: str, package_path
                 load_commands_recursively(group_obj, full_path, module_path)
 
             except Exception as e:
-                logging.error(
-                    f"Failed to load group {group_name} from {module_path}: {e}"
-                )
+                logging.error(f"Failed to load group {group_name} from {module_path}: {e}")
 
         elif entry.endswith(".py"):
             # 2. Handle Commands (files)
@@ -50,11 +48,7 @@ def load_commands_recursively(group: click.Group, current_dir: str, package_path
                 if cmd_obj:
                     group.add_command(cmd_obj, name=cmd_name.replace("_", "-"))
                 else:
-                    logging.warning(
-                        f"Module {module_path} does not export a 'cmd' object."
-                    )
+                    logging.warning(f"Module {module_path} does not export a 'cmd' object.")
 
             except Exception as e:
-                logging.error(
-                    f"Failed to load command {cmd_name} from {module_path}: {e}"
-                )
+                logging.error(f"Failed to load command {cmd_name} from {module_path}: {e}")

@@ -89,10 +89,7 @@ class MatrixTestBase:
             sig = inspect.signature(method)
             args = {}
             for param in sig.parameters.values():
-                if (
-                    param.default is inspect.Parameter.empty
-                    and param.kind == inspect.Parameter.POSITIONAL_OR_KEYWORD
-                ):
+                if param.default is inspect.Parameter.empty and param.kind == inspect.Parameter.POSITIONAL_OR_KEYWORD:
                     if param.name == "name":
                         args["name"] = "probe-vm"
                     elif param.name == "key_path":

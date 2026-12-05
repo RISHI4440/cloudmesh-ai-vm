@@ -28,13 +28,13 @@
 
 ## Testing and fixing
 
-In addition to the general code improvements the code also needs to be tested. Each student ought to take at least 2 cloud providers and test the programs in great detail. While automating the test so they can be run repeatedly without effort. The suggestion is to have some file 
+In addition to the general code improvements the code also needs to be tested. Each student ought to take at least 2 cloud providers and test the programs in great detail. While automating the test so they can be run repeatedly without effort. The suggestion is to have some file
 
 test/test-<cloud>-with-credentials.py
 
 That tests the specified cloud .
 
-We have 
+We have
 
 * Local Providers
     * Multipass (partially tested)

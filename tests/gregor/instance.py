@@ -63,11 +63,7 @@ def get_reservation_details(reservation_id):
             for res_type in res_types:
                 reservations = getattr(l, res_type, [])
                 for res in reservations:
-                    r_id = (
-                        res.get("id")
-                        if isinstance(res, dict)
-                        else getattr(res, "id", None)
-                    )
+                    r_id = res.get("id") if isinstance(res, dict) else getattr(res, "id", None)
                     if r_id == reservation_id:
 
                         def get_val(obj, key, default="N/A"):
@@ -87,9 +83,7 @@ def get_reservation_details(reservation_id):
                                 "id": get_val(res, "id"),
                                 "resource_type": get_val(res, "resource_type"),
                                 "status": get_val(res, "status"),
-                                "resource_properties": get_val(
-                                    res, "resource_properties"
-                                ),
+                                "resource_properties": get_val(res, "resource_properties"),
                                 "amount": get_val(res, "amount"),
                             },
                         }
@@ -120,37 +114,31 @@ def get_security_group_details(server):
 
         sg_details = []
         for sg in sgs:
-            name = (
-                sg.get("name") if isinstance(sg, dict) else getattr(sg, "name", str(sg))
-            )
+            name = sg.get("name") if isinstance(sg, dict) else getattr(sg, "name", str(sg))
             try:
                 # Use chi.network to get rules for this SG
                 result = chi.network.neutron().list_security_group_rules(name)
-                rules = (
-                    result.get("security_group_rules", [])
-                    if isinstance(result, dict)
-                    else result
-                )
+                rules = result.get("security_group_rules", []) if isinstance(result, dict) else result
 
                 seen_rules = set()
                 unique_rules = []
                 for r in rules:
                     rule_data = {
-                        "protocol": r.get("protocol")
-                        if isinstance(r, dict)
-                        else getattr(r, "protocol", "Unknown"),
-                        "port_range_min": r.get("port_range_min")
-                        if isinstance(r, dict)
-                        else getattr(r, "port_range_min", "Unknown"),
-                        "port_range_max": r.get("port_range_max")
-                        if isinstance(r, dict)
-                        else getattr(r, "port_range_max", "Unknown"),
-                        "remote_ip": r.get("remote_ip_prefix")
-                        if isinstance(r, dict)
-                        else getattr(r, "remote_ip_prefix", "Unknown"),
-                        "direction": r.get("direction")
-                        if isinstance(r, dict)
-                        else getattr(r, "direction", "Unknown"),
+                        "protocol": (r.get("protocol") if isinstance(r, dict) else getattr(r, "protocol", "Unknown")),
+                        "port_range_min": (
+                            r.get("port_range_min") if isinstance(r, dict) else getattr(r, "port_range_min", "Unknown")
+                        ),
+                        "port_range_max": (
+                            r.get("port_range_max") if isinstance(r, dict) else getattr(r, "port_range_max", "Unknown")
+                        ),
+                        "remote_ip": (
+                            r.get("remote_ip_prefix")
+                            if isinstance(r, dict)
+                            else getattr(r, "remote_ip_prefix", "Unknown")
+                        ),
+                        "direction": (
+                            r.get("direction") if isinstance(r, dict) else getattr(r, "direction", "Unknown")
+                        ),
                     }
                     # Clean up None values to "Any"
                     for key, val in rule_data.items():
@@ -165,9 +153,7 @@ def get_security_group_details(server):
 
                 sg_details.append({"name": name, "rules": unique_rules})
             except Exception as e:
-                sg_details.append(
-                    {"name": name, "error": f"Could not fetch rules: {e}"}
-                )
+                sg_details.append({"name": name, "error": f"Could not fetch rules: {e}"})
         return sg_details
     except Exception as e:
         return {"error": f"Could not fetch security groups: {e}"}
@@ -248,15 +234,9 @@ def get_instance_details(server):
 
         # Enhance Provider Info with Flavor details from resource_properties
         if reservation_info and "reservation" in reservation_info:
-            res_props_raw = reservation_info["reservation"].get(
-                "resource_properties", "{}"
-            )
+            res_props_raw = reservation_info["reservation"].get("resource_properties", "{}")
             try:
-                res_props = (
-                    json.loads(res_props_raw)
-                    if isinstance(res_props_raw, str)
-                    else res_props_raw
-                )
+                res_props = json.loads(res_props_raw) if isinstance(res_props_raw, str) else res_props_raw
 
                 info["Flavor"] = {
                     "id": res_props.get("id"),
@@ -298,15 +278,11 @@ def get_instance_details(server):
                     elif proto == "icmp" and p_min == "Any" and remote == "Any":
                         summary = f"ICMP {direction}"
                     elif proto == "tcp" and p_min == "22" and p_max == "22":
-                        remote_label = (
-                            "All" if remote in ["0.0.0.0/0", "Any"] else remote
-                        )
+                        remote_label = "All" if remote in ["0.0.0.0/0", "Any"] else remote
                         summary = f"SSH {direction} from {remote_label}"
                     else:
                         port_str = f"{p_min}-{p_max}" if p_min != p_max else str(p_min)
-                        remote_label = (
-                            "All" if remote in ["0.0.0.0/0", "Any"] else remote
-                        )
+                        remote_label = "All" if remote in ["0.0.0.0/0", "Any"] else remote
                         summary = f"{proto} {port_str} {direction} from {remote_label}"
 
                     if summary not in rules_summary:
@@ -315,9 +291,7 @@ def get_instance_details(server):
                 simplified_sgs.append(
                     {
                         "name": name,
-                        "summary": "; ".join(rules_summary)
-                        if rules_summary
-                        else "No rules",
+                        "summary": ("; ".join(rules_summary) if rules_summary else "No rules"),
                     }
                 )
             info["SecurityGroups"] = simplified_sgs
@@ -366,14 +340,8 @@ if __name__ == "__main__":
                 return [make_serializable(i) for i in obj]
             elif isinstance(obj, (datetime.datetime, datetime.date)):
                 return obj.isoformat()
-            return (
-                str(obj) if not isinstance(obj, (int, float, bool, type(None))) else obj
-            )
+            return str(obj) if not isinstance(obj, (int, float, bool, type(None))) else obj
 
-        print(
-            yaml.dump(
-                make_serializable(details), default_flow_style=False, sort_keys=False
-            )
-        )
+        print(yaml.dump(make_serializable(details), default_flow_style=False, sort_keys=False))
     else:
         print("Could not retrieve details for the instance.")

@@ -24,7 +24,7 @@ from __future__ import annotations
 import json
 import re
 import os
-from datetime import datetime, timedelta
+from datetime import datetime
 from typing import List
 
 import click
@@ -39,6 +39,7 @@ from cloudmesh.ai.command._shared.context import (
 from cloudmesh.ai.command._shared.exceptions import handle_errors
 from cloudmesh.ai.command._shared.ui import render_table
 from cloudmesh.ai.vm.openstack.ChameleonAuthManager import authenticate_chi_from_cloud
+
 
 # Chameleon lease utilities – they are part of the ``chi`` client implementation.
 # The chi lease utilities have heavy optional dependencies (openstack, keystoneauth1).
@@ -80,9 +81,7 @@ def _parse_duration(duration: str) -> tuple[int, float]:
     """
     match = re.fullmatch(r"(\d+)([smhd])", duration.strip().lower())
     if not match:
-        raise click.ClickException(
-            f"Invalid duration '{duration}'. Use formats like 30m, 1h, 2d."
-        )
+        raise click.ClickException(f"Invalid duration '{duration}'. Use formats like 30m, 1h, 2d.")
     value, unit = match.groups()
     value = int(value)
     days = 0
@@ -135,9 +134,7 @@ def list_cmd(ctx: click.Context, json_flag: bool = False, **kwargs) -> None:
     try:
         authenticate_chi_from_cloud(provider.cloud_name)
     except Exception as e:
-        raise click.ClickException(
-            f"Failed to authenticate for cloud '{provider.cloud_name}': {e}"
-        )
+        raise click.ClickException(f"Failed to authenticate for cloud '{provider.cloud_name}': {e}")
     list_leases, _, _, _ = _load_chi_functions()
     leases = list_leases()
 
@@ -228,9 +225,7 @@ def start_cmd(ctx: click.Context, duration: str, **kwargs) -> None:
     try:
         authenticate_chi_from_cloud(provider.cloud_name)
     except Exception as e:
-        raise click.ClickException(
-            f"Failed to authenticate for cloud '{provider.cloud_name}': {e}"
-        )
+        raise click.ClickException(f"Failed to authenticate for cloud '{provider.cloud_name}': {e}")
     days, hours = _parse_duration(duration)
     _, _, _, lease_duration = _load_chi_functions()
     start_date, end_date = lease_duration(days=days, hours=hours)
@@ -261,10 +256,7 @@ def start_cmd(ctx: click.Context, duration: str, **kwargs) -> None:
         # object for the ``resource_properties`` field; otherwise we use an empty
         # list ("[]") to avoid imposing any node‑type constraints.
         # -------------------------------------------------------------------
-        cloud_cfg = (
-            state.config.db.get("clouds", {})
-            .get(provider.cloud_name, {})
-        )
+        cloud_cfg = state.config.db.get("clouds", {}).get(provider.cloud_name, {})
         # Previously we attempted to pass the ``flavor`` as a requirement in the
         # ``resource_properties`` field.  The ``chi`` library expects node type
         # specifications (e.g. ``{"node_type": "compute_haswell"}``) rather than a
@@ -287,9 +279,7 @@ def start_cmd(ctx: click.Context, duration: str, **kwargs) -> None:
         ]
 
         # Show the resolved defaults to the user before proceeding with lease creation.
-        console.print(
-            "[bold]Lease reservation defaults derived from clouds.yaml:[/bold]"
-        )
+        console.print("[bold]Lease reservation defaults derived from clouds.yaml:[/bold]")
         console.print(json.dumps(default_reservations, indent=2))
 
         # In mock mode (used by unit tests and CI) we do not have a real Chameleon
@@ -301,9 +291,7 @@ def start_cmd(ctx: click.Context, duration: str, **kwargs) -> None:
         if os.getenv("CLOUDMESH_CHAMELEON_MOCK") == "1":
             # Simulate a successful lease creation by returning a minimal dict.
             lease = {"id": "mock-lease-id", "name": lease_name}
-            console.print(
-                f"[yellow]Mock mode: Skipping real lease creation for '{lease_name}'.[/yellow]"
-            )
+            console.print(f"[yellow]Mock mode: Skipping real lease creation for '{lease_name}'.[/yellow]")
         else:
             lease = create_lease(
                 lease_name=lease_name,
@@ -319,8 +307,7 @@ def start_cmd(ctx: click.Context, duration: str, **kwargs) -> None:
     # summary to the user.
     lease_id = lease.get("id") if isinstance(lease, dict) else getattr(lease, "id", "")
     console.print(
-        f"[green]Created lease '{lease_name}' (ID: {lease_id}) "
-        f"lasting from {start_date} to {end_date}[/green]"
+        f"[green]Created lease '{lease_name}' (ID: {lease_id}) " f"lasting from {start_date} to {end_date}[/green]"
     )
 
 
@@ -343,9 +330,7 @@ def delete_cmd(ctx: click.Context, lease_name: str | None = None, **kwargs) -> N
     try:
         authenticate_chi_from_cloud(provider.cloud_name)
     except Exception as e:
-        raise click.ClickException(
-            f"Failed to authenticate for cloud '{provider.cloud_name}': {e}"
-        )
+        raise click.ClickException(f"Failed to authenticate for cloud '{provider.cloud_name}': {e}")
 
     if lease_name:
         ref = lease_name
@@ -353,9 +338,7 @@ def delete_cmd(ctx: click.Context, lease_name: str | None = None, **kwargs) -> N
         # Resolve the last used VM name and find its lease via ``list_leases``.
         vm_name = resolve_vm_name(ctx, None)
         if not vm_name:
-            console.print(
-                "[red]No lease name supplied and no recent VM could be resolved.[/red]"
-            )
+            console.print("[red]No lease name supplied and no recent VM could be resolved.[/red]")
             ctx.exit(1)
         # Lazy‑load the chi utilities to obtain ``list_leases``.
         list_leases, _, _, _ = _load_chi_functions()

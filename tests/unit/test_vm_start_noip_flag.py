@@ -35,6 +35,4 @@ def test_vm_start_noip_flag_passes_assign_ip_false(runner):
     assert "Successfully started VM test-vm" in result.output
 
     # Verify that ``assign_ip`` was explicitly set to ``False``.
-    mock_provider.start.assert_called_once_with(
-        name="test-vm", assign_ip=False, duration=None
-    )
+    mock_provider.start.assert_called_once_with(name="test-vm", assign_ip=False, duration=None)

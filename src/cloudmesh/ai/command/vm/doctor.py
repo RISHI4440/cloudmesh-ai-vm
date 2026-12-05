@@ -6,10 +6,9 @@ from cloudmesh.ai.command._shared.context import (
     vm_options,
     CONFIG_PATH,
 )
-from cloudmesh.ai.command._shared.providers_utils import register_providers
 from cloudmesh.ai.vm.diagnostics.config_validator import run_all_config_checks
+
 # Import the new configuration validation helper
-from cloudmesh.ai.vm.diagnostics.config_validator import run_all_config_checks
 # Import the specific exception used to signal optional features are not supported
 from cloudmesh.ai.vm.exceptions import ProviderFeatureNotSupported
 import json
@@ -35,7 +34,8 @@ import importlib.metadata as importlib_metadata
 # To break the cycle we defer the provider imports until the ``doctor`` command
 # is actually invoked.  This lazy import strategy ensures the command can be
 # imported safely during test collection, while preserving the original version
-#‑checking functionality for runtime use.
+# ‑checking functionality for runtime use.
+
 
 def _load_local_providers():
     """Import and return the local provider classes used for version checks.
@@ -48,6 +48,7 @@ def _load_local_providers():
     from cloudmesh.ai.vm.local.Wsl2Manager import Provider as Wsl2Provider
     from cloudmesh.ai.vm.local.LimaManager import Provider as LimaProvider
     from cloudmesh.ai.vm.local.MultipassManager import Provider as MultipassProvider
+
     return Wsl2Provider, LimaProvider, MultipassProvider
 
 
@@ -90,9 +91,7 @@ def _format_validation_result(result):
         for key, value in result.items():
             if value:
                 if isinstance(value, (list, tuple)):
-                    remaining.extend(
-                        f"{key}: {item}" for item in value
-                    )
+                    remaining.extend(f"{key}: {item}" for item in value)
                 else:
                     remaining.append(f"{key}: {value}")
 
@@ -140,7 +139,7 @@ def doctor(
     config: bool = False,
     json_output: bool = False,
     **kwargs,
- ) -> None:
+) -> None:
     """
     Diagnose the active VM provider without modifying any VM resources.
 
@@ -452,7 +451,8 @@ def doctor(
                 elif status == "WARN":
                     warnings += 1
 
-    # Reorder rows to match expected order: Provider, Configuration File, Tool Version, Requirements, Configuration, Provider Info
+    # Reorder rows to match expected order:
+    # Provider, Configuration File, Tool Version, Requirements, Configuration, Provider Info
     desired_order = {
         "Provider": 0,
         "Configuration File": 1,
@@ -475,9 +475,7 @@ def doctor(
                     "check": r[0],
                     "status": r[1],
                     # Ensure the details string does not contain raw newlines, which break JSON parsing.
-                    "details": r[2].replace("\n", " ").replace("\r", " ")
-                    if isinstance(r[2], str)
-                    else r[2],
+                    "details": (r[2].replace("\n", " ").replace("\r", " ") if isinstance(r[2], str) else r[2]),
                 }
                 for r in rows
             ],
@@ -497,18 +495,12 @@ def doctor(
 
     if failures:
         console.print(
-            f"\n[bold red]Doctor result: NEEDS ATTENTION[/bold red] "
-            f"({failures} failed, {warnings} warning(s))"
+            f"\n[bold red]Doctor result: NEEDS ATTENTION[/bold red] " f"({failures} failed, {warnings} warning(s))"
         )
     elif warnings:
-        console.print(
-            f"\n[bold yellow]Doctor result: HEALTHY WITH WARNINGS[/bold yellow] "
-            f"({warnings} warning(s))"
-        )
+        console.print(f"\n[bold yellow]Doctor result: HEALTHY WITH WARNINGS[/bold yellow] " f"({warnings} warning(s))")
     else:
-        console.print(
-            "\n[bold green]Doctor result: HEALTHY[/bold green]"
-        )
+        console.print("\n[bold green]Doctor result: HEALTHY[/bold green]")
 
     if strict and failures:
         ctx.exit(1)

@@ -26,6 +26,4 @@ def chameleon_group() -> None:
 
 # Dynamically load any sub‑commands placed in this package (e.g., limits).
 COMMANDS_DIR = os.path.dirname(__file__)
-load_commands_recursively(
-    chameleon_group, COMMANDS_DIR, "cloudmesh.ai.command.chameleon"
-)
+load_commands_recursively(chameleon_group, COMMANDS_DIR, "cloudmesh.ai.command.chameleon")

@@ -1,6 +1,7 @@
 import click
 from cloudmesh.ai.command._shared.context import console
 
+
 @click.command()
 @click.argument("name")
 @click.pass_context

@@ -5,9 +5,6 @@ the helper behaves correctly in the presence of explicit configuration as well
 as fallback discovery from ``~/.ssh``.
 """
 
-import os
-import pathlib
-
 import pytest
 
 from cloudmesh.ai.vm.key_utils import resolve_key_path

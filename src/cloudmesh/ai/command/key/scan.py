@@ -32,11 +32,7 @@ def scan(as_json: bool):
         if path.startswith(home):
             path = path.replace(home, "~", 1)
         passphrase_status = (
-            "Yes"
-            if k["has_passphrase"] is True
-            else "No"
-            if k["has_passphrase"] is False
-            else "Unknown"
+            "Yes" if k["has_passphrase"] is True else "No" if k["has_passphrase"] is False else "Unknown"
         )
         rows.append(
             [
@@ -70,17 +66,21 @@ def scan(as_json: bool):
     ]
 
     if unprotected_keys:
-        console.print(
-            "\n[bold red]The following keys are unprotected (no passphrase):[/bold red]"
-        )
+        console.print("\n[bold red]The following keys are unprotected (no passphrase):[/bold red]")
         for key_path in unprotected_keys:
             console.print(f" - [red]{key_path}[/red]")
 
+        # Split warning message to stay under the 120‑character limit
         console.print(
-            "\n[bold yellow]WARNING:[/bold yellow] The keys listed above are local SSH keys. They [bold red]must not[/bold red] be used for cloud providers such as [bold]AWS, Azure, Google, Chameleon, or Jetstream[/bold]."
+            "\n[bold yellow]WARNING:[/bold yellow] The keys listed above are local SSH keys. "
+            "They [bold red]must not[/bold red] be used for cloud providers such as "
+            "[bold]AWS, Azure, Google, Chameleon, or Jetstream[/bold]."
         )
+        # Split recommendation message for readability
         console.print(
-            "For cloud providers, it is strongly recommended to [bold]create a dedicated key with a passphrase[/bold] and manage it using [bold]ssh-agent[/bold] for better security."
+            "For cloud providers, it is strongly recommended to "
+            "[bold]create a dedicated key with a passphrase[/bold] and manage it "
+            "using [bold]ssh-agent[/bold] for better security."
         )
 
 

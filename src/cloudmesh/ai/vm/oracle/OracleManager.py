@@ -32,9 +32,7 @@ class Provider(CloudBaseManager):
     def _init_oci_client(self):
         """Initializes OCI clients using configuration from clouds.yaml."""
         if oci is None:
-            logger.error(
-                "OCI SDK not installed. Please install it using 'pip install oci'."
-            )
+            logger.error("OCI SDK not installed. Please install it using 'pip install oci'.")
             return
 
         cloud_config = self.get_cloud_config(self.cloud_name)
@@ -43,9 +41,7 @@ class Provider(CloudBaseManager):
         # We build a config dictionary compatible with oci.config.from_dict
         oci_config = {
             "user": cloud_config.get("user"),
-            "key_file": os.path.expanduser(
-                cloud_config.get("key_file", "~/.oci/oci_api_key.pem")
-            ),
+            "key_file": os.path.expanduser(cloud_config.get("key_file", "~/.oci/oci_api_key.pem")),
             "fingerprint": cloud_config.get("fingerprint"),
             "tenancy": cloud_config.get("tenancy"),
             "region": cloud_config.get("region"),
@@ -90,9 +86,7 @@ class Provider(CloudBaseManager):
         compartment_id = cloud_config.get("compartment_id")
 
         if not all([image_id, shape, subnet_id, compartment_id]):
-            raise ConfigError(
-                "Missing required OCI config: image, flavor/size, subnet_id, or compartment_id"
-            )
+            raise ConfigError("Missing required OCI config: image, flavor/size, subnet_id, or compartment_id")
 
         vm_name = name or f"vm-{self.cloud_name}"
 
@@ -103,21 +97,15 @@ class Provider(CloudBaseManager):
                 shape=shape,
                 display_name=vm_name,
                 image_id=image_id,
-                create_vnic_details=oci.core.models.CreateVnicDetails(
-                    subnet_id=subnet_id, assign_public_ip=True
-                ),
+                create_vnic_details=oci.core.models.CreateVnicDetails(subnet_id=subnet_id, assign_public_ip=True),
             )
 
             instance = self.compute_client.launch_instance(launch_details)
-            logger.info(
-                f"Successfully started Oracle VM {vm_name} (ID: {instance.data.id})"
-            )
+            logger.info(f"Successfully started Oracle VM {vm_name} (ID: {instance.data.id})")
             return instance.data.id
         except Exception as e:
             logger.error(f"OCI launch failed for {self.cloud_name}: {e}")
-            raise VMProviderError(
-                f"OCI launch failed for {self.cloud_name}: {e}"
-            ) from e
+            raise VMProviderError(f"OCI launch failed for {self.cloud_name}: {e}") from e
 
     def exists(self, name: str) -> bool:
         """
@@ -205,9 +193,7 @@ class Provider(CloudBaseManager):
             self.compute_client.instance_action(instance_id, "RESET")
             return True
         except Exception:
-            logger.info(
-                f"Native reset failed for {name}. Performing hard reset (stop -> start)..."
-            )
+            logger.info(f"Native reset failed for {name}. Performing hard reset (stop -> start)...")
             try:
                 if self.stop(name):
                     return self.start(name=name)
@@ -225,9 +211,7 @@ class Provider(CloudBaseManager):
         if not self.compute_client:
             return []
         try:
-            compartment_id = self.get_cloud_config(self.cloud_name).get(
-                "compartment_id"
-            )
+            compartment_id = self.get_cloud_config(self.cloud_name).get("compartment_id")
             instances = self.compute_client.list_instances(compartment_id).data
 
             results = []
@@ -238,9 +222,7 @@ class Provider(CloudBaseManager):
                 ).data
                 public_ip = "N/A"
                 if vnic_attachments:
-                    vnic = self.network_client.get_vnic(
-                        vnic_attachments[0].vnic_id
-                    ).data
+                    vnic = self.network_client.get_vnic(vnic_attachments[0].vnic_id).data
                     public_ip = vnic.public_ip
 
                 results.append(
@@ -280,9 +262,7 @@ class Provider(CloudBaseManager):
         try:
             instance_id = self._resolve_instance_id(name)
             vnic_attachments = self.compute_client.list_vnic_attachments(
-                compartment_id=self.get_cloud_config(self.cloud_name).get(
-                    "compartment_id"
-                ),
+                compartment_id=self.get_cloud_config(self.cloud_name).get("compartment_id"),
                 instance_id=instance_id,
             ).data
             if not vnic_attachments:
@@ -348,9 +328,7 @@ class Provider(CloudBaseManager):
                 public_key = f.read()
 
             identity_client = oci.identity.IdentityClient(self.config)
-            identity_client.upload_public_key(
-                user_id=self.config["user"], key_body=public_key, key_name=key_name
-            )
+            identity_client.upload_public_key(user_id=self.config["user"], key_body=public_key, key_name=key_name)
             return True
         except Exception as e:
             logger.error(f"OCI upload_key failed for {key_name}: {e}")
@@ -402,9 +380,7 @@ class Provider(CloudBaseManager):
 
         version = "OCI SDK"
         try:
-            result = subprocess.run(
-                ["oci", "--version"], capture_output=True, text=True
-            )
+            result = subprocess.run(["oci", "--version"], capture_output=True, text=True)
             if result.returncode == 0:
                 version = result.stdout.strip()
         except Exception:
@@ -420,6 +396,7 @@ class Provider(CloudBaseManager):
                 "region": cloud_config.get("region"),
             },
         }
+
 
 # Export an alias matching the historic class name used in matrix tests.
 OracleManager = Provider

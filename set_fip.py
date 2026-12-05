@@ -1,13 +1,13 @@
 import openstack
-import sys
 
 # Configuration
 CLOUD_NAME = "jetstream"
 VM_NAME = "gvonlaszewski-305"
 
+
 def set_floating_ip():
     print(f"--- Target: Assign FIP to {VM_NAME} ---")
-    
+
     try:
         conn = openstack.connect(cloud=CLOUD_NAME)
         print(f"Successfully connected to {CLOUD_NAME}")
@@ -44,7 +44,7 @@ def set_floating_ip():
         if not public_net:
             print("Error: Could not find an external network.")
             return
-        
+
         fip = conn.network.create_ip(floating_network_id=public_net.id)
         print(f"Reserved IP: {fip.floating_ip_address} (ID: {fip.id})")
     except Exception as e:
@@ -56,13 +56,13 @@ def set_floating_ip():
     try:
         # Correct SDK method: update the IP to point to the port
         conn.network.update_ip(fip.id, port_id=port.id)
-        
+
         print("\n====================================================")
         print(f"SUCCESS: {VM_NAME} now has Floating IP: {fip.floating_ip_address}")
         print("====================================================")
     except Exception as e:
         print(f"Association Error: {e}")
 
+
 if __name__ == "__main__":
     set_floating_ip()
-

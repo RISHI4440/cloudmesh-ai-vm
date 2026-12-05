@@ -16,12 +16,8 @@ from cloudmesh.ai.common.sys import systeminfo
 
 def get_git_info():
     try:
-        branch = subprocess.check_output(
-            ["git", "rev-parse", "--abbrev-ref", "HEAD"], text=True
-        ).strip()
-        commit = subprocess.check_output(
-            ["git", "rev-parse", "HEAD"], text=True
-        ).strip()
+        branch = subprocess.check_output(["git", "rev-parse", "--abbrev-ref", "HEAD"], text=True).strip()
+        commit = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
         git_info = f"Branch: {branch}\nCommit: {commit}"
         git_data = {"branch": branch, "commit": commit}
     except Exception:
@@ -57,7 +53,6 @@ def get_results_username(config_path: str | None = None) -> str:
 
 
 def create_benchmark_payload(benchmark_name: str, user: str = "gregor") -> dict:
-
     # Git info
     _git_info, git_data = get_git_info()
 
@@ -86,15 +81,11 @@ def create_benchmark_payload(benchmark_name: str, user: str = "gregor") -> dict:
             "machine": platform.machine(),
             "processor": platform.processor(),
             "node": platform.node(),
-            "platform_version": platform.mac_ver()[0]
-            if platform.system() == "Darwin"
-            else platform.version(),
+            "platform_version": (platform.mac_ver()[0] if platform.system() == "Darwin" else platform.version()),
             "sys_platform": sys.platform,
             "python": sys.version,
             "python_version": platform.python_version(),
-            "python_pip": getattr(
-                sys, "pypy_version_info", None
-            ),  # Or fallback pip version check if needed
+            "python_pip": getattr(sys, "pypy_version_info", None),  # Or fallback pip version check if needed
         },
     }
 
@@ -106,9 +97,7 @@ def create_benchmark_payload(benchmark_name: str, user: str = "gregor") -> dict:
         # Gather the individual pieces from the public API
         status = StopWatch.get_status(name)
         # Turn the internal boolean/None into a readable string (matches the output format of benchmark())
-        status_str = (
-            "ok" if status is True else ("failed" if status is False else "unknown")
-        )
+        status_str = "ok" if status is True else ("failed" if status is False else "unknown")
         # Elapsed time for the *last* start/stop pair
         elapsed = StopWatch.get(name)  # may be float or "undefined"
         # Total summed time (if the timer was started/stopped multiple times)
@@ -168,9 +157,7 @@ def save_benchmark(tag, config_path):
 
     # 3. Write to file
     # The results repo is expected to be at ../cloudmesh-ai-vm-results relative to project root
-    base_dir = os.path.dirname(
-        os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    )
+    base_dir = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
     repo_root = os.path.abspath(os.path.join(base_dir, "..", "cloudmesh-ai-vm-results"))
 
     if not os.path.exists(repo_root):

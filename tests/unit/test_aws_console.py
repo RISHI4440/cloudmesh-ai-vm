@@ -44,9 +44,7 @@ def test_get_console_missing_instance(aws_provider):
 
 def test_get_console_libcloud_api_failure(aws_provider):
     node = MagicMock()
-    aws_provider.driver.ex_get_console_output.side_effect = RuntimeError(
-        "Simulated Libcloud API failure"
-    )
+    aws_provider.driver.ex_get_console_output.side_effect = RuntimeError("Simulated Libcloud API failure")
 
     with patch.object(aws_provider, "_find_node", return_value=node):
         with pytest.raises(VMProviderError, match="Failed to retrieve"):

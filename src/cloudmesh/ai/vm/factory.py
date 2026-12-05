@@ -24,9 +24,7 @@ class ProviderFactory:
             # Fallback to checking if it's a generic libcloud provider
             # In a real system, we might have a default LibcloudManager implementation
             # that handles many providers via config.
-            raise VMProviderError(
-                f"Provider '{cloud_name}' is not registered in the factory."
-            )
+            raise VMProviderError(f"Provider '{cloud_name}' is not registered in the factory.")
 
         # Pass the GlobalConfig object itself, the cloud_name, and the console
         return manager_cls(config, cloud_name=cloud_name, console=console)

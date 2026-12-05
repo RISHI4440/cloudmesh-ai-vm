@@ -133,9 +133,7 @@ def limits(ctx: click.Context, verify: bool, as_json: bool = False, as_yaml: boo
         # ``-1`` means unlimited – treat it as no restriction.
         if isinstance(max_val, int) and max_val != -1:
             if used_val >= max_val:
-                problems.append(
-                    f"{label} quota exhausted (used {used_val}/{max_val})"
-                )
+                problems.append(f"{label} quota exhausted (used {used_val}/{max_val})")
 
     if problems:
         console.print("[red]Quota verification failed:[/red]")

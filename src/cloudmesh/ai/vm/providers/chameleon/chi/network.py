@@ -420,9 +420,7 @@ def create_router(router_name, gw_network_name=None) -> dict:
     router = {"name": router_name, "admin_state_up": True}
 
     if gw_network_name:
-        router["external_gateway_info"] = {
-            "network_id": get_network_id(gw_network_name)
-        }
+        router["external_gateway_info"] = {"network_id": get_network_id(gw_network_name)}
 
     response = neutron().create_router(body={"router": router})
     return response["router"]
@@ -482,9 +480,7 @@ def add_routes_to_router(router_id, routes):
                 ]
 
     """
-    return neutron().add_extra_routes_to_router(
-        router_id, {"router": {"routes": routes}}
-    )
+    return neutron().add_extra_routes_to_router(router_id, {"router": {"routes": routes}})
 
 
 def remove_route_from_router(router_id, cidr, nexthop):
@@ -495,9 +491,7 @@ def remove_route_from_router(router_id, cidr, nexthop):
         cidr (str): The destination subnet CIDR for the route.
         nexthop (str): The nexthop address for the route.
     """
-    return remove_routes_from_router(
-        router_id, [{"destination": cidr, "nexthop": nexthop}]
-    )
+    return remove_routes_from_router(router_id, [{"destination": cidr, "nexthop": nexthop}])
 
 
 def remove_routes_from_router(router_id, routes):
@@ -516,9 +510,7 @@ def remove_routes_from_router(router_id, routes):
                 ]
 
     """
-    return neutron().remove_extra_routes_from_router(
-        router_id, {"router": {"routes": routes}}
-    )
+    return neutron().remove_extra_routes_from_router(router_id, {"router": {"routes": routes}})
 
 
 def remove_all_routes_from_router(router_id):
@@ -628,9 +620,7 @@ def get_free_floating_ip(allocate=True) -> dict:
         return fip
     except StopIteration:
         if not allocate:
-            raise ResourceError(
-                "No free floating IPs in project and not allocating a new one"
-            )
+            raise ResourceError("No free floating IPs in project and not allocating a new one")
         return _neutron.create_floatingip(
             {
                 "floatingip": {
@@ -657,9 +647,7 @@ def get_or_create_floating_ip() -> "tuple[dict,bool]":
         created = False
     except Exception:
         network_id = get_network_id(PUBLIC_NETWORK)
-        fip = neutron().create_floatingip(
-            {"floatingip": {"floating_network_id": network_id}}
-        )["floatingip"]
+        fip = neutron().create_floatingip({"floatingip": {"floating_network_id": network_id}})["floatingip"]
         created = True
         print(f"Allocated new floating IP {fip['floating_ip_address']}")
     return fip, created
@@ -746,8 +734,7 @@ def nuke_network(network_ref: str):
     router_ports = [
         port
         for port in neutron().list_ports()["ports"]
-        if port["device_owner"] == "network:router_interface"
-        and port["network_id"] == network_id
+        if port["device_owner"] == "network:router_interface" and port["network_id"] == network_id
     ]
 
     for port in router_ports:
@@ -826,11 +813,7 @@ def list_security_groups(name_filter=None) -> "list[SecurityGroup]":
         list[SecurityGroup]: A list of SecurityGroup instances.
     """
     security_groups = neutron().list_security_groups()["security_groups"]
-    return [
-        SecurityGroup(sg)
-        for sg in security_groups
-        if not name_filter or name_filter.lower() in sg["name"].lower()
-    ]
+    return [SecurityGroup(sg) for sg in security_groups if not name_filter or name_filter.lower() in sg["name"].lower()]
 
 
 ###################
@@ -845,9 +828,7 @@ class wizard:
     """
 
     @staticmethod
-    def create_network(
-        name_prefix, of_controller_ip=None, of_controller_port=None, gateway=False
-    ):
+    def create_network(name_prefix, of_controller_ip=None, of_controller_port=None, gateway=False):
         """Create a network and subnet, and connect the subnet to a new router.
 
         Args:

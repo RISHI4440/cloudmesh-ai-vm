@@ -69,35 +69,35 @@ lima_vm_name = 'cloudmesh-lima-lima-gregor-e784f'
         """
         env = {"OS_CLOUD": "lima"}
         vm_name = lima_vm_name
-    
+
         # Pre-cleanup: Ensure no stale VM exists with this name
         runner.invoke(vm.vm_group, ["delete", vm_name], env=env)
-    
+
         # 1. providers
         with StopWatch.timer("lima_provider_list"):
             result = runner.invoke(vm.vm_group, ["provider", "list"], env=env)
         StopWatch.status("lima_provider_list", result.exit_code == 0)
         assert result.exit_code == 0
         assert "lima" in result.output.lower()
-    
+
         # 2. set
         with StopWatch.timer("lima_provider_set"):
             result = runner.invoke(vm.vm_group, ["provider", "set", "lima"], env=env)
         StopWatch.status("lima_provider_set", result.exit_code == 0)
         assert result.exit_code == 0
-    
+
         # 3. start (with specific name to prevent leaks)
         with StopWatch.timer("lima_start"):
             result = runner.invoke(vm.vm_group, ["start", vm_name], env=env)
         StopWatch.status("lima_start", result.exit_code == 0)
         output = Text.from_ansi(result.output).plain
-    
+
         try:
 >           assert result.exit_code == 0, f"Lima start failed: {output}"
 E           AssertionError: Lima start failed: Running on cloud: lima
 E             Unexpected Error: string indices must be integers, not 'str'
 E             Aborted!
-E             
+E
 E           assert 1 == 0
 E            +  where 1 = <Result SystemExit(1)>.exit_code
 
@@ -113,14 +113,14 @@ runner = <click.testing.CliRunner object at 0x10e5c1e50>, config = None
         vm_name = "test-named-lima-vm"
         env = {"OS_CLOUD": "lima"}
         runner.invoke(vm.vm_group, ["delete", vm_name], env=env)
-    
+
         try:
             result = runner.invoke(vm.vm_group, ["start", vm_name], env=env)
 >           assert result.exit_code == 0, f"Lima named VM start failed: {result.output}"
 E           AssertionError: Lima named VM start failed: Running on cloud: lima
 E             Unexpected Error: string indices must be integers, not 'str'
 E             Aborted!
-E             
+E
 E           assert 1 == 0
 E            +  where 1 = <Result SystemExit(1)>.exit_code
 

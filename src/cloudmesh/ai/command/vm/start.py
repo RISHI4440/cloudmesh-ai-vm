@@ -80,7 +80,8 @@ def start(
     """
     provider = get_active_provider(ctx)
 
-    # If count is provided, we handle automatic naming separately as it's different from resolve_vms (which targets existing VMs)
+    # If count is provided, we handle automatic naming separately as it's different
+    # from resolve_vms (which targets existing VMs).
     # However, resolve_vms can be used for hostlist, range and single name.
 
     vms_to_start = []
@@ -88,16 +89,12 @@ def start(
     if count:
         # Special case for start: count means "create N new VMs"
         provider_config = provider.get_cloud_config(provider.cloud_name)
-        raw_username = provider_config.get("username") or state.config.db.get(
-            "username", "user"
-        )
+        raw_username = provider_config.get("username") or state.config.db.get("username", "user")
         username = raw_username.replace("_", "-")
         for _ in range(count):
             counter = state.increment_counter()
             vms_to_start.append(f"{username}-{counter}")
-        console.print(
-            f"Starting {count} VMs ([bold blue]{', '.join(vms_to_start)}[/bold blue])"
-        )
+        console.print(f"Starting {count} VMs ([bold blue]{', '.join(vms_to_start)}[/bold blue])")
     else:
         # Use resolve_vms for name, range, or default (last VM)
         # Note: start's default is to create a new VM, whereas resolve_vms default is the last VM.
@@ -107,15 +104,11 @@ def start(
         else:
             # Default start: create a new VM
             provider_config = provider.get_cloud_config(provider.cloud_name)
-            raw_username = provider_config.get("username") or state.config.db.get(
-                "username", "user"
-            )
+            raw_username = provider_config.get("username") or state.config.db.get("username", "user")
             username = raw_username.replace("_", "-")
             counter = state.increment_counter()
             vms_to_start = [f"{username}-{counter}"]
-            console.print(
-                f"Generating VM name: [bold blue]{vms_to_start[0]}[/bold blue]"
-            )
+            console.print(f"Generating VM name: [bold blue]{vms_to_start[0]}[/bold blue]")
 
     # Start the VMs
     started_vms = []
@@ -136,11 +129,7 @@ def start(
         else:
             list_fn = getattr(provider, "list_instances", None)
             existing = list_fn() if callable(list_fn) else []
-        existing_vms = {
-            vm["name"]: vm
-            for vm in (existing or [])
-            if isinstance(vm, dict) and vm.get("name")
-        }
+        existing_vms = {vm["name"]: vm for vm in (existing or []) if isinstance(vm, dict) and vm.get("name")}
         for vm_name in vms_to_start:
             existing_vm = existing_vms.get(vm_name)
             if existing_vm is None:
@@ -154,23 +143,17 @@ def start(
                 vm_range,
             )
             if not can_resume:
-                raise click.ClickException(
-                    f"VM '{vm_name}' already exists on provider '{provider.cloud_name}'."
-                )
+                raise click.ClickException(f"VM '{vm_name}' already exists on provider '{provider.cloud_name}'.")
 
     for vm_name in vms_to_start:
         # Determine whether we should assign a floating IP.
         # ``--noip`` overrides the ``--ip`` option. If ``--noip`` is set, we never assign an IP.
         assign_ip = (not noip) and (ip == "yes")
-        result = provider.start(
-            name=vm_name, assign_ip=assign_ip, duration=duration
-        )
+        result = provider.start(name=vm_name, assign_ip=assign_ip, duration=duration)
         if result:
             final_name = result if isinstance(result, str) else vm_name
             started_vms.append(final_name)
-            console.print(
-                f"Successfully started VM [bold green]{final_name}[/bold green]."
-            )
+            console.print(f"Successfully started VM [bold green]{final_name}[/bold green].")
         else:
             console.print(f"[red]Failed to start VM {vm_name}.[/red]")
 

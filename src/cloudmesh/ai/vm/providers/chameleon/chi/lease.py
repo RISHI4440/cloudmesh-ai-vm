@@ -31,9 +31,7 @@ LOG = logging.getLogger(__name__)
 
 
 class ErrorParsers:
-    NOT_ENOUGH_RESOURCES: "Pattern" = re.compile(
-        r"not enough (?P<resource_type>([\w\s\-\._]+)) available"
-    )
+    NOT_ENOUGH_RESOURCES: "Pattern" = re.compile(r"not enough (?P<resource_type>([\w\s\-\._]+)) available")
 
 
 BLAZAR_TIME_FORMAT = "%Y-%m-%d %H:%M"
@@ -204,9 +202,7 @@ class Lease:
             self._populate_from_json(lease_json)
         else:
             if name is None:
-                raise CHIValueError(
-                    "Name must be specified when lease_json is not provided"
-                )
+                raise CHIValueError("Name must be specified when lease_json is not provided")
 
             self.name = name
             if start_date:
@@ -231,15 +227,9 @@ class Lease:
         self.project_id = lease_json.get("project_id")
 
         self.created_at = datetime.fromisoformat(lease_json.get("created_at"))
-        self.start_date = datetime.strptime(
-            lease_json.get("start_date"), "%Y-%m-%dT%H:%M:%S.%f"
-        )
-        self.end_date = datetime.strptime(
-            lease_json.get("end_date"), "%Y-%m-%dT%H:%M:%S.%f"
-        )
-        self.created_at = datetime.strptime(
-            lease_json.get("created_at"), "%Y-%m-%d %H:%M:%S"
-        )
+        self.start_date = datetime.strptime(lease_json.get("start_date"), "%Y-%m-%dT%H:%M:%S.%f")
+        self.end_date = datetime.strptime(lease_json.get("end_date"), "%Y-%m-%dT%H:%M:%S.%f")
+        self.created_at = datetime.strptime(lease_json.get("created_at"), "%Y-%m-%d %H:%M:%S")
 
         self.device_reservations.clear()
         self.node_reservations.clear()
@@ -370,14 +360,10 @@ class Lease:
             user_id = connection().get_user_id()
             if self.user_id == user_id:
                 label = os.getenv("OS_USERNAME")
-                children.append(
-                    HTML(f"<b>User Name:</b> {label}", style=style, layout=layout)
-                )
+                children.append(HTML(f"<b>User Name:</b> {label}", style=style, layout=layout))
             else:
                 label = self.user_id  # [:8]  # or just show a truncated ID
-                children.append(
-                    HTML(f"<b>User ID:</b> {label}", style=style, layout=layout)
-                )
+                children.append(HTML(f"<b>User ID:</b> {label}", style=style, layout=layout))
         if self.created_at:
             children.append(
                 HTML(
@@ -414,9 +400,7 @@ class Lease:
         """
         if devices:
             if any([amount, machine_type, device_model, device_name]):
-                raise CHIValueError(
-                    "When specifying nodes, no other arguments should be included"
-                )
+                raise CHIValueError("When specifying nodes, no other arguments should be included")
             for device in devices:
                 add_device_reservation(
                     reservation_list=self.device_reservations,
@@ -453,18 +437,12 @@ class Lease:
         """
         if nodes:
             if any([amount, node_type, node_name]):
-                raise CHIValueError(
-                    "When specifying nodes, no other arguments should be included"
-                )
+                raise CHIValueError("When specifying nodes, no other arguments should be included")
             for node in nodes:
-                add_node_reservation(
-                    reservation_list=self.node_reservations, node_name=node.name
-                )
+                add_node_reservation(reservation_list=self.node_reservations, node_name=node.name)
         else:
             if not amount or not (node_type or node_name):
-                raise CHIValueError(
-                    "You must specify amount and either node_type or node_name"
-                )
+                raise CHIValueError("You must specify amount and either node_type or node_name")
             add_node_reservation(
                 reservation_list=self.node_reservations,
                 count=amount,
@@ -510,9 +488,7 @@ class Lease:
             }
         )
 
-    def add_network_reservation(
-        self, network_name: str, usage_type: str = None, stitch_provider: str = None
-    ):
+    def add_network_reservation(self, network_name: str, usage_type: str = None, stitch_provider: str = None):
         """
         Add a network reservation to the list of network reservations.
 
@@ -596,9 +572,7 @@ class Lease:
                 # Ignore any cleanup errors
                 pass
 
-        retry_create(
-            3 if retry_on_error else 1, _lease_create_func, _lease_cleanup_func
-        )
+        retry_create(3 if retry_on_error else 1, _lease_create_func, _lease_cleanup_func)
 
     def wait(self, status="active", show: str = "widget", timeout: int = 500):
         """
@@ -631,9 +605,7 @@ class Lease:
 
         res = pb.wait(_callback, 60, timeout)
         if not res:
-            raise ServiceError(
-                f"Lease did not reach '{status}' status within 120 seconds, check its start time."
-            )
+            raise ServiceError(f"Lease did not reach '{status}' status within 120 seconds, check its start time.")
 
     def refresh(self):
         if self.id:
@@ -729,9 +701,7 @@ class Lease:
 
         print("\nFloating IP Reservations:")
         for r in self.fip_reservations:
-            print(
-                f"ID: {r.get('id', 'N/A')}, Status: {r.get('status', 'N/A')}, Amount: {r.get('amount', 'N/A')}"
-            )
+            print(f"ID: {r.get('id', 'N/A')}, Status: {r.get('status', 'N/A')}, Amount: {r.get('amount', 'N/A')}")
 
         print("\nNetwork Reservations:")
         for r in self.network_reservations:
@@ -747,9 +717,7 @@ class Lease:
 
         print("\nEvents:")
         for e in self.events:
-            print(
-                f"Type: {e.get('event_type', 'N/A')}, Time: {e.get('time', 'N/A')}, Status: {e.get('status', 'N/A')}"
-            )
+            print(f"Type: {e.get('event_type', 'N/A')}, Time: {e.get('time', 'N/A')}, Status: {e.get('status', 'N/A')}")
 
     @property
     def events(self):
@@ -778,9 +746,7 @@ class Lease:
         return [
             fip["floating_ip_address"]
             for fip in fips
-            if any(
-                f"reservation:{r['id']}" in fip["tags"] for r in self.fip_reservations
-            )
+            if any(f"reservation:{r['id']}" in fip["tags"] for r in self.fip_reservations)
         ]
 
     def get_reserved_flavors(self):
@@ -854,20 +820,11 @@ def add_node_reservation(
     if architecture:
         extra_constraints.append(["==", "$architecture.platform_type", architecture])
     if node_name:
-        if (
-            count != 1
-            or node_type is not None
-            or resource_properties is not None
-            or architecture is not None
-        ):
-            raise CHIValueError(
-                "If node name is specified, no other resource constraint can be specified"
-            )
+        if count != 1 or node_type is not None or resource_properties is not None or architecture is not None:
+            raise CHIValueError("If node name is specified, no other resource constraint can be specified")
         extra_constraints.append(["==", "$node_name", node_name])
 
-    resource_properties = _format_resource_properties(
-        user_constraints, extra_constraints
-    )
+    resource_properties = _format_resource_properties(user_constraints, extra_constraints)
 
     reservation_list.append(
         {
@@ -880,9 +837,7 @@ def add_node_reservation(
     )
 
 
-def get_node_reservation(
-    lease_ref, count=None, resource_properties=None, node_type=None, architecture=None
-):
+def get_node_reservation(lease_ref, count=None, resource_properties=None, node_type=None, architecture=None):
     """
     .. deprecated:: 1.0
 
@@ -912,9 +867,7 @@ def get_node_reservation(
     def _find_node_reservation(res):
         if res.get("resource_type") != "physical:host":
             return False
-        if count is not None and not all(
-            int(res.get(key, -1)) == count for key in ["min", "max"]
-        ):
+        if count is not None and not all(int(res.get(key, -1)) == count for key in ["min", "max"]):
             return False
         rp = res.get("resource_properties")
         if node_type is not None and node_type not in rp:
@@ -929,9 +882,7 @@ def get_node_reservation(
     return res["id"]
 
 
-def get_device_reservation(
-    lease_ref, count=None, machine_name=None, device_model=None, device_name=None
-):
+def get_device_reservation(lease_ref, count=None, machine_name=None, device_model=None, device_name=None):
     """
     .. deprecated:: 1.0
 
@@ -964,8 +915,7 @@ def get_device_reservation(
         # standard seems to be "min_count" and "max_count"; this should be fixed in
         # Blazar's device plugin.
         if count is not None and not all(
-            (key not in res) or int(res.get(key)) == count
-            for key in ["min_count", "max_count", "min", "max"]
+            (key not in res) or int(res.get(key)) == count for key in ["min_count", "max_count", "min", "max"]
         ):
             return False
         resource_properties = res.get("resource_properties")
@@ -999,11 +949,7 @@ def get_reserved_floating_ips(lease_ref) -> "list[str]":
 
     res = _reservation_matching(lease_ref, _find_fip_reservation, multiple=True)
     fips = list_floating_ips()
-    return [
-        fip["floating_ip_address"]
-        for fip in fips
-        if any(f"reservation:{r['id']}" in fip["tags"] for r in res)
-    ]
+    return [fip["floating_ip_address"] for fip in fips if any(f"reservation:{r['id']}" in fip["tags"] for r in res)]
 
 
 def _reservation_matching(lease_ref, match_fn, multiple=False):
@@ -1085,9 +1031,7 @@ def add_network_reservation(
     elif usage_type is not None:
         raise CHIValueError("usage_type must be 'storage' or None")
 
-    resource_properties = _format_resource_properties(
-        user_constraints, extra_constraints
-    )
+    resource_properties = _format_resource_properties(user_constraints, extra_constraints)
 
     reservation_list.append(
         {
@@ -1120,9 +1064,7 @@ def add_fip_reservation(reservation_list, count=1):
     )
 
 
-def add_device_reservation(
-    reservation_list, count=1, machine_name=None, device_model=None, device_name=None
-):
+def add_device_reservation(reservation_list, count=1, machine_name=None, device_model=None, device_name=None):
     """
     .. deprecated:: 1.0
 
@@ -1154,9 +1096,7 @@ def add_device_reservation(
     resource_properties = []
     if device_name:
         if count > 1:
-            raise ResourceError(
-                "Cannot reserve multiple devices if device_name is a constraint."
-            )
+            raise ResourceError("Cannot reserve multiple devices if device_name is a constraint.")
         resource_properties.append(["==", "$name", device_name])
     if machine_name:
         resource_properties.append(["==", "$machine_name", machine_name])
@@ -1222,11 +1162,7 @@ def _status_color(cell):
     return (
         "#a2d9fe"
         if cell.value == "2-ACTIVE"
-        else (
-            "#ffe599"
-            if cell.value == "1-PENDING"
-            else ("#f69084" if cell.value == "3-TERMINATED" else "#e0e0e0")
-        )
+        else ("#ffe599" if cell.value == "1-PENDING" else ("#f69084" if cell.value == "3-TERMINATED" else "#e0e0e0"))
     )
 
 
@@ -1263,18 +1199,14 @@ def show_leases() -> DataGrid:
             user_label = lease.user_id if lease.user_id else "Unknown"
 
         if lease.start_date and lease.end_date:
-            duration_hrs = round(
-                (lease.end_date - lease.start_date).total_seconds() / 3600, 1
-            )
+            duration_hrs = round((lease.end_date - lease.start_date).total_seconds() / 3600, 1)
         else:
             duration_hrs = "N/A"
 
         # Inside your row-building loop:
         if lease.end_date and lease.end_date > datetime.now():
             remaining_td = lease.end_date - datetime.now()
-            remaining_str = (
-                f"{remaining_td.days:02d}d {(remaining_td.seconds // 3600):02d}h"
-            )
+            remaining_str = f"{remaining_td.days:02d}d {(remaining_td.seconds // 3600):02d}h"
         elif lease.end_date and lease.end_date <= datetime.now():
             remaining_str = "Expired"
         else:
@@ -1294,23 +1226,15 @@ def show_leases() -> DataGrid:
                 "Status": status_order.get(lease.status, f"4-{lease.status}"),
                 "User": user_label,
                 "Project": project_name,
-                "Start": lease.start_date.strftime("%Y-%m-%d %H:%M")
-                if lease.start_date
-                else "",
-                "End": lease.end_date.strftime("%Y-%m-%d %H:%M")
-                if lease.end_date
-                else "",
+                "Start": (lease.start_date.strftime("%Y-%m-%d %H:%M") if lease.start_date else ""),
+                "End": (lease.end_date.strftime("%Y-%m-%d %H:%M") if lease.end_date else ""),
                 "Remaining": remaining_str,
                 "Total Hours": duration_hrs,
                 "# Nodes": len(lease.node_reservations),
                 "# FIPs": len(lease.fip_reservations),
-                "Created": lease.created_at.strftime("%Y-%m-%d %H:%M")
-                if lease.created_at
-                else "",
+                "Created": (lease.created_at.strftime("%Y-%m-%d %H:%M") if lease.created_at else ""),
                 "Lease ID": lease.id,
-                "_is_user_lease": 0
-                if lease.user_id == connection().current_user_id
-                else 1,
+                "_is_user_lease": (0 if lease.user_id == connection().current_user_id else 1),
             }
         )
 
@@ -1460,10 +1384,7 @@ def create_lease(lease_name, reservations=[], start_date=None, end_date=None):
 
         match = ErrorParsers.NOT_ENOUGH_RESOURCES.match(msg)
         if match:
-            LOG.error(
-                f"There were not enough unreserved {match.group('resource_type')} "
-                "to satisfy your request."
-            )
+            LOG.error(f"There were not enough unreserved {match.group('resource_type')} " "to satisfy your request.")
         else:
             LOG.error(msg)
 

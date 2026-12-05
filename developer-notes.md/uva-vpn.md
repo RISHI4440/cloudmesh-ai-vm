@@ -23,7 +23,7 @@ To get started, visit the official UVA ITS VPN portal:
 3. Enter the VPN server address (e.g., `vpn.virginia.edu` or a department-specific endpoint).
 
 ### Authentication (Duo MFA)
-UVA requires **Multi-Factor Authentication (MFA)** for VPN access. 
+UVA requires **Multi-Factor Authentication (MFA)** for VPN access.
 - After entering your Computing ID and password, you will receive a Duo push notification.
 - You must approve the push on your mobile device before the tunnel is established.
 

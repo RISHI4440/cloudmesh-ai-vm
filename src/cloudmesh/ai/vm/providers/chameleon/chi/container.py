@@ -80,12 +80,9 @@ class Container:
         environment: dict[str, str] = {},
         device_profiles: list[str] = [],
     ):
-
         # check if values are not the defaults.
         if not start or start_timeout != 0:
-            warn(
-                "start and start_timeout are deprecated. Containers always start immmediately."
-            )
+            warn("start and start_timeout are deprecated. Containers always start immmediately.")
 
         self.name = name
         self.image_ref = image_ref
@@ -194,9 +191,7 @@ class Container:
             self.id = None
             self._status = None
 
-    def wait(
-        self, status: str = "Running", show: str = "widget", timeout: int = 5 * 60
-    ):
+    def wait(self, status: str = "Running", show: str = "widget", timeout: int = 5 * 60):
         """
         Waits for the container to reach the specified status.
 
@@ -257,9 +252,7 @@ class Container:
 
         res = pb.wait(_callback, 2 * 60, timeout)
         if not res:
-            raise ServiceError(
-                f"Timeout waiting for container to reach {status} status"
-            )
+            raise ServiceError(f"Timeout waiting for container to reach {status} status")
 
     def show(self, type: str = "text", wait_for_active: bool = False):
         """
@@ -494,9 +487,7 @@ def get_container(name: str) -> Container | None:
     return zun().containers.get(name)
 
 
-def snapshot_container(
-    container_ref: "str", repository: "str", tag: "str" = "latest"
-) -> "str":
+def snapshot_container(container_ref: "str", repository: "str", tag: "str" = "latest") -> "str":
     """
     .. deprecated:: 1.0
 
@@ -625,9 +616,7 @@ def wait_for_active(container_ref: "str", timeout: int = (60 * 2)) -> "Container
     return _wait_for_status(container_ref, "Running", timeout=timeout)
 
 
-def _wait_for_status(
-    container_ref: "str", status: "str", timeout: int = (60 * 2)
-) -> "Container":
+def _wait_for_status(container_ref: "str", status: "str", timeout: int = (60 * 2)) -> "Container":
     print(
         f"Waiting for container {container_ref} status to turn to Running. This can take a while depending on the image"
     )
@@ -641,10 +630,7 @@ def _wait_for_status(
             return container
         time.sleep(5)
         if time.perf_counter() - start_time >= timeout:
-            raise TimeoutError(
-                f"Waited too long for the container {container_ref} to be "
-                f"{status.lower()}."
-            )
+            raise TimeoutError(f"Waited too long for the container {container_ref} to be " f"{status.lower()}.")
 
 
 def associate_floating_ip(container_ref: "str", floating_ip_address=None) -> "str":

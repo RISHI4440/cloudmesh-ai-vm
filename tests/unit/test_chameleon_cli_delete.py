@@ -25,9 +25,7 @@ except ImportError:
 
 # Keep the state manager away from the user's real clouds.yaml: the command
 # package reads CLOUDMESH_VM_CONFIG at import time.
-os.environ["CLOUDMESH_VM_CONFIG"] = os.path.join(
-    tempfile.mkdtemp(prefix="cmx_cli_test_"), "clouds.yaml"
-)
+os.environ["CLOUDMESH_VM_CONFIG"] = os.path.join(tempfile.mkdtemp(prefix="cmx_cli_test_"), "clouds.yaml")
 
 from click.testing import CliRunner  # noqa: E402
 
@@ -47,9 +45,9 @@ def test_cli_delete_nonexistent_vm_reports_failure():
     """
     provider = _mocked_provider(delete_returns=False)
 
-    with patch.object(
-        vm_delete, "get_active_provider", return_value=provider
-    ), patch.object(vm_delete, "resolve_vms", return_value=["nonexistent-vm"]):
+    with patch.object(vm_delete, "get_active_provider", return_value=provider), patch.object(
+        vm_delete, "resolve_vms", return_value=["nonexistent-vm"]
+    ):
         result = CliRunner().invoke(vm_delete.delete, ["nonexistent-vm"])
 
     # Non-zero CLI exit code.
@@ -68,9 +66,9 @@ def test_cli_delete_success_behavior_preserved():
     """A successful provider deletion still reports success with exit 0."""
     provider = _mocked_provider(delete_returns=True)
 
-    with patch.object(
-        vm_delete, "get_active_provider", return_value=provider
-    ), patch.object(vm_delete, "resolve_vms", return_value=["existing-vm"]):
+    with patch.object(vm_delete, "get_active_provider", return_value=provider), patch.object(
+        vm_delete, "resolve_vms", return_value=["existing-vm"]
+    ):
         result = CliRunner().invoke(vm_delete.delete, ["existing-vm"])
 
     assert result.exit_code == 0

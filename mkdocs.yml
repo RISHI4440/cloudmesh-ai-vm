@@ -28,9 +28,11 @@ nav:
   - Manual:
     - Overview: manual.md
     - VM Status: vm_status.md
-    - VM Purge: vm_purge.md
-      - All Commands: manual_commands.md
-      - Lease: lease.md
+    # VM Purge section with its own sub‑pages
+    - VM Purge:
+        - Introduction: vm_purge.md
+        - All Commands: manual_commands.md
+        - Lease: lease.md
     - Commands:
         - Config: command_pages/config.md
         - Start: command_pages/start.md

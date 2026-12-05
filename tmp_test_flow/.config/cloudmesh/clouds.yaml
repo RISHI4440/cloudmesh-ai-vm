@@ -1,0 +1,4 @@
+clouds:
+  lima:
+    template: ubuntu
+username: smoke_test_user

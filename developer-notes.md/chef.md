@@ -5,7 +5,7 @@ Chef is a powerful configuration management tool that treats infrastructure as a
 ## 1. Core Technology Concepts
 
 ### Client-Server Architecture
-Chef typically operates with a **Chef Server** at the center. 
+Chef typically operates with a **Chef Server** at the center.
 - **Chef Infra Client**: An agent installed on every node. It authenticates with the server, downloads the required "Cookbooks," and applies them locally.
 - **Chef Server**: Stores the cookbooks, node metadata, and configuration policies.
 - **Chef Workstation**: The machine where developers write and test their cookbooks before uploading them to the server.

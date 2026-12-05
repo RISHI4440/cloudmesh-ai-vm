@@ -61,19 +61,14 @@ class CliStep:
 
         # 2. Automatic traceback on Python exception
         if exc_type and "Skip" not in exc_type.__name__:
-            Console().print(
-                f"\\n[bold red]Exception in step '{self.msg}':[/bold red]"
-            )
+            Console().print(f"\\n[bold red]Exception in step '{self.msg}':[/bold red]")
             traceback.print_exception(exc_type, exc_val, exc_tb, file=sys.stdout)
-
 
         # 3. Exit timing context
         if self.timer_name:
             StopWatch.stop(self.timer_name)
             value = StopWatch.get(self.timer_name)
-            Console().print(
-                f"[bold green]Step '{self.msg}' completed in {value:.2f} seconds[/bold green]\n"
-            )
+            Console().print(f"[bold green]Step '{self.msg}' completed in {value:.2f} seconds[/bold green]\n")
 
 
 def cli_step(msg, timer_name=None):

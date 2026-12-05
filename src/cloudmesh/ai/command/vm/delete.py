@@ -12,9 +12,7 @@ from cloudmesh.ai.command._shared.exceptions import VMCommandError, handle_error
 @click.command()
 @click.pass_context
 @click.argument("name", required=False)
-@click.option(
-    "--count", type=int, help="Delete the last N VMs (sorted by timestamp if available)"
-)
+@click.option("--count", type=int, help="Delete the last N VMs (sorted by timestamp if available)")
 @click.option("--range", "vm_range", help="Delete VMs in a range (e.g. 1-5)")
 @vm_options
 @handle_errors
@@ -48,9 +46,7 @@ def delete(
     deleted_count = 0
     for vm_name in vms_to_delete:
         if provider.delete(vm_name):
-            console.print(
-                f"Successfully deleted VM [bold green]{vm_name}[/bold green]."
-            )
+            console.print(f"Successfully deleted VM [bold green]{vm_name}[/bold green].")
             deleted_count += 1
         else:
             console.print(f"[red]Failed to delete VM {vm_name}.[/red]")

@@ -63,4 +63,3 @@
         - **Atomic Commits**: Make small, frequent commits with descriptive messages.
         - **Pull Requests (PRs)**: Submit PRs to the original repository. Provide a clear description of the changes and evidence (logs/screenshots) that the commands work.
         - **Peer Review**: Review your colleagues' PRs to learn from their implementation and ensure code quality.
-

@@ -40,12 +40,8 @@ def test_security_group_preset_failure_reports_cleanup_failure():
     provider = MagicMock()
 
     provider.create_security_group.return_value = True
-    provider.add_security_group_rule.side_effect = RuntimeError(
-        "simulated rule creation failure"
-    )
-    provider.delete_security_group.side_effect = RuntimeError(
-        "simulated cleanup failure"
-    )
+    provider.add_security_group_rule.side_effect = RuntimeError("simulated rule creation failure")
+    provider.delete_security_group.side_effect = RuntimeError("simulated cleanup failure")
 
     with patch(
         "cloudmesh.ai.command.vm.security_group.get_active_provider",

@@ -44,9 +44,7 @@ def suspend(
     suspended_count = 0
     for vm_name in vms_to_suspend:
         if provider.suspend(vm_name):
-            console.print(
-                f"Successfully suspended VM [bold green]{vm_name}[/bold green]."
-            )
+            console.print(f"Successfully suspended VM [bold green]{vm_name}[/bold green].")
             suspended_count += 1
         else:
             console.print(f"[red]Failed to suspend VM {vm_name}.[/red]")

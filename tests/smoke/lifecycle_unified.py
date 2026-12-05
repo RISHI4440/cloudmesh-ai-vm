@@ -32,9 +32,7 @@ class ProviderTestConfig:
     cloud_config: dict[str, Any]
     running_status: str = "Running"
     stopped_status: str = "Stopped"
-    connectivity_strategy: str = (
-        "run_command"  # run_command, ssh_execute, multipass_exec
-    )
+    connectivity_strategy: str = "run_command"  # run_command, ssh_execute, multipass_exec
     has_shelve: bool = False
     skip_condition: Callable[[], bool] | None = None
     # Custom hooks for provider-specific verification
@@ -49,9 +47,7 @@ def verify_connectivity_run_command(provider, vm_name):
     return hostname is not None and "Error" not in hostname
 
 
-def verify_connectivity_ssh_execute(
-    provider, vm_name, priv_key_path, retries=12, delay=10
-):
+def verify_connectivity_ssh_execute(provider, vm_name, priv_key_path, retries=12, delay=10):
     info = provider.info(vm_name)
     ip = info.get("FloatingIP") or info.get("ip") or info.get("address")
     if not ip:
@@ -75,11 +71,13 @@ def verify_connectivity_ssh_execute(
     return False
 
 
-
 def verify_connectivity_multipass_exec(provider, vm_name):
     # Multipass uses a specific CLI execution
     result = subprocess.run(
-        ["multipass", "exec", vm_name, "--", "hostname"], check=False, capture_output=True, text=True
+        ["multipass", "exec", vm_name, "--", "hostname"],
+        check=False,
+        capture_output=True,
+        text=True,
     )
     return result.returncode == 0
 
@@ -107,7 +105,8 @@ def verify_key_presence(provider, vm_name, pub_key_path, priv_key_path, strategy
     elif strategy == "multipass_exec":
         result = subprocess.run(
             ["multipass", "exec", vm_name, "--", "bash", "-c", verify_cmd],
-            check=False, capture_output=True,
+            check=False,
+            capture_output=True,
         )
         return result.returncode == 0
 
@@ -119,9 +118,7 @@ from pprint import pprint
 from cloudmesh.ai.common.util import path_expand
 
 # Open the file normally, then pass it to yaml.load with the Loader argument
-with open(
-    path_expand("~/.config/cloudmesh/clouds.yaml"), "r", encoding="utf-8"
-) as file:
+with open(path_expand("~/.config/cloudmesh/clouds.yaml"), "r", encoding="utf-8") as file:
     data = yaml.load(file, Loader=yaml.FullLoader)
 
 # Now 'data' is a standard Python dictionary
@@ -229,12 +226,7 @@ def create_temp_config(tmp_path, provider_cfg, pub_key_path=None):
         if provider_cfg.name == "chameleon":
             cloud_config["user"] = "cc"
 
-    config_data = {
-        "clouds": {
-            provider_cfg.name: cloud_config
-
-        }
-    }
+    config_data = {"clouds": {provider_cfg.name: cloud_config}}
 
     with open(config_file, "w") as f:
         yaml.dump(config_data, f)
@@ -308,14 +300,9 @@ def run_provider_lifecycle(provider_cfg, tmp_path, ssh_key):
             provider.start(name=vm_name)
 
         # Wait for running status
-        banner(f"Provider {provider_cfg.name} waiting for VM {vm_name} to reach running status")    
+        banner(f"Provider {provider_cfg.name} waiting for VM {vm_name} to reach running status")
         with StopWatch.timer(f"{provider_cfg.name}_wait_running"):
-            assert (
-                provider.wait_for_status(
-                    vm_name, provider_cfg.running_status, timeout=600
-                )
-                is True
-            )
+            assert provider.wait_for_status(vm_name, provider_cfg.running_status, timeout=600) is True
 
         # 2. Connectivity Check
         banner(f"Provider {provider_cfg.name} connectivity check for VM {vm_name}")
@@ -327,9 +314,7 @@ def run_provider_lifecycle(provider_cfg, tmp_path, ssh_key):
             elif provider_cfg.connectivity_strategy == "multipass_exec":
                 assert verify_connectivity_multipass_exec(provider, vm_name)
             else:
-                pytest.fail(
-                    f"Unknown connectivity strategy: {provider_cfg.connectivity_strategy}"
-                )
+                pytest.fail(f"Unknown connectivity strategy: {provider_cfg.connectivity_strategy}")
 
         banner(f"Provider {provider_cfg.name} SSH key management for VM {vm_name}")
         banner(f"Provider {provider_cfg.name} uploading SSH key for VM {vm_name}")
@@ -354,7 +339,7 @@ def run_provider_lifecycle(provider_cfg, tmp_path, ssh_key):
         with StopWatch.timer(f"{provider_cfg.name}_delete_key"):
             assert provider.delete_key("smoke-key", vm_name) is True
 
-        banner(f"Provider {provider_cfg.name} verifying SSH key deletion for VM {vm_name}")     
+        banner(f"Provider {provider_cfg.name} verifying SSH key deletion for VM {vm_name}")
         with StopWatch.timer(f"{provider_cfg.name}_verify_key_deleted"):
             # We check that the key is NOT present
             assert not verify_key_presence(
@@ -370,20 +355,10 @@ def run_provider_lifecycle(provider_cfg, tmp_path, ssh_key):
         if provider_cfg.has_shelve:
             with StopWatch.timer(f"{provider_cfg.name}_shelve"):
                 assert provider.shelve(vm_name) is True
-                assert (
-                    provider.wait_for_status(
-                        vm_name, provider_cfg.stopped_status, timeout=60
-                    )
-                    is True
-                )
+                assert provider.wait_for_status(vm_name, provider_cfg.stopped_status, timeout=60) is True
             with StopWatch.timer(f"{provider_cfg.name}_unshelve"):
                 assert provider.unshelve(vm_name) is True
-                assert (
-                    provider.wait_for_status(
-                        vm_name, provider_cfg.running_status, timeout=60
-                    )
-                    is True
-                )
+                assert provider.wait_for_status(vm_name, provider_cfg.running_status, timeout=60) is True
 
         # 5. Info and List
         banner(f"Provider {provider_cfg.name} retrieving VM info for VM {vm_name}")
@@ -395,16 +370,10 @@ def run_provider_lifecycle(provider_cfg, tmp_path, ssh_key):
             vms = provider.list()
             assert any(vm.get("name") == vm_name for vm in vms)
 
-
         # 6. Stop and Delete
         with StopWatch.timer(f"{provider_cfg.name}_stop"):
             assert provider.stop(vm_name) is True
-            assert (
-                provider.wait_for_status(
-                    vm_name, provider_cfg.stopped_status, timeout=600
-                )
-                is True
-            )
+            assert provider.wait_for_status(vm_name, provider_cfg.stopped_status, timeout=600) is True
 
         banner(f"Provider {provider_cfg.name} deleting VM {vm_name}")
         with StopWatch.timer(f"{provider_cfg.name}_delete"):
@@ -420,7 +389,6 @@ def run_provider_lifecycle(provider_cfg, tmp_path, ssh_key):
             if timer_name.startswith(provider_cfg.name):
                 print(f"{timer_name}: {StopWatch.get(timer_name)}")
         print()
-
 
         # Verify that all timers recorded during the test have a defined value.
         # The StopWatch class returns the string "undefined" for timers that were

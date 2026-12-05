@@ -31,10 +31,7 @@ class Image:
             return Image(
                 uuid=glance_image.id,
                 created_at=glance_image.created_at,
-                is_chameleon_supported=(
-                    glance_image["build-repo"]
-                    == "https://github.com/ChameleonCloud/cc-images"
-                ),
+                is_chameleon_supported=(glance_image["build-repo"] == "https://github.com/ChameleonCloud/cc-images"),
                 name=glance_image.name,
             )
         else:
@@ -56,9 +53,7 @@ def list_images(is_chameleon_supported: bool | None = False) -> list[Image]:
         List[Image]: A list of Image objects.
     """
     if is_chameleon_supported:
-        glance_images = glance().images.list(
-            filters={"build-repo": "https://github.com/ChameleonCloud/cc-images"}
-        )
+        glance_images = glance().images.list(filters={"build-repo": "https://github.com/ChameleonCloud/cc-images"})
     else:
         # By default, we now return all images to match 'openstack image list'
         glance_images = glance().images.list()

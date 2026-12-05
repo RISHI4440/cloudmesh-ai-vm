@@ -99,7 +99,7 @@ Manage SSH keys for VM access.
 - **`horizon`**: Open the OpenStack Horizon dashboard in your default web browser for the active cloud provider.
 101 | - **`reset`**: Restart the cloud provider service or reset the local environment (e.g., restart Multipass daemon on macOS).
 102 |   - *Example*: `cmx vm reset`
-103 | 
+103 |
 104 | - **`status [--cloud=CLOUD] [--json]`**: Shows a summary of the current state of the selected cloud (or all enabled clouds when `--cloud` is omitted). The output contains three sections:
 105 |   - **Running VMs** – name, status, IP, image, flavor, etc.
 106 |   - **Floating IPs** – address, attached VM, status.
@@ -111,7 +111,7 @@ Manage SSH keys for VM access.
 112 |   cmx vm status --cloud openstack
 113 |   cmx vm status --json
 114 |   ```
-115 | 
+115 |
 116 | - **`purge [--cloud=CLOUD] [--yes | -y]`**: Deletes all VMs, releases all floating IPs, and removes all reservations for the target cloud (or for every enabled cloud when the option is omitted). A safety confirmation prompt is required unless the user supplies `--yes` / `-y` to skip the prompt for scripted usage.
 117 |   **Examples**:
 118 |   ```bash
@@ -119,4 +119,3 @@ Manage SSH keys for VM access.
 120 |   cmx vm purge --cloud chameleon
 121 |   cmx vm purge -y             # non‑interactive, all clouds
 122 |   ```
-

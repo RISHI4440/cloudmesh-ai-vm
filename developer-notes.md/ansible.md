@@ -8,7 +8,7 @@ Ansible is an open-source automation tool used for configuration management, app
 Most configuration management tools (like Puppet or Chef) require an "agent" to be installed on every target machine. This agent periodically "pulls" configurations from a central server. Ansible uses a **push model**: the control machine (your laptop) pushes configurations to the target nodes over SSH. This reduces overhead and simplifies security.
 
 ### Idempotency
-One of the most critical concepts in Ansible is **idempotency**. An idempotent operation is one that has no additional effect if it is called more than once with the same input parameters. 
+One of the most critical concepts in Ansible is **idempotency**. An idempotent operation is one that has no additional effect if it is called more than once with the same input parameters.
 - **Non-idempotent**: "Add a line to this file." (Running this 5 times adds 5 lines).
 - **Idempotent**: "Ensure this line exists in this file." (Running this 5 times results in exactly one line).
 
@@ -60,7 +60,7 @@ In this example, we will use Ansible to:
   tasks:
     - name: Install Python and Pip
       apt:
-        name: 
+        name:
           - python3
           - python3-pip
         state: present

@@ -5,7 +5,7 @@ operate on an OpenStack SDK ``Connection`` object.  To keep the tests fast and
 environment‑independent we mock the ``Connection`` and its ``network`` attribute.
 """
 
-from unittest.mock import MagicMock, call
+from unittest.mock import MagicMock
 import pytest
 
 from cloudmesh.ai.vm.fip_utils import (
@@ -57,7 +57,11 @@ def test_allocate_fip_with_retry_success_and_backoff(monkeypatch):
 
     conn = MagicMock()
     # Simulate two failures followed by a success.
-    side_effects = [Exception("temp failure"), Exception("temp failure"), DummyFIP("3.3.3.3")]
+    side_effects = [
+        Exception("temp failure"),
+        Exception("temp failure"),
+        DummyFIP("3.3.3.3"),
+    ]
     conn.network.create_ip.side_effect = side_effects
 
     fip = allocate_fip_with_retry(conn, max_retries=4, base_delay=1)

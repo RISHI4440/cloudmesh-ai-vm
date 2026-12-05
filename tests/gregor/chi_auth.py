@@ -27,28 +27,20 @@ def authenticate_chi_from_cloud(cloud_name: str):
         import keystoneauth1.loading
 
         # We use a lambda to ensure the return value is always our loaded auth
-        keystoneauth1.loading.load_auth_from_conf_options = lambda conf, group: (
-            chi_auth_plugin
-        )
+        keystoneauth1.loading.load_auth_from_conf_options = lambda conf, group: (chi_auth_plugin)
 
         # 4. Also inject environment variables as a fallback for other tools
         env_map = {
             "OS_AUTH_URL": getattr(chi_auth_plugin, "auth_url", None),
             "OS_PROJECT_NAME": getattr(chi_auth_plugin, "project_name", None),
-            "OS_PROJECT_DOMAIN_NAME": getattr(
-                chi_auth_plugin, "project_domain_name", None
-            ),
+            "OS_PROJECT_DOMAIN_NAME": getattr(chi_auth_plugin, "project_domain_name", None),
         }
 
         if hasattr(chi_auth_plugin, "auth_methods") and chi_auth_plugin.auth_methods:
             method = chi_auth_plugin.auth_methods[0]
             env_map["OS_AUTH_TYPE"] = "application_credential"
-            env_map["OS_APPLICATION_CREDENTIAL_ID"] = getattr(
-                method, "application_credential_id", None
-            )
-            env_map["OS_APPLICATION_CREDENTIAL_SECRET"] = getattr(
-                method, "application_credential_secret", None
-            )
+            env_map["OS_APPLICATION_CREDENTIAL_ID"] = getattr(method, "application_credential_id", None)
+            env_map["OS_APPLICATION_CREDENTIAL_SECRET"] = getattr(method, "application_credential_secret", None)
         elif getattr(chi_auth_plugin, "token", None):
             env_map["OS_AUTH_TYPE"] = "v3token"
             env_map["OS_TOKEN"] = chi_auth_plugin.token
@@ -57,12 +49,8 @@ def authenticate_chi_from_cloud(cloud_name: str):
             if val:
                 os.environ[var] = val
 
-        print(
-            f"Successfully monkey-patched chi to use cloud '{cloud_name}' credentials."
-        )
+        print(f"Successfully monkey-patched chi to use cloud '{cloud_name}' credentials.")
 
     except Exception as e:
         logger.error(f"Failed to authenticate using cloud '{cloud_name}': {e}")
-        raise RuntimeError(
-            f"Could not load credentials from clouds.yaml for cloud '{cloud_name}'"
-        ) from e
+        raise RuntimeError(f"Could not load credentials from clouds.yaml for cloud '{cloud_name}'") from e

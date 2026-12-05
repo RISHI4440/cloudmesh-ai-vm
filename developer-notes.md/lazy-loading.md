@@ -248,11 +248,11 @@ To simplify the management of encrypted secrets and keyring entries, a CLI tool 
 
 ### Key Commands
 
-- **Encrypt a secret for YAML**: 
+- **Encrypt a secret for YAML**:
   `cms sec encrypt "my-secret-key" --key "my-passphrase"`
-- **Store a secret in the OS Keyring**: 
+- **Store a secret in the OS Keyring**:
   `cms sec keyring-set --cloud aws --key AWS_SECRET_ACCESS_KEY`
-- **Automatically encrypt all secrets in `cloudmesh.yaml`**: 
+- **Automatically encrypt all secrets in `cloudmesh.yaml`**:
   `cms sec encrypt-yaml`
 
 ### Implementation Overview

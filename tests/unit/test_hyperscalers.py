@@ -109,9 +109,7 @@ class TestHyperscalers:
         provider = GoogleProvider(MOCK_CONFIG)
 
         with patch("subprocess.run") as mock_run:
-            mock_run.return_value = MagicMock(
-                returncode=0, stdout="google-cloud-sdk 400.0.0\nOther info"
-            )
+            mock_run.return_value = MagicMock(returncode=0, stdout="google-cloud-sdk 400.0.0\nOther info")
             info = provider.get_provider_info()
 
             assert info["provider"] == "Google"
@@ -119,9 +117,7 @@ class TestHyperscalers:
             assert info["config"]["project_id"] == "test-project"
 
     # --- Common Logic Tests (wait_for_status) ---
-    @pytest.mark.parametrize(
-        "provider_cls", [AwsProvider, AzureProvider, GoogleProvider]
-    )
+    @pytest.mark.parametrize("provider_cls", [AwsProvider, AzureProvider, GoogleProvider])
     def test_wait_for_status_success(self, provider_cls):
         provider = provider_cls(MOCK_CONFIG)
         provider.driver = MagicMock()
@@ -133,14 +129,9 @@ class TestHyperscalers:
         provider.driver.get_node.return_value = mock_node
         provider.driver.list_nodes.return_value = [mock_node]
 
-        assert (
-            provider.wait_for_status(name="test-vm", target_status="running", timeout=1)
-            is True
-        )
+        assert provider.wait_for_status(name="test-vm", target_status="running", timeout=1) is True
 
-    @pytest.mark.parametrize(
-        "provider_cls", [AwsProvider, AzureProvider, GoogleProvider]
-    )
+    @pytest.mark.parametrize("provider_cls", [AwsProvider, AzureProvider, GoogleProvider])
     def test_wait_for_status_timeout(self, provider_cls):
         provider = provider_cls(MOCK_CONFIG)
         provider.driver = MagicMock()
@@ -153,7 +144,4 @@ class TestHyperscalers:
         provider.driver.list_nodes.return_value = [mock_node]
 
         # Short timeout for testing
-        assert (
-            provider.wait_for_status(name="test-vm", target_status="running", timeout=1)
-            is False
-        )
+        assert provider.wait_for_status(name="test-vm", target_status="running", timeout=1) is False

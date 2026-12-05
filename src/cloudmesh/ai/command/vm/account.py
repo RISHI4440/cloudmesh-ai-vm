@@ -17,17 +17,13 @@ def cmd(ctx: click.Context):
         console.print(f"[red]{e!s}[/red]")
         return
 
-    console.print(
-        f"[bold blue]Fetching account information for provider: {provider.cloud_name}...[/bold blue]"
-    )
+    console.print(f"[bold blue]Fetching account information for provider: {provider.cloud_name}...[/bold blue]")
 
     # Call the provider's account info method
     info = provider.get_account_info()
 
     if not info:
-        console.print(
-            "[yellow]No account information available for this provider.[/yellow]"
-        )
+        console.print("[yellow]No account information available for this provider.[/yellow]")
         return
 
     if "error" in info:

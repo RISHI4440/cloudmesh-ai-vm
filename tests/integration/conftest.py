@@ -44,10 +44,7 @@ def aws_live_provider():
     from pathlib import Path
 
     if os.environ.get("OS_CLOUD") != "aws":
-        pytest.skip(
-            "Live AWS lifecycle test disabled; "
-            "set OS_CLOUD=aws to enable it"
-        )
+        pytest.skip("Live AWS lifecycle test disabled; " "set OS_CLOUD=aws to enable it")
 
     config_path = os.environ.get("CLOUDMESH_VM_CONFIG")
     if not config_path:
@@ -67,9 +64,7 @@ def aws_live_provider():
         missing.append("flavor or size")
 
     if missing:
-        pytest.skip(
-            "AWS configuration incomplete; missing: " + ", ".join(missing)
-        )
+        pytest.skip("AWS configuration incomplete; missing: " + ", ".join(missing))
 
     from cloudmesh.ai.vm.aws.AwsManager import Provider
 

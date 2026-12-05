@@ -17,11 +17,11 @@ and delegates to ``run_provider_lifecycle``.
 """
 
 import os
+
 os.environ["TERM"] = "dumb"
 
 import pytest
 import subprocess
-import shutil
 from ..lifecycle_unified import run_provider_lifecycle, PROVIDER_CONFIGS
 
 # Locate the Chameleon provider configuration defined in ``PROVIDER_CONFIGS``.
@@ -29,6 +29,7 @@ CHAMELEON_CONFIG = next(
     (cfg for cfg in PROVIDER_CONFIGS if cfg.name == "chameleon"),
     None,
 )
+
 
 @pytest.fixture
 def ssh_key(tmp_path):

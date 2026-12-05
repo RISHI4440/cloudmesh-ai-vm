@@ -5,6 +5,7 @@ import uuid
 import pytest
 from click.testing import CliRunner
 import os
+
 os.environ["TERM"] = "dumb"
 
 
@@ -42,26 +43,20 @@ def test_multipass_cli_lifecycle(runner, config):
         username = "smoke_test_user"
 
     # 1. providers
-    with cli_step(
-        "Fetching Provider List", timer_name="provider_list"
-    ) as step:
+    with cli_step("Fetching Provider List", timer_name="provider_list") as step:
         result = runner.invoke(vm.vm_group, ["provider", "list"])
         step.debug("Provider list output:", result)
     assert result.exit_code == 0
     assert "multipass" in result.output.lower()
 
     # 2. set
-    with cli_step(
-        "Setting up CLI config for Multipass...", timer_name="provider_set"
-    ) as step:
+    with cli_step("Setting up CLI config for Multipass...", timer_name="provider_set") as step:
         result = runner.invoke(vm.vm_group, ["provider", "set", "multipass"])
         step.debug("Provider set output:", result)
     assert result.exit_code == 0
 
     # 3. start
-    with cli_step(
-        "Starting a new Multipass VM...", timer_name="start"
-    ) as step:
+    with cli_step("Starting a new Multipass VM...", timer_name="start") as step:
         vm_name = f"{username}-smoke-multipass-vm-{uuid.uuid4().hex[:6]}"
         result = runner.invoke(vm.vm_group, ["start", vm_name])
         step.debug("Multipass start output:", result)
@@ -80,9 +75,7 @@ def test_multipass_cli_lifecycle(runner, config):
                 break
 
     # 4. list
-    with cli_step(
-        f"Checking if VM {vm_name} is in the list...", timer_name="list"
-    ) as step:
+    with cli_step(f"Checking if VM {vm_name} is in the list...", timer_name="list") as step:
         result = runner.invoke(vm.vm_group, ["list"])
         step.debug("Multipass list output:", result)
     assert result.exit_code == 0
@@ -103,18 +96,14 @@ def test_multipass_cli_lifecycle(runner, config):
         pytest.skip("Multipass delete failed")
 
     # 7. images
-    with cli_step(
-        "Fetching Multipass images...", timer_name="images"
-    ) as step:
+    with cli_step("Fetching Multipass images...", timer_name="images") as step:
         result = runner.invoke(vm.vm_group, ["image"])
         step.debug("Multipass images output:", result)
     if result.exit_code != 0:
         pytest.skip("Multipass images failed")
 
     # 8. flavors
-    with cli_step(
-        "Fetching Multipass flavors...", timer_name="flavors"
-    ) as step:
+    with cli_step("Fetching Multipass flavors...", timer_name="flavors") as step:
         result = runner.invoke(vm.vm_group, ["flavor"])
         step.debug("Multipass flavors output:", result)
     if result.exit_code != 0:

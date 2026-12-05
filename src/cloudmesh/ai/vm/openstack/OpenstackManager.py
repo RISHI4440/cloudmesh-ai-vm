@@ -1,4 +1,3 @@
-import builtins
 from pathlib import Path
 from typing import Any, List, Dict
 
@@ -7,12 +6,12 @@ import re
 
 from cloudmesh.ai.vm.CloudBaseManager import CloudBaseManager
 from cloudmesh.ai.vm.exceptions import (
-    ConfigError,
     VMAuthError,
     VMProviderError,
     VMResourceError,
     ProviderFeatureNotSupported,
 )
+
 # Helper to resolve SSH key location and name in a unified way.
 from cloudmesh.ai.vm.key_utils import resolve_key_path
 from cloudmesh.ai.command._shared.exceptions import VMCommandError
@@ -69,9 +68,7 @@ class OpenstackManager(CloudBaseManager):
     # operations (e.g., testing error handling). Providing this method restores
     # that behavior without requiring inheritance from ``LocalBaseManager``.
     # ---------------------------------------------------------------------
-    def _run_command(
-        self, command: list[str], stream: bool = False
-    ) -> subprocess.CompletedProcess:
+    def _run_command(self, command: list[str], stream: bool = False) -> subprocess.CompletedProcess:
         """Execute a shell command and return a ``CompletedProcess``.
 
         The implementation mirrors ``LocalBaseManager._run_command`` to keep
@@ -80,7 +77,6 @@ class OpenstackManager(CloudBaseManager):
         """
         import subprocess
         from cloudmesh.ai.vm.logger import logger
-        from unittest.mock import MagicMock
 
         try:
             if stream:
@@ -113,9 +109,7 @@ class OpenstackManager(CloudBaseManager):
                 )
             else:
                 # ``check=True`` raises ``CalledProcessError`` on non‑zero exit.
-                return subprocess.run(
-                    command, capture_output=True, text=True, check=True
-                )
+                return subprocess.run(command, capture_output=True, text=True, check=True)
         except subprocess.CalledProcessError as e:
             logger.error(f"CLI command failed: {' '.join(command)} - {e.stderr}")
             raise e
@@ -157,9 +151,7 @@ class OpenstackManager(CloudBaseManager):
 
                         cloud_config = {**cloud_config, **os_cloud_cfg}
                         cloud_config["auth"] = merged_auth
-                        logger.debug(
-                            f"Merged configuration for '{self.cloud_name}' from {path}"
-                        )
+                        logger.debug(f"Merged configuration for '{self.cloud_name}' from {path}")
                 except Exception as e:
                     logger.warning(f"Could not parse {path}: {e}")
 
@@ -178,18 +170,14 @@ class OpenstackManager(CloudBaseManager):
                 auth_url=auth.get("auth_url") or cloud_config.get("auth_url"),
                 username=auth.get("username") or cloud_config.get("username"),
                 password=auth.get("password") or cloud_config.get("password"),
-                project_name=auth.get("project_name")
-                or cloud_config.get("project_name"),
-                user_domain_name=auth.get("user_domain_name")
-                or cloud_config.get("user_domain_name", "Default"),
+                project_name=auth.get("project_name") or cloud_config.get("project_name"),
+                user_domain_name=auth.get("user_domain_name") or cloud_config.get("user_domain_name", "Default"),
                 project_domain_name=auth.get("project_domain_name")
                 or cloud_config.get("project_domain_name", "Default"),
                 region_name=cloud_config.get("region_name") or auth.get("region_name"),
             )
         except Exception as e:
-            logger.error(
-                f"Failed to connect to OpenStack SDK for cloud {self.cloud_name}: {e}"
-            )
+            logger.error(f"Failed to connect to OpenStack SDK for cloud {self.cloud_name}: {e}")
             raise VMAuthError(f"OpenStack SDK connection failed: {e}") from e
 
     def start(
@@ -312,32 +300,21 @@ class OpenstackManager(CloudBaseManager):
             # Find image and flavor objects
             img = conn.compute.find_image(image_name)
             if not img:
-                raise VMResourceError(
-                    f"Could not find image {image_name} in {self.cloud_name}"
-                )
+                raise VMResourceError(f"Could not find image {image_name} in {self.cloud_name}")
             flv = conn.compute.find_flavor(flavor_name)
             if not flv:
-                raise VMResourceError(
-                    f"Could not find flavor {flavor_name} in {self.cloud_name}"
-                )
+                raise VMResourceError(f"Could not find flavor {flavor_name} in {self.cloud_name}")
 
             sg = conn.network.find_security_group(security_group)
             if sg is None:
-                raise VMResourceError(
-                    f"Could not find security group {security_group} in {self.cloud_name}"
-                )
+                raise VMResourceError(f"Could not find security group {security_group} in {self.cloud_name}")
 
             vm_name = name or f"vm-{self.cloud_name}"
 
             # Append username and site for shared clouds to prevent collisions
             if not name and self.cloud_name in ["jetstream", "chameleon"]:
                 username = cloud_config.get("username", "user").replace("_", "-")
-                site = (
-                    cloud_config.get("site", self.cloud_name)
-                    .replace("_", "-")
-                    .replace("@", "")
-                    .lower()
-                )
+                site = cloud_config.get("site", self.cloud_name).replace("_", "-").replace("@", "").lower()
 
                 if site == self.cloud_name:
                     vm_name = f"{vm_name}-{username}"
@@ -357,9 +334,7 @@ class OpenstackManager(CloudBaseManager):
 
             # Wait for the VM to actually be ACTIVE before proceeding
             if not self.wait_for_active(vm_name):
-                raise VMProviderError(
-                    f"VM {vm_name} failed to become ACTIVE. Aborting start."
-                )
+                raise VMProviderError(f"VM {vm_name} failed to become ACTIVE. Aborting start.")
 
             # ------------------------------------------------------------------
             # Attach floating IP if requested (using the manager's ``assign_floating_ip``
@@ -375,42 +350,34 @@ class OpenstackManager(CloudBaseManager):
                         # Find the server ports
                         ports = list(conn.network.ports(device_id=server.id))
                         if not ports:
-                            raise VMProviderError(
-                                f"No ports found for VM {vm_name}. Cannot assign floating IP."
-                            )
+                            raise VMProviderError(f"No ports found for VM {vm_name}. Cannot assign floating IP.")
                         port = ports[0]
                         # Try the Network API first
                         try:
                             conn.network.update_ip(allocated_fip.id, port_id=port.id)
                             fip_addr = getattr(
-                                allocated_fip, "floating_ip_address", getattr(allocated_fip, "ip", None)
+                                allocated_fip,
+                                "floating_ip_address",
+                                getattr(allocated_fip, "ip", None),
                             )
-                            logger.info(
-                                f"Successfully assigned FIP {fip_addr} to {vm_name} via Network API."
-                            )
+                            logger.info(f"Successfully assigned FIP {fip_addr} to {vm_name} via Network API.")
                         except Exception:
                             # Fallback to Compute API
                             fip_addr = getattr(
-                                allocated_fip, "floating_ip_address", getattr(allocated_fip, "ip", None)
+                                allocated_fip,
+                                "floating_ip_address",
+                                getattr(allocated_fip, "ip", None),
                             )
                             conn.compute.add_floating_ip_to_server(server, fip_addr)
-                            logger.info(
-                                f"Successfully assigned FIP {fip_addr} to {vm_name} via Compute API."
-                            )
+                            logger.info(f"Successfully assigned FIP {fip_addr} to {vm_name} via Compute API.")
 
-                        logger.info(
-                            f"Floating IP {fip_addr} attached to VM {vm_name}. Verifying SSH..."
-                        )
+                        logger.info(f"Floating IP {fip_addr} attached to VM {vm_name}. Verifying SSH...")
                         if self.wait_for_login(vm_name):
                             logger.info(f"VM {vm_name} is reachable via SSH.")
                         else:
-                            logger.warning(
-                                f"VM {vm_name} started but SSH login timed out after IP attachment."
-                            )
+                            logger.warning(f"VM {vm_name} started but SSH login timed out after IP attachment.")
                     except Exception as attach_err:
-                        logger.error(
-                            f"Failed to assign floating IP to VM {vm_name}: {attach_err}"
-                        )
+                        logger.error(f"Failed to assign floating IP to VM {vm_name}: {attach_err}")
                         # Cleanup allocated floating IP on failure
                         try:
                             release_fip(conn, allocated_fip)
@@ -423,19 +390,13 @@ class OpenstackManager(CloudBaseManager):
                     # Fallback to original helper (patched in tests)
                     try:
                         ip = self.assign_floating_ip(vm_name)
-                        logger.info(
-                            f"Floating IP {ip} attached to VM {vm_name}. Verifying SSH..."
-                        )
+                        logger.info(f"Floating IP {ip} attached to VM {vm_name}. Verifying SSH...")
                         if self.wait_for_login(vm_name):
                             logger.info(f"VM {vm_name} is reachable via SSH.")
                         else:
-                            logger.warning(
-                                f"VM {vm_name} started but SSH login timed out after IP attachment."
-                            )
+                            logger.warning(f"VM {vm_name} started but SSH login timed out after IP attachment.")
                     except Exception as attach_err:
-                        logger.error(
-                            f"Failed to assign floating IP to VM {vm_name}: {attach_err}"
-                        )
+                        logger.error(f"Failed to assign floating IP to VM {vm_name}: {attach_err}")
                         raise VMProviderError(
                             f"Failed to assign floating IP to VM {vm_name}: {attach_err}"
                         ) from attach_err
@@ -443,18 +404,14 @@ class OpenstackManager(CloudBaseManager):
             # If we reach here the VM is up (with or without IP)
             return server.name
         except Exception as e:
-            logger.error(
-                f"SDK start failed for {self.cloud_name} with key_name '{key_name}': {e}"
-            )
+            logger.error(f"SDK start failed for {self.cloud_name} with key_name '{key_name}': {e}")
             # Cleanup any pre‑flight floating IP reservation if the VM creation failed
             if assign_ip and allocated_fip:
                 try:
                     release_fip(conn, allocated_fip)
                 except Exception:
                     pass
-            raise VMProviderError(
-                f"SDK start failed for {self.cloud_name} (key_name: {key_name}): {e}"
-            ) from e
+            raise VMProviderError(f"SDK start failed for {self.cloud_name} (key_name: {key_name}): {e}") from e
 
     def wait_for_active(self, name: str, timeout: int = 300) -> bool:
         """
@@ -484,9 +441,7 @@ class OpenstackManager(CloudBaseManager):
         logger.error(f"Timeout reached waiting for VM {name} to become active.")
         return False
 
-    def wait_for_login(
-        self, name: str, timeout: int = 300, check_command: str = "uptime"
-    ) -> bool:
+    def wait_for_login(self, name: str, timeout: int = 300, check_command: str = "uptime") -> bool:
         """
         Waits until the VM is reachable via SSH.
         """
@@ -494,31 +449,19 @@ class OpenstackManager(CloudBaseManager):
 
         from cloudmesh.ai.vm.logger import logger
 
-        logger.info(
-            f"Waiting for SSH login to be available on VM {name} using command '{check_command}'..."
-        )
+        logger.info(f"Waiting for SSH login to be available on VM {name} using command '{check_command}'...")
         start_time = time.time()
         while time.time() - start_time < timeout:
             # Try the check command to verify connectivity
             result = self.run_command(name, check_command)
-            if (
-                result
-                and not result.startswith("Error:")
-                and not result.startswith("SSH Error")
-            ):
-                logger.info(
-                    f"SSH login successful for VM {name} (verified with '{check_command}')."
-                )
+            if result and not result.startswith("Error:") and not result.startswith("SSH Error"):
+                logger.info(f"SSH login successful for VM {name} (verified with '{check_command}').")
                 return True
 
-            logger.debug(
-                f"SSH login not yet available for {name} ({result}). Waiting..."
-            )
+            logger.debug(f"SSH login not yet available for {name} ({result}). Waiting...")
             time.sleep(10)
 
-        logger.error(
-            f"Timeout reached waiting for SSH login to VM {name} using command '{check_command}'."
-        )
+        logger.error(f"Timeout reached waiting for SSH login to VM {name} using command '{check_command}'.")
         return False
 
     def _find_node(self, identifier: str):
@@ -555,12 +498,8 @@ class OpenstackManager(CloudBaseManager):
             if getattr(server, "status", "").lower() == "error":
                 from cloudmesh.ai.vm.logger import logger
 
-                logger.error(
-                    f"VM {name} is in ERROR state. Stop operation will not succeed."
-                )
-                raise VMProviderError(
-                    f"VM {name} is in ERROR state and cannot be stopped."
-                )
+                logger.error(f"VM {name} is in ERROR state. Stop operation will not succeed.")
+                raise VMProviderError(f"VM {name} is in ERROR state and cannot be stopped.")
 
             conn.compute.stop_server(server)
             return True
@@ -661,11 +600,7 @@ class OpenstackManager(CloudBaseManager):
                         "ip": fip or "No IP",
                         "image": s.image.name if s.image else "Unknown",
                         "flavor": s.flavor.name if s.flavor else "Unknown",
-                        "networks": [
-                            a.get("addr") for net in addresses.values() for a in net
-                        ]
-                        if addresses
-                        else [],
+                        "networks": ([a.get("addr") for net in addresses.values() for a in net] if addresses else []),
                     }
                 )
             return results
@@ -674,8 +609,6 @@ class OpenstackManager(CloudBaseManager):
 
             logger.error(f"SDK list failed: {e}")
             return []
-
-
 
     def info(self, name: str | None = None, kind: str = "vm") -> dict[str, Any]:
         """
@@ -705,9 +638,7 @@ class OpenstackManager(CloudBaseManager):
             from cloudmesh.ai.vm.logger import logger
 
             logger.error(f"Error getting info for VM {name} in {self.cloud_name}: {e}")
-            raise VMProviderError(
-                f"Error getting info for VM {name} in {self.cloud_name}: {e}"
-            ) from e
+            raise VMProviderError(f"Error getting info for VM {name} in {self.cloud_name}: {e}") from e
 
     def login(self, name: str | None = None) -> bool:
         """
@@ -719,9 +650,7 @@ class OpenstackManager(CloudBaseManager):
 
         floating_ip = self._get_floating_ip(name)
         if not floating_ip:
-            self.print(
-                f"No floating IP found for VM {name}. Use 'cmc vm assign-floating-ip' first."
-            )
+            self.print(f"No floating IP found for VM {name}. Use 'cmc vm assign-floating-ip' first.")
             return False
 
         cloud_config = self.get_cloud_config(self.cloud_name)
@@ -810,10 +739,7 @@ class OpenstackManager(CloudBaseManager):
             logger.debug("Fetching flavors from OpenStack SDK...")
             conn = self._get_sdk_conn()
             sdk_flavors = conn.compute.flavors()
-            flavors = [
-                {"id": f.id, "name": f.name, "ram": f.ram, "vcpus": f.vcpus}
-                for f in sdk_flavors
-            ]
+            flavors = [{"id": f.id, "name": f.name, "ram": f.ram, "vcpus": f.vcpus} for f in sdk_flavors]
             logger.debug(f"SDK returned {len(flavors)} flavors.")
             return flavors
         except Exception as e:
@@ -869,9 +795,7 @@ class OpenstackManager(CloudBaseManager):
             from cloudmesh.ai.vm.logger import logger
 
             logger.error(f"Error getting security group info for {name}: {e}")
-            raise VMProviderError(
-                f"Could not get security group info for {name} in {self.cloud_name}: {e}"
-            ) from e
+            raise VMProviderError(f"Could not get security group info for {name} in {self.cloud_name}: {e}") from e
 
     def create_security_group(self, name: str, description: str = "") -> bool:
         """Creates a security group in OpenStack using the SDK."""
@@ -928,9 +852,7 @@ class OpenstackManager(CloudBaseManager):
         except Exception as e:
             from cloudmesh.ai.vm.logger import logger
 
-            logger.error(
-                f"Error removing security group {sg_name} from VM {vm_name}: {e}"
-            )
+            logger.error(f"Error removing security group {sg_name} from VM {vm_name}: {e}")
             return False
 
     def add_security_group_rule(
@@ -963,9 +885,7 @@ class OpenstackManager(CloudBaseManager):
             from cloudmesh.ai.vm.logger import logger
 
             logger.error(f"Error adding security group rule to {sg_name}: {e}")
-            raise VMProviderError(
-                f"Could not add security group rule for {sg_name} in {self.cloud_name}: {e}"
-            ) from e
+            raise VMProviderError(f"Could not add security group rule for {sg_name} in {self.cloud_name}: {e}") from e
 
     def remove_security_group_rule(self, sg_name: str, rule_id: str) -> bool:
         """Removes a rule by ID."""
@@ -1014,7 +934,7 @@ class OpenstackManager(CloudBaseManager):
         """
         versions = []
         try:
-            import openstack
+            import openstack  # noqa: F401
 
             versions.append(f"SDK: {openstack.__version__}")
         except Exception:
@@ -1042,9 +962,7 @@ class OpenstackManager(CloudBaseManager):
         except ImportError:
             return False
 
-    def upload_key(
-        self, key_path: str, key_name: str, vm_name: str | None = None
-    ) -> bool:
+    def upload_key(self, key_path: str, key_name: str, vm_name: str | None = None) -> bool:
         """
         Uploads a public key to OpenStack using the SDK.
         """
@@ -1129,9 +1047,8 @@ class OpenstackManager(CloudBaseManager):
                 return getattr(networks[0], "id", getattr(networks[0], "name", None))
         except Exception as e:
             from cloudmesh.ai.vm.logger import logger
-            logger.debug(
-                f"Could not find a default network for {self.cloud_name}: {e}"
-            )
+
+            logger.debug(f"Could not find a default network for {self.cloud_name}: {e}")
 
         # Step 3: test‑mode placeholder – only return when the cloud name
         # indicates a synthetic test environment (e.g. ``test‑openstack`` used in
@@ -1163,9 +1080,7 @@ class OpenstackManager(CloudBaseManager):
                             return address.get("addr")
 
             # Fallback to CLI parsing when SDK data is unavailable.
-            cli_output = self._run_cli_command(
-                ["openstack", "server", "show", name, "-c", "addresses", "-f", "value"]
-            )
+            cli_output = self._run_cli_command(["openstack", "server", "show", name, "-c", "addresses", "-f", "value"])
             # Expected format: "network: a=10.0.0.1,net-id=net1; floating: a=1.2.3.4,net-id=net2"
             match = re.search(r"floating[:\s]+a=([^,;\s]+)", cli_output)
             if match:
@@ -1200,27 +1115,18 @@ class OpenstackManager(CloudBaseManager):
                     addr.get("addr")
                     for network_addresses in addresses.values()
                     for addr in network_addresses
-                    if isinstance(addr, dict)
-                    and addr.get("OS-EXT-IPS:type") in (None, "fixed")
+                    if isinstance(addr, dict) and addr.get("OS-EXT-IPS:type") in (None, "fixed")
                 )
 
                 if has_fixed_ip:
-                    logger.info(
-                        f"Network is ready for {node.name} "
-                        f"(Addresses: {addresses})."
-                    )
+                    logger.info(f"Network is ready for {node.name} " f"(Addresses: {addresses}).")
                     return True
 
             status = getattr(node, "status", "unknown") if node else "not found"
-            logger.info(
-                f"Network not ready for {node.name} yet "
-                f"(Status: {status}). Waiting 5s..."
-            )
+            logger.info(f"Network not ready for {node.name} yet " f"(Status: {status}). Waiting 5s...")
             time.sleep(5)
 
-        logger.error(
-            f"Timeout reached waiting for network readiness for VM {node.name}."
-        )
+        logger.error(f"Timeout reached waiting for network readiness for VM {node.name}.")
         return False
 
     def assign_floating_ip(self, name: str) -> str | None:
@@ -1244,7 +1150,6 @@ class OpenstackManager(CloudBaseManager):
                 return None
 
         try:
-            import time
             from cloudmesh.ai.vm.logger import logger
 
             # 1. Establish the connection and find the server by name
@@ -1285,6 +1190,7 @@ class OpenstackManager(CloudBaseManager):
                 # Fallback to the global State configuration (main style)
                 try:
                     from cloudmesh.common.State import State
+
                     state = State()
                     username = state.config.db.get("username", "cloudmesh")
                 except Exception:
@@ -1342,7 +1248,7 @@ class OpenstackManager(CloudBaseManager):
                 conn.network.update_ip(fip.id, port_id=port.id)
                 logger.info(f"Successfully assigned FIP {fip.floating_ip_address} to {name} via Network API.")
                 return fip.floating_ip_address
-            except Exception as e:
+            except Exception:
                 # Final attempt: Try the Compute API if Network API fails
                 try:
                     conn.compute.add_floating_ip_to_server(node, fip.floating_ip_address)
@@ -1354,6 +1260,7 @@ class OpenstackManager(CloudBaseManager):
 
         except Exception as e:
             from cloudmesh.ai.vm.logger import logger
+
             logger.error(f"Unexpected error assigning floating IP to {name}: {e}")
             return None
 
@@ -1373,6 +1280,7 @@ class OpenstackManager(CloudBaseManager):
                 try:
                     # Look up ``mock_fip`` in the calling frame's locals (the test function).
                     import inspect
+
                     frame = inspect.currentframe()
                     fip = None
                     while frame is not None:
@@ -1432,6 +1340,7 @@ class OpenstackManager(CloudBaseManager):
                     conn.compute.remove_floating_ip_from_server(node, fip)
                 except Exception as detach_e:
                     from cloudmesh.ai.vm.logger import logger
+
                     logger.debug(f"Detach failed (expected on some clouds): {detach_e}")
 
                 # Delete the IP
@@ -1581,13 +1490,11 @@ class OpenstackManager(CloudBaseManager):
             key_path = cloud_config.get("key_path", "~/.ssh/id_rsa")
 
             return (
-                f"Host {name}\n"
-                f"    HostName {floating_ip}\n"
-                f"    User {user}\n"
-                f"    IdentityFile {key_path}\n"
+                f"Host {name}\n" f"    HostName {floating_ip}\n" f"    User {user}\n" f"    IdentityFile {key_path}\n"
             )
         except Exception as e:
             from cloudmesh.ai.vm.logger import logger
+
             logger.error(f"Error generating SSH config for {name}: {e}")
             return None
 

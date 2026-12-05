@@ -17,6 +17,7 @@ def get_driver(provider):
     without arguments.  It includes a ``__repr__`` for debugging.
     """
     if provider not in _driver_cache:
+
         class DummyDriver:
             def __init__(self, *args, **kwargs):
                 # Accept any arguments to mirror libcloud driver constructors.

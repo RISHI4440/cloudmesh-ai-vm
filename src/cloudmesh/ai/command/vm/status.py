@@ -62,16 +62,8 @@ def status(ctx: click.Context, json_flag: bool = False, **kwargs) -> None:
     def gather(provider):
         cloud_name = provider.cloud_name
         vms = provider.list() if hasattr(provider, "list") else []
-        fips = (
-            provider.list_floating_ips()
-            if hasattr(provider, "list_floating_ips")
-            else []
-        )
-        reservations = (
-            provider.list_reservations()
-            if hasattr(provider, "list_reservations")
-            else []
-        )
+        fips = provider.list_floating_ips() if hasattr(provider, "list_floating_ips") else []
+        reservations = provider.list_reservations() if hasattr(provider, "list_reservations") else []
         return cloud_name, vms, fips, reservations
 
     # Determine if a cloud override was supplied.
@@ -118,13 +110,8 @@ def status(ctx: click.Context, json_flag: bool = False, **kwargs) -> None:
                 ["Address", "Attached", "Status"],
                 [
                     [
-                        fip.get("floating_ip_address")
-                        or fip.get("address")
-                        or fip.get("ip"),
-                        fip.get("instance_name")
-                        or fip.get("attached")
-                        or fip.get("port_id")
-                        or "-",
+                        fip.get("floating_ip_address") or fip.get("address") or fip.get("ip"),
+                        fip.get("instance_name") or fip.get("attached") or fip.get("port_id") or "-",
                         fip.get("status"),
                     ]
                     for fip in fips
@@ -138,12 +125,8 @@ def status(ctx: click.Context, json_flag: bool = False, **kwargs) -> None:
                 ["ID", "Type", "Status", "Start", "End"],
                 [
                     [
-                        res.get("id")
-                        or res.get("lease_id")
-                        or res.get("reservation_id"),
-                        res.get("type")
-                        or res.get("resource_type")
-                        or "-",
+                        res.get("id") or res.get("lease_id") or res.get("reservation_id"),
+                        res.get("type") or res.get("resource_type") or "-",
                         res.get("status"),
                         res.get("start"),
                         res.get("end"),
@@ -209,13 +192,8 @@ def status(ctx: click.Context, json_flag: bool = False, **kwargs) -> None:
                 ["Address", "Attached", "Status"],
                 [
                     [
-                        fip.get("floating_ip_address")
-                        or fip.get("address")
-                        or fip.get("ip"),
-                        fip.get("instance_name")
-                        or fip.get("attached")
-                        or fip.get("port_id")
-                        or "-",
+                        fip.get("floating_ip_address") or fip.get("address") or fip.get("ip"),
+                        fip.get("instance_name") or fip.get("attached") or fip.get("port_id") or "-",
                         fip.get("status"),
                     ]
                     for fip in fips
@@ -229,12 +207,8 @@ def status(ctx: click.Context, json_flag: bool = False, **kwargs) -> None:
                 ["ID", "Type", "Status", "Start", "End"],
                 [
                     [
-                        res.get("id")
-                        or res.get("lease_id")
-                        or res.get("reservation_id"),
-                        res.get("type")
-                        or res.get("resource_type")
-                        or "-",
+                        res.get("id") or res.get("lease_id") or res.get("reservation_id"),
+                        res.get("type") or res.get("resource_type") or "-",
                         res.get("status"),
                         res.get("start"),
                         res.get("end"),

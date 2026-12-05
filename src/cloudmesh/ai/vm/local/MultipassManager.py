@@ -3,10 +3,16 @@ import shlex
 import json
 import shutil
 import platform
+
 # Removed builtins import; native list generics are used.
 from typing import Any, List
 
-from cloudmesh.ai.vm.exceptions import ConfigError, VMProviderError, VMResourceError, ProviderFeatureNotSupported
+from cloudmesh.ai.vm.exceptions import (
+    ConfigError,
+    VMProviderError,
+    VMResourceError,
+    ProviderFeatureNotSupported,
+)
 
 from ..LocalBaseManager import LocalBaseManager
 from cloudmesh.ai.vm.logger import logger
@@ -17,6 +23,7 @@ class Provider(LocalBaseManager):
 
     Uses the ``multipass`` CLI tool to manage local VMs.
     """
+
     # Class‑level constant for the CLI binary name. All command invocations
     # reference this constant to avoid hard‑coded literals throughout the
     # provider implementation.
@@ -76,9 +83,7 @@ class Provider(LocalBaseManager):
                     self._run_command([self.CLI, "start", name], stream=True)
                     return name
                 except Exception as e:
-                    raise VMProviderError(
-                        f"Failed to start existing Multipass VM {name}: {e}"
-                    )
+                    raise VMProviderError(f"Failed to start existing Multipass VM {name}: {e}")
 
         cloud_config = self.get_cloud_config("multipass")
         if not cloud_config:
@@ -352,7 +357,12 @@ class Provider(LocalBaseManager):
         if current_system == "Darwin":
             logger.info("Resetting Multipass daemon on macOS...")
             if os.geteuid() == 0:
-                cmd = ["launchctl", "kickstart", "-k", "system/com.canonical.multipassd"]
+                cmd = [
+                    "launchctl",
+                    "kickstart",
+                    "-k",
+                    "system/com.canonical.multipassd",
+                ]
                 try:
                     self._run_command(cmd)
                     return True
@@ -401,11 +411,13 @@ class Provider(LocalBaseManager):
         if current_system == "Linux":
             logger.info("Resetting Multipass daemon on Linux via systemctl...")
             try:
-                self._run_command([
-                    "systemctl",
-                    "restart",
-                    "snap.multipass.multipassd.service",
-                ])
+                self._run_command(
+                    [
+                        "systemctl",
+                        "restart",
+                        "snap.multipass.multipassd.service",
+                    ]
+                )
                 return True
             except Exception as e:
                 logger.error(f"Error resetting Multipass daemon on Linux: {e}")
@@ -501,9 +513,7 @@ class Provider(LocalBaseManager):
             raise VMResourceError(f"VM {name} not found in multipass.")
         try:
             # Try JSON first – it provides a clean, machine‑readable structure.
-            result = self._run_command(
-                [self.CLI, "info", name, "--format", "json"], stream=False
-            )
+            result = self._run_command([self.CLI, "info", name, "--format", "json"], stream=False)
             import json
 
             try:
@@ -570,9 +580,7 @@ class Provider(LocalBaseManager):
         try:
             import json
 
-            result = self._run_command(
-                [self.CLI, "find", "--format", "json"], stream=False
-            )
+            result = self._run_command([self.CLI, "find", "--format", "json"], stream=False)
             data = json.loads(result.stdout)
 
             images_data = data.get("images", {})
@@ -604,20 +612,14 @@ class Provider(LocalBaseManager):
         try:
             result = self._run_command([self.CLI, "version"], stream=False)
             lines = result.stdout.strip().split("\n")
-            versions = [
-                line.strip()
-                for line in lines
-                if " " in line and not line.startswith("#")
-            ]
+            versions = [line.strip() for line in lines if " " in line and not line.startswith("#")]
             if versions:
                 return [versions[0]]
         except Exception:
             pass
         return ["Unknown"]
 
-    def upload_key(
-        self, key_path: str, key_name: str, vm_name: str | None = None
-    ) -> bool:
+    def upload_key(self, key_path: str, key_name: str, vm_name: str | None = None) -> bool:
         """
         Uploads a public key to a Multipass VM.
         Uses 'multipass exec' to append the key to authorized_keys.
@@ -640,7 +642,7 @@ class Provider(LocalBaseManager):
             # Build the key entry (public key plus a comment) and safely quote it.
             # The result of shlex.quote includes surrounding single quotes, which
             # are safe to embed directly in the Bash -c argument.
-            key_entry = f'{pub_key} # {key_name}'
+            key_entry = f"{pub_key} # {key_name}"
             escaped_entry = shlex.quote(key_entry)
 
             # Build the remote command to create the .ssh directory, set proper
@@ -701,7 +703,7 @@ class Provider(LocalBaseManager):
                 # Delete lines containing the key name, write to a temporary
                 # file and atomically replace the original authorized_keys.
                 (
-                    "grep -vF \"$1\" ~/.ssh/authorized_keys > "
+                    'grep -vF "$1" ~/.ssh/authorized_keys > '
                     "~/.ssh/authorized_keys.tmp && "
                     "mv ~/.ssh/authorized_keys.tmp ~/.ssh/authorized_keys"
                 ),
@@ -715,7 +717,6 @@ class Provider(LocalBaseManager):
             logger.error(f"Error deleting key from {vm_name}: {e}")
             return False
 
-
     def run_command(self, name: str, cmd: str) -> str:
         """
         Executes a command on the Multipass VM.
@@ -725,9 +726,7 @@ class Provider(LocalBaseManager):
 
         try:
             # multipass exec <vm> -- <command>
-            result = self._run_command(
-                [self.CLI, "exec", name, "--", "sh", "-c", cmd]
-            )
+            result = self._run_command([self.CLI, "exec", name, "--", "sh", "-c", cmd])
             return result.stdout
         except Exception as e:
             return f"Error executing command: {e}"
@@ -761,17 +760,13 @@ class Provider(LocalBaseManager):
             },
         }
 
-    def wait_for_status(
-        self, name: str, target_status: str, timeout: int = 300
-    ) -> bool:
+    def wait_for_status(self, name: str, target_status: str, timeout: int = 300) -> bool:
         """
         Polls the Multipass VM status until it matches target_status.
         """
         import time
 
-        logger.info(
-            f"Waiting for Multipass VM {name} to reach status {target_status}..."
-        )
+        logger.info(f"Waiting for Multipass VM {name} to reach status {target_status}...")
         start_time = time.time()
 
         while time.time() - start_time < timeout:
@@ -785,10 +780,7 @@ class Provider(LocalBaseManager):
 
             time.sleep(5)
 
-        logger.error(
-            f"Timeout reached waiting for Multipass VM {name} "
-            f"to reach status {target_status}."
-        )
+        logger.error(f"Timeout reached waiting for Multipass VM {name} " f"to reach status {target_status}.")
         return False
 
     # ---------------------------------------------------------------------
@@ -840,12 +832,14 @@ class Provider(LocalBaseManager):
             ipv4 = vm.get("ipv4", []) or []
             ip = ipv4[0] if ipv4 else ""
             image = vm.get("release", "") or ""
-            formatted.append({
-                "name": name,
-                "status": status,
-                "ip": ip,
-                "image": image,
-            })
+            formatted.append(
+                {
+                    "name": name,
+                    "status": status,
+                    "ip": ip,
+                    "image": image,
+                }
+            )
         return formatted
 
     def stop(self, name: str | None = None) -> bool:
@@ -1035,6 +1029,7 @@ class Provider(LocalBaseManager):
         if "ip" not in vm_info and isinstance(vm_info.get("ipv4"), list):
             vm_info["ip"] = vm_info["ipv4"][0] if vm_info["ipv4"] else ""
         return vm_info
+
 
 # Compatibility alias for matrix tests and external imports.
 MultipassManager = Provider

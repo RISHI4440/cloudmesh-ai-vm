@@ -1,10 +1,12 @@
 import click
 from cloudmesh.ai.command._shared.context import console
 
+
 @click.group()
 def security_group():
     """Manage Docker networks (as security groups)."""
     pass
+
 
 @security_group.command("create")
 @click.argument("name")
@@ -17,6 +19,7 @@ def create_sg(ctx: click.Context, name: str):
     else:
         console.print(f"[red]Failed to create security group {name}.[/red]")
 
+
 @security_group.command("list")
 @click.pass_context
 def list_sg(ctx: click.Context):
@@ -26,10 +29,11 @@ def list_sg(ctx: click.Context):
     if not networks:
         console.print("No networks found.")
         return
-    
+
     console.print("[bold]Docker Networks (Security Groups):[/bold]")
     for net in networks:
         console.print(f"- {net['name']} ({net['id']})")
+
 
 @security_group.command("delete")
 @click.argument("name")

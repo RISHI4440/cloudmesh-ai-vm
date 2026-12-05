@@ -23,9 +23,7 @@ from tests.smoke.benchmark_helper import save_benchmark
 banner("Loading clouds.yaml configuration for smoke tests")
 
 # Open the file normally, then pass it to yaml.load with the Loader argument
-with open(
-    path_expand("~/.config/cloudmesh/clouds.yaml"), "r", encoding="utf-8"
-) as file:
+with open(path_expand("~/.config/cloudmesh/clouds.yaml"), "r", encoding="utf-8") as file:
     data = yaml.load(file, Loader=yaml.FullLoader)
 
 # Now 'data' is a standard Python dictionary
@@ -44,9 +42,7 @@ class ProviderTestConfig:
     cloud_config: dict[str, Any]
     running_status: str = "Running"
     stopped_status: str = "Stopped"
-    connectivity_strategy: str = (
-        "run_command"  # run_command, ssh_execute, multipass_exec
-    )
+    connectivity_strategy: str = "run_command"  # run_command, ssh_execute, multipass_exec
     has_shelve: bool = False
     skip_condition: Callable[[], bool] | None = None
     # Custom hooks for provider-specific verification
@@ -87,9 +83,7 @@ def verify_connectivity_run_command(provider, vm_name):
     return hostname is not None and "Error" not in hostname
 
 
-def verify_connectivity_ssh_execute(
-    provider, vm_name, priv_key_path, retries=12, delay=10
-):
+def verify_connectivity_ssh_execute(provider, vm_name, priv_key_path, retries=12, delay=10):
     import time
 
     info = provider.info(vm_name)
@@ -102,9 +96,7 @@ def verify_connectivity_ssh_execute(
         hostname = provider._execute_ssh_command(ip, user, priv_key_path, "hostname")
         if hostname and "Error" not in hostname:
             return True
-        print(
-            f"SSH service not ready yet (attempt {attempt + 1}/{retries}), waiting {delay}s..."
-        )
+        print(f"SSH service not ready yet (attempt {attempt + 1}/{retries}), waiting {delay}s...")
         time.sleep(delay)
 
     return False
@@ -124,7 +116,10 @@ def verify_connectivity_ssh_execute(
 def verify_connectivity_multipass_exec(provider, vm_name):
     # Multipass uses a specific CLI execution
     result = subprocess.run(
-        ["multipass", "exec", vm_name, "--", "hostname"], check=False, capture_output=True, text=True
+        ["multipass", "exec", vm_name, "--", "hostname"],
+        check=False,
+        capture_output=True,
+        text=True,
     )
     return result.returncode == 0
 
@@ -152,7 +147,8 @@ def verify_key_presence(provider, vm_name, pub_key_path, priv_key_path, strategy
     elif strategy == "multipass_exec":
         result = subprocess.run(
             ["multipass", "exec", vm_name, "--", "bash", "-c", verify_cmd],
-            check=False, capture_output=True,
+            check=False,
+            capture_output=True,
         )
         return result.returncode == 0
 
@@ -249,9 +245,7 @@ def test_provider_lifecycle(provider_cfg, tmp_path, ssh_key):
     print(f"Using temporary config: {temp_config}")
     print(f"Using SSH key: {priv_key_path} and public key: {pub_key_path}")
     print(f"Provider config: {provider_cfg.cloud_config}")
-    print(
-        f"Provider running status: {provider_cfg.running_status}, stopped status: {provider_cfg.stopped_status}"
-    )
+    print(f"Provider running status: {provider_cfg.running_status}, stopped status: {provider_cfg.stopped_status}")
     print(f"Connectivity strategy: {provider_cfg.connectivity_strategy}")
     print(f"Has shelve feature: {provider_cfg.has_shelve}")
     print(f"Custom verify key function: {provider_cfg.custom_verify_key}")

@@ -67,9 +67,7 @@ class Node:
     version: str
     reservable: bool
 
-    def next_free_timeslot(
-        self, minimum_hours: int = 1
-    ) -> tuple[datetime, datetime | None]:
+    def next_free_timeslot(self, minimum_hours: int = 1) -> tuple[datetime, datetime | None]:
         """
         Finds the next available timeslot for the hardware using the Blazar client.
 
@@ -83,10 +81,7 @@ class Node:
 
         def get_host_id(items, target_uid):
             for item in items:
-                if (
-                    item.get("uid") == target_uid
-                    or item.get("hypervisor_hostname") == target_uid
-                ):
+                if item.get("uid") == target_uid or item.get("hypervisor_hostname") == target_uid:
                     return item["id"]
             return None
 
@@ -97,9 +92,7 @@ class Node:
         if not host_id:
             raise exception.ServiceError(f"Host for {self.uid} not found in Blazar")
 
-        return _get_next_free_timeslot(
-            blazarclient.host.get_allocation(host_id), minimum_hours
-        )
+        return _get_next_free_timeslot(blazarclient.host.get_allocation(host_id), minimum_hours)
 
     def _ipython_display_(self):
         """
@@ -136,10 +129,7 @@ class Node:
                 )
             )
 
-        if (
-            getattr(self, "main_memory", False)
-            and "humanized_ram_size" in self.main_memory
-        ):
+        if getattr(self, "main_memory", False) and "humanized_ram_size" in self.main_memory:
             children.append(
                 HTML(
                     f"<b>RAM:</b> {self.main_memory['humanized_ram_size']}",
@@ -270,16 +260,12 @@ def get_nodes(
                 for allocation in resource["reservations"]:
                     blazar_host = blazar_hosts_by_id.get(resource["resource_id"], None)
                     if blazar_host:
-                        allocations[blazar_host["hypervisor_hostname"]].append(
-                            allocation
-                        )
+                        allocations[blazar_host["hypervisor_hostname"]].append(allocation)
                         if _reserved_now(allocation, now):
                             reserved_now.add(blazar_host["hypervisor_hostname"])
 
         for node_data in data["items"]:
-            blazar_host = blazar_hosts_by_hypervisor_hostname.get(
-                node_data.get("uid"), {}
-            )
+            blazar_host = blazar_hosts_by_hypervisor_hostname.get(node_data.get("uid"), {})
             node = Node(
                 site=site,
                 name=node_data.get("node_name"),
@@ -300,18 +286,11 @@ def get_nodes(
                 node_types.append(node.type)
 
             if isinstance(node.gpu, list):
-                gpu_filter = gpu is None or (
-                    node.gpu and gpu == bool(node.gpu[0].get("gpu"))
-                )
+                gpu_filter = gpu is None or (node.gpu and gpu == bool(node.gpu[0].get("gpu")))
             else:
-                gpu_filter = gpu is None or (
-                    node.gpu and gpu == bool(node.gpu.get("gpu"))
-                )
+                gpu_filter = gpu is None or (node.gpu and gpu == bool(node.gpu.get("gpu")))
 
-            cpu_filter = (
-                min_number_cpu is None
-                or node.architecture.get("smt_size", 0) >= min_number_cpu
-            )
+            cpu_filter = min_number_cpu is None or node.architecture.get("smt_size", 0) >= min_number_cpu
 
             free_and_reservable = node.uid not in reserved_now and node.reservable
             if (
@@ -324,13 +303,9 @@ def get_nodes(
 
     if node_type is not None and node_type not in node_types:
         if all_sites:
-            raise exception.CHIValueError(
-                f"Unknown node_type '{node_type}' at all sites."
-            )
+            raise exception.CHIValueError(f"Unknown node_type '{node_type}' at all sites.")
         else:
-            raise exception.CHIValueError(
-                f"Unknown node_type '{node_type}' at {get('region_name')}."
-            )
+            raise exception.CHIValueError(f"Unknown node_type '{node_type}' at {get('region_name')}.")
 
     return nodes
 
@@ -398,9 +373,7 @@ def show_nodes(nodes: list[Node] | None = None) -> None:
                 "RAM": n.main_memory.get("humanized_ram_size", "N/A"),
                 "GPU Model": fixed_gpu.get("gpu_model") or "",
                 "GPU Count": fixed_gpu.get("gpu_count") or "",
-                "Storage Size": n.storage_devices[0].get("humanized_size", "N/A")
-                if n.storage_devices
-                else "N/A",
+                "Storage Size": (n.storage_devices[0].get("humanized_size", "N/A") if n.storage_devices else "N/A"),
                 "Site": n.site,
                 "Reservable": bool(n.reservable),
             }
@@ -457,9 +430,7 @@ class Device:
     uuid: str
     reservable: bool
 
-    def next_free_timeslot(
-        self, minimum_hours: int = 1
-    ) -> tuple[datetime, datetime | None]:
+    def next_free_timeslot(self, minimum_hours: int = 1) -> tuple[datetime, datetime | None]:
         """
         Finds the next available timeslot for the device using the Blazar client.
 
@@ -514,9 +485,7 @@ def get_devices(
     try:
         res.raise_for_status()
     except requests.exceptions.HTTPError:
-        raise exception.ServiceError(
-            f"Failed to get devices. Status code {res.status_code}"
-        )
+        raise exception.ServiceError(f"Failed to get devices. Status code {res.status_code}")
 
     blazarclient = blazar()
     # Blazar uid matches doni's uuid, so we need to map blazar id to blazar uid for allocations,
@@ -550,10 +519,7 @@ def get_devices(
         conn = connection(session=session())
         current_project_id = conn.current_project_id
         for device in devices:
-            if (
-                "all" in device.authorized_projects
-                or current_project_id in device.authorized_projects
-            ):
+            if "all" in device.authorized_projects or current_project_id in device.authorized_projects:
                 authorized_devices.append(device)
 
     # Filter based on device type

@@ -42,7 +42,6 @@ def upload_key(ctx: click.Context, key_path: str = None, name: str = None):
     # cannot resolve a key (e.g., missing ``~/.ssh``), we fall back to the legacy
     # discovery mechanism to preserve backward compatibility.
     from cloudmesh.ai.vm.key_utils import resolve_key_path
-    from cloudmesh.ai.command._shared.exceptions import VMCommandError
 
     if key_path:
         # User supplied an explicit path – just expand it.
@@ -61,6 +60,7 @@ def upload_key(ctx: click.Context, key_path: str = None, name: str = None):
         #   3. If the file still does not exist, raise a clear error.
         # -----------------------------------------------------------------
         import os as _os_path
+
         # Helper to test existence without raising.
         def _exists(p: str) -> bool:
             """Check if a path exists using ``os.path.exists``.
@@ -79,12 +79,12 @@ def upload_key(ctx: click.Context, key_path: str = None, name: str = None):
 
         # If the path ends with duplicate ``.pub`` and the file does not exist,
         # strip one ``.pub`` suffix.
-        if key_path.endswith('.pub.pub') and not _exists(key_path):
+        if key_path.endswith(".pub.pub") and not _exists(key_path):
             key_path = key_path[:-4]
         # If the path does not exist and does not already end with ``.pub``,
         # try appending ``.pub`` – this covers the common pattern of providing
         # the private key path.
-        if not _exists(key_path) and not key_path.endswith('.pub'):
+        if not _exists(key_path) and not key_path.endswith(".pub"):
             candidate = f"{key_path}.pub"
             if _exists(candidate):
                 key_path = candidate
@@ -100,12 +100,24 @@ def upload_key(ctx: click.Context, key_path: str = None, name: str = None):
             try:
                 import tempfile
                 import subprocess
+
                 # Create a temporary directory to hold the key files.
                 temp_dir = tempfile.mkdtemp(prefix="cloudmesh_ssh_key_")
                 private_key_path = os.path.join(temp_dir, "id_rsa")
                 # ``ssh-keygen`` is widely available on macOS and Linux CI images.
                 subprocess.run(
-                    ["ssh-keygen", "-q", "-t", "rsa", "-b", "2048", "-f", private_key_path, "-N", ""],
+                    [
+                        "ssh-keygen",
+                        "-q",
+                        "-t",
+                        "rsa",
+                        "-b",
+                        "2048",
+                        "-f",
+                        private_key_path,
+                        "-N",
+                        "",
+                    ],
                     check=True,
                     stdout=subprocess.DEVNULL,
                     stderr=subprocess.DEVNULL,
@@ -119,9 +131,7 @@ def upload_key(ctx: click.Context, key_path: str = None, name: str = None):
                     if not name:
                         name = os.path.basename(private_key_path)
                 else:
-                    raise VMCommandError(
-                        f"Failed to generate a temporary SSH key at {generated_pub}."
-                    )
+                    raise VMCommandError(f"Failed to generate a temporary SSH key at {generated_pub}.")
             except Exception as gen_err:
                 # If any step of the key generation fails, fall back to the
                 # original, user‑friendly error.
@@ -159,9 +169,7 @@ def upload_key(ctx: click.Context, key_path: str = None, name: str = None):
                         "as an argument or configure it in clouds.yaml."
                     )
                 else:
-                    raise VMCommandError(
-                        f"No public keys found in {ssh_dir}. Please provide a key_path."
-                    )
+                    raise VMCommandError(f"No public keys found in {ssh_dir}. Please provide a key_path.")
             # Derive a name from the discovered key if not provided.
             if not name:
                 name = Path(key_path).stem

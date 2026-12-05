@@ -6,4 +6,4 @@ configfile: pyproject.toml
 plugins: platformdirs-4.13.0, anyio-4.15.1
 collecting ... collected 2 items
 
-tests/smoke/test-lima-cli.py::test_lima_cli_lifecycle 
+tests/smoke/test-lima-cli.py::test_lima_cli_lifecycle

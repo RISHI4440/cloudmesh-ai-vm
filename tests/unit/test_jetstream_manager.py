@@ -30,9 +30,7 @@ def provider(config):
         ("m3.medium", 12, 5, 52, 1, 24960),  # 8 * 12 * 5 * 52 * 1
     ],
 )
-def test_get_cost_calculations(
-    provider, flavor, hours, days, weeks, instances, expected_value
-):
+def test_get_cost_calculations(provider, flavor, hours, days, weeks, instances, expected_value):
     """Verify the cost formula for various flavors and usage patterns."""
     result = provider.get_cost(
         flavor=flavor,

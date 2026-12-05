@@ -29,19 +29,11 @@ def _render_vms(cloud_name, vms):
         table_title = f"VMs on {cloud_name}"
         rows = []
         for vm in vms:
-            name = getattr(
-                vm, "name", vm.get("name") if isinstance(vm, dict) else "Unknown"
-            )
-            status = getattr(
-                vm, "status", vm.get("status") if isinstance(vm, dict) else "Unknown"
-            )
+            name = getattr(vm, "name", vm.get("name") if isinstance(vm, dict) else "Unknown")
+            status = getattr(vm, "status", vm.get("status") if isinstance(vm, dict) else "Unknown")
             ip = getattr(vm, "ip", vm.get("ip") if isinstance(vm, dict) else "Unknown")
-            image = getattr(
-                vm, "image", vm.get("image") if isinstance(vm, dict) else "Unknown"
-            )
-            flavor = getattr(
-                vm, "flavor", vm.get("flavor") if isinstance(vm, dict) else "Unknown"
-            )
+            image = getattr(vm, "image", vm.get("image") if isinstance(vm, dict) else "Unknown")
+            flavor = getattr(vm, "flavor", vm.get("flavor") if isinstance(vm, dict) else "Unknown")
             ttl = getattr(vm, "ttl", vm.get("ttl") if isinstance(vm, dict) else "N/A")
             networks = getattr(
                 vm,

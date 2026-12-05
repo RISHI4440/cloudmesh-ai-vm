@@ -63,9 +63,7 @@ class LibcloudManager(CloudBaseManager, ABC):
             return None
 
         except Exception as e:
-            logger.error(
-                f"Error retrieving VM {name} in {self.cloud_name}: {e}"
-            )
+            logger.error(f"Error retrieving VM {name} in {self.cloud_name}: {e}")
             return None
 
     @abstractmethod
@@ -107,40 +105,28 @@ class LibcloudManager(CloudBaseManager, ABC):
         flavor_name = flavor or cloud_config.get("flavor") or cloud_config.get("size")
 
         if not image_name:
-            raise ConfigError(
-                f"Missing 'image' in config or arguments for {self.cloud_name}"
-            )
+            raise ConfigError(f"Missing 'image' in config or arguments for {self.cloud_name}")
         if not flavor_name:
-            raise ConfigError(
-                f"Missing 'flavor' or 'size' in config or arguments for {self.cloud_name}"
-            )
+            raise ConfigError(f"Missing 'flavor' or 'size' in config or arguments for {self.cloud_name}")
 
         try:
             # Find image object
             all_images = self.driver.list_images()
             img = next((i for i in all_images if i.name == image_name), None)
             if not img:
-                raise VMResourceError(
-                    f"Could not find image {image_name} in {self.cloud_name}"
-                )
+                raise VMResourceError(f"Could not find image {image_name} in {self.cloud_name}")
 
             # Find flavor/size object
             all_flavors = self.driver.list_sizes()
             flv = next((f for f in all_flavors if f.name == flavor_name), None)
             if not flv:
-                raise VMResourceError(
-                    f"Could not find flavor {flavor_name} in {self.cloud_name}"
-                )
+                raise VMResourceError(f"Could not find flavor {flavor_name} in {self.cloud_name}")
 
             vm_name = name or f"vm-{self.cloud_name}"
-            logger.info(
-                f"Starting {self.cloud_name} VM {vm_name} with image {image_name} and flavor {flavor_name}..."
-            )
+            logger.info(f"Starting {self.cloud_name} VM {vm_name} with image {image_name} and flavor {flavor_name}...")
 
             node = self.driver.create_node(name=vm_name, image=img, size=flv)
-            logger.info(
-                f"Successfully started {self.cloud_name} VM {vm_name} (ID: {node.id})"
-            )
+            logger.info(f"Successfully started {self.cloud_name} VM {vm_name} (ID: {node.id})")
 
             return node.id
         except Exception as e:
@@ -282,7 +268,6 @@ class LibcloudManager(CloudBaseManager, ABC):
             logger.error(f"Error listing VMs in {self.cloud_name}: {e}")
             return []
 
-
     def info(self, name: str | None = None, kind: str = "vm") -> dict[str, Any]:
         """
         Gets detailed information about a specific VM using libcloud.
@@ -336,9 +321,7 @@ class LibcloudManager(CloudBaseManager, ABC):
         try:
             if hasattr(self.driver, "list_regions"):
                 regions = self.driver.list_regions()
-                return [
-                    {"name": r.name, "id": getattr(r, "id", r.name)} for r in regions
-                ]
+                return [{"name": r.name, "id": getattr(r, "id", r.name)} for r in regions]
             raise ProviderFeatureNotSupported(self.cloud_name, "list_regions")
         except Exception as e:
             if isinstance(e, ProviderFeatureNotSupported):
@@ -350,10 +333,7 @@ class LibcloudManager(CloudBaseManager, ABC):
         try:
             if hasattr(self.driver, "list_keys"):
                 keys = self.driver.list_keys()
-                return [
-                    {"name": k.name, "fingerprint": getattr(k, "fingerprint", "N/A")}
-                    for k in keys
-                ]
+                return [{"name": k.name, "fingerprint": getattr(k, "fingerprint", "N/A")} for k in keys]
             raise ProviderFeatureNotSupported(self.cloud_name, "get_keys")
         except Exception as e:
             if isinstance(e, ProviderFeatureNotSupported):
@@ -361,9 +341,7 @@ class LibcloudManager(CloudBaseManager, ABC):
             logger.error(f"Error getting keys for {self.cloud_name}: {e}")
             return []
 
-    def upload_key(
-        self, key_path: str, key_name: str, vm_name: str | None = None
-    ) -> bool:
+    def upload_key(self, key_path: str, key_name: str, vm_name: str | None = None) -> bool:
         """
         Uploads a public key to the cloud provider using libcloud.
         """
@@ -405,9 +383,7 @@ class LibcloudManager(CloudBaseManager, ABC):
         except Exception as e:
             if isinstance(e, ProviderFeatureNotSupported):
                 raise e
-            logger.error(
-                f"Error creating security group {name} in {self.cloud_name}: {e}"
-            )
+            logger.error(f"Error creating security group {name} in {self.cloud_name}: {e}")
             return False
 
     def add_security_group_rule(
@@ -426,13 +402,9 @@ class LibcloudManager(CloudBaseManager, ABC):
                 # Libcloud's add_security_group_rule typically expects the SG object or name
                 # Depending on the driver, we might need to find the SG first
                 sg = self.driver.get_security_group(sg_name)
-                rule = self.driver.add_security_group_rule(
-                    sg, protocol, port, cidr, direction
-                )
+                rule = self.driver.add_security_group_rule(sg, protocol, port, cidr, direction)
                 return rule.id if hasattr(rule, "id") else "success"
-            raise ProviderFeatureNotSupported(
-                self.cloud_name, "add_security_group_rule"
-            )
+            raise ProviderFeatureNotSupported(self.cloud_name, "add_security_group_rule")
         except Exception as e:
             if isinstance(e, ProviderFeatureNotSupported):
                 raise e
@@ -500,9 +472,7 @@ class LibcloudManager(CloudBaseManager, ABC):
         except Exception as e:
             if isinstance(e, ProviderFeatureNotSupported):
                 raise e
-            logger.error(
-                f"Error assigning floating IP to {name} in {self.cloud_name}: {e}"
-            )
+            logger.error(f"Error assigning floating IP to {name} in {self.cloud_name}: {e}")
             return None
 
     def release_floating_ip(self, name: str, release_allocation: bool = True) -> bool:
@@ -528,9 +498,7 @@ class LibcloudManager(CloudBaseManager, ABC):
         except Exception as e:
             if isinstance(e, ProviderFeatureNotSupported):
                 raise e
-            logger.error(
-                f"Error releasing floating IP from {name} in {self.cloud_name}: {e}"
-            )
+            logger.error(f"Error releasing floating IP from {name} in {self.cloud_name}: {e}")
             return False
 
     def validate_config(self) -> Dict[str, List[str]]:
@@ -551,4 +519,4 @@ class LibcloudManager(CloudBaseManager, ABC):
         return errors_map
 
     # Back‑compat – old code may have called `provider.get_node(name)`
-    get_node = get_vm   # noqa: E305
+    get_node = get_vm  # noqa: E305

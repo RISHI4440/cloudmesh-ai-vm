@@ -23,14 +23,11 @@ def key_pair_name(fingerprint):
 
 class Keypair:
     def __init__(self, **kwargs):
-
         print("KEYPAIR:", kwargs)
 
         kwargs.setdefault("session", context.session())
 
-        key_filename = kwargs.get(
-            "keypair_public_key", context.get("keypair_public_key")
-        )
+        key_filename = kwargs.get("keypair_public_key", context.get("keypair_public_key"))
         session = kwargs.get("session")
 
         self.nova = NovaClient("2", session=session)
@@ -43,6 +40,4 @@ class Keypair:
         try:
             self.key_pair = self.nova.keypairs.get(self.key_name)
         except NotFound:
-            self.key_pair = self.nova.keypairs.create(
-                self.key_name, public_key=self.key
-            )
+            self.key_pair = self.nova.keypairs.create(self.key_name, public_key=self.key)

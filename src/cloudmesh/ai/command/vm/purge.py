@@ -17,8 +17,7 @@ from cloudmesh.ai.command._shared.context import (
     vm_options,
     state,
 )
-from cloudmesh.ai.command._shared.exceptions import handle_errors, VMCommandError
-from cloudmesh.ai.command._shared.ui import render_table
+from cloudmesh.ai.command._shared.exceptions import handle_errors
 
 
 def _maybe_release_ip(provider, ip_addr):
@@ -87,17 +86,11 @@ def purge(ctx: click.Context, yes: bool = False, **kwargs) -> None:
                     continue
                 try:
                     if provider.delete(name):
-                        console.print(
-                            f"Deleted VM [bold green]{name}[/bold green] on {cloud_name}."
-                        )
+                        console.print(f"Deleted VM [bold green]{name}[/bold green] on {cloud_name}.")
                     else:
-                        console.print(
-                            f"[red]Failed to delete VM {name} on {cloud_name}[/red]"
-                        )
+                        console.print(f"[red]Failed to delete VM {name} on {cloud_name}[/red]")
                 except Exception as e:
-                    console.print(
-                        f"[red]Error deleting VM {name} on {cloud_name}: {e}[/red]"
-                    )
+                    console.print(f"[red]Error deleting VM {name} on {cloud_name}: {e}[/red]")
         else:
             console.print(f"No VMs found on {cloud_name}.")
 
@@ -108,22 +101,14 @@ def purge(ctx: click.Context, yes: bool = False, **kwargs) -> None:
             fips = provider.list_floating_ips()
             if fips:
                 for fip in fips:
-                    ip_addr = (
-                        fip.get("floating_ip_address")
-                        or fip.get("address")
-                        or fip.get("ip")
-                    )
+                    ip_addr = fip.get("floating_ip_address") or fip.get("address") or fip.get("ip")
                     if not ip_addr:
                         continue
                     released = _maybe_release_ip(provider, ip_addr)
                     if released:
-                        console.print(
-                            f"Released floating IP [bold green]{ip_addr}[/bold green] on {cloud_name}."
-                        )
+                        console.print(f"Released floating IP [bold green]{ip_addr}[/bold green] on {cloud_name}.")
                     else:
-                        console.print(
-                            f"[yellow]Could not release floating IP {ip_addr} on {cloud_name}[/yellow]"
-                        )
+                        console.print(f"[yellow]Could not release floating IP {ip_addr} on {cloud_name}[/yellow]")
             else:
                 console.print(f"No floating IPs found on {cloud_name}.")
 
@@ -134,22 +119,14 @@ def purge(ctx: click.Context, yes: bool = False, **kwargs) -> None:
             reservations = provider.list_reservations()
             if reservations:
                 for res in reservations:
-                    res_id = (
-                        res.get("id")
-                        or res.get("lease_id")
-                        or res.get("reservation_id")
-                    )
+                    res_id = res.get("id") or res.get("lease_id") or res.get("reservation_id")
                     if not res_id:
                         continue
                     deleted = _maybe_delete_reservation(provider, res_id)
                     if deleted:
-                        console.print(
-                            f"Deleted reservation [bold green]{res_id}[/bold green] on {cloud_name}."
-                        )
+                        console.print(f"Deleted reservation [bold green]{res_id}[/bold green] on {cloud_name}.")
                     else:
-                        console.print(
-                            f"[yellow]Could not delete reservation {res_id} on {cloud_name}[/yellow]"
-                        )
+                        console.print(f"[yellow]Could not delete reservation {res_id} on {cloud_name}[/yellow]")
             else:
                 console.print(f"No reservations found on {cloud_name}.")
 

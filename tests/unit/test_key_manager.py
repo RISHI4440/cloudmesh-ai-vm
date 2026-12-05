@@ -24,9 +24,7 @@ def test_has_passphrase_true_for_password_protected_key():
     key_path = Path("id_ed25519")
 
     with patch("cloudmesh.ai.vm.key_manager.PKey.from_path") as from_path:
-        from_path.side_effect = TypeError(
-            "Key is password-protected, but password was not provided."
-        )
+        from_path.side_effect = TypeError("Key is password-protected, but password was not provided.")
 
         result = manager._has_passphrase(key_path)
 
@@ -55,9 +53,7 @@ def test_has_passphrase_true_for_password_required_exception():
     key_path = Path("id_ed25519")
 
     with patch("cloudmesh.ai.vm.key_manager.PKey.from_path") as from_path:
-        from_path.side_effect = PasswordRequiredException(
-            "Private key file is encrypted"
-        )
+        from_path.side_effect = PasswordRequiredException("Private key file is encrypted")
         result = manager._has_passphrase(key_path)
 
     assert result is True

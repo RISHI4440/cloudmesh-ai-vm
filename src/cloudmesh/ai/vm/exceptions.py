@@ -4,6 +4,7 @@ class CloudMeshError(Exception):
 
 class VMProviderError(CloudMeshError):
     """Exception raised for general provider-related failures."""
+
     # NOTE: ``VMProviderError`` is used throughout the code base to propagate
     # errors from provider implementations.  To guarantee that no credential‑
     # like information ever leaks via exception messages, we automatically
@@ -22,6 +23,8 @@ class VMProviderError(CloudMeshError):
         # Ensure we always work with a string representation.
         safe_message = sanitize_output(str(message))
         super().__init__(safe_message)
+
+
 class VMAuthError(VMProviderError):
     """Exception raised when authentication with the cloud provider fails."""
 
@@ -44,7 +47,5 @@ class ProviderFeatureNotSupported(VMProviderError):
     def __init__(self, provider_name: str, feature: str):
         self.provider_name = provider_name
         self.feature = feature
-        self.message = (
-            f"Provider '{provider_name}' does not support the feature: {feature}"
-        )
+        self.message = f"Provider '{provider_name}' does not support the feature: {feature}"
         super().__init__(self.message)

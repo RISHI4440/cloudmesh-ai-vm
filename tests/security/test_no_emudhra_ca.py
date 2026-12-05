@@ -18,8 +18,7 @@ import pytest
 
 
 def _assert_no_emudhra_in_text(text: str) -> None:
-    """Raise an ``AssertionError`` if the string ``eMudhra`` appears in *text*.
-    """
+    """Raise an ``AssertionError`` if the string ``eMudhra`` appears in *text*."""
     if "eMudhra" in text:
         raise AssertionError("❌ eMudhra CA still present in trust store")
 
@@ -55,8 +54,7 @@ HAS_EMUDHRA = _has_emudhra_ca()
 
 @pytest.mark.xfail(HAS_EMUDHRA, reason="eMudhra intermediate CA present on host")
 def test_certifi_bundle_is_clean() -> None:
-    """Verify that the `certifi` bundle does not contain the eMudhra CA.
-    """
+    """Verify that the `certifi` bundle does not contain the eMudhra CA."""
     bundle_path = Path(certifi.where())
     content = bundle_path.read_text(encoding="utf-8")
     _assert_no_emudhra_in_text(content)
@@ -64,8 +62,7 @@ def test_certifi_bundle_is_clean() -> None:
 
 @pytest.mark.xfail(HAS_EMUDHRA, reason="eMudhra intermediate CA present on host")
 def test_system_openssl_store_is_clean() -> None:
-    """Verify that the system OpenSSL default context does not contain the eMudhra CA.
-    """
+    """Verify that the system OpenSSL default context does not contain the eMudhra CA."""
     ctx = ssl.create_default_context()
     for cert in ctx.get_ca_certs():
         issuer = cert.get("issuer", "")

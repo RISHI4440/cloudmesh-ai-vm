@@ -10,9 +10,9 @@ This guide will walk you through the process of installing `cloudmesh-ai-vm` on 
 
 ### Python 3.15.2
 
-The project is working towards the use of **Python 3.15.2**. It is recommended to use this exact version to avoid compatibility issues. 
+The project is working towards the use of **Python 3.15.2**. It is recommended to use this exact version to avoid compatibility issues.
 
-!!! warning 
+!!! warning
     We are not yet completed with this migration, but if issues are found please **immediately** communicate them so we can either fix them or roll back the Python version.
 
 You can verify your current Python version with:
@@ -64,8 +64,8 @@ We recommend using a virtual environment to avoid dependency conflicts.
 
 ```bash
 python -m venv ~/ENV315
-source ~/ENV315/bin/activate  
-# On Windows: $HOME\\ENV315\\Scripts\\activate 
+source ~/ENV315/bin/activate
+# On Windows: $HOME\\ENV315\\Scripts\\activate
 # On windows we highly recommend using gitbash
 pip install -r requirements.txt
 ```

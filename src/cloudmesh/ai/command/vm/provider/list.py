@@ -81,16 +81,10 @@ def list_providers(ctx: click.Context):
     )
 
     if default_cloud:
-        console.print(
-            f"\n[bold]Default cloud provider:[/bold] [bold green]{default_cloud}[/bold green]"
-        )
+        console.print(f"\n[bold]Default cloud provider:[/bold] [bold green]{default_cloud}[/bold green]")
 
-    console.print(
-        "[bold]Cloudmesh Config file path:[/bold] [dim]~/.config/cloudmesh/clouds.yaml[/dim]"
-    )
-    console.print(
-        "[bold]Openstack Config file path:[/bold] [dim]~/.config/openstack/clouds.yaml[/dim]"
-    )
+    console.print("[bold]Cloudmesh Config file path:[/bold] [dim]~/.config/cloudmesh/clouds.yaml[/dim]")
+    console.print("[bold]Openstack Config file path:[/bold] [dim]~/.config/openstack/clouds.yaml[/dim]")
 
 
 cmd = list_providers

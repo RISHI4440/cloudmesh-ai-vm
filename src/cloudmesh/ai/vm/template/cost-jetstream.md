@@ -2,7 +2,7 @@
 
 > ⚠️ **Warning**
 > The official document to the Jetstream Cost guide is locakted at this
-> [link](https://docs.jetstream-cloud.org/general/instance-flavors/). 
+> [link](https://docs.jetstream-cloud.org/general/instance-flavors/).
 > As charge rates can change you are encouraged to double check the
 > current rates, The document below may not be up to date. It was
 > created from a document dating from 09.10.2026

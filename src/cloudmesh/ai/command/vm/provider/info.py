@@ -22,9 +22,7 @@ def provider_info(ctx: click.Context, **kwargs) -> None:
         info = provider.get_provider_info()
 
         if not info:
-            console.print(
-                f"No detailed information available for provider: {provider.cloud_name}"
-            )
+            console.print(f"No detailed information available for provider: {provider.cloud_name}")
             return
 
         # Prepare data for table

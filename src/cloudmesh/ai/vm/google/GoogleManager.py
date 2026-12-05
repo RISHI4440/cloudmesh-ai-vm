@@ -7,6 +7,7 @@ from cloudmesh.ai.vm.exceptions import (
     VMResourceError,
 )
 from cloudmesh.ai.vm.logger import logger
+
 # Ensure any exception messages are filtered for secrets.
 from cloudmesh.ai.command._shared.providers_utils import sanitize_output
 
@@ -43,15 +44,11 @@ class Provider(LibcloudManager):
         missing = [
             field
             for field in required
-            if not isinstance(cloud_config.get(field), str)
-            or not cloud_config[field].strip()
+            if not isinstance(cloud_config.get(field), str) or not cloud_config[field].strip()
         ]
 
         if missing:
-            raise VMProviderError(
-                "Missing or invalid Google Cloud configuration: "
-                + ", ".join(missing)
-            )
+            raise VMProviderError("Missing or invalid Google Cloud configuration: " + ", ".join(missing))
 
         return GCEDriver(
             user_id=cloud_config["service_account_email"],
@@ -76,9 +73,7 @@ class Provider(LibcloudManager):
             address = self.driver.ex_create_address(name=f"ip-{name}", region=region)
             # Assign the static IP to the node
             # nic is typically 'nic0' for the primary interface
-            self.driver.ex_add_access_config(
-                node=node, name="external-nat", nic="nic0", nat_ip=address
-            )
+            self.driver.ex_add_access_config(node=node, name="external-nat", nic="nic0", nat_ip=address)
 
             return address
         except Exception as e:
@@ -101,9 +96,7 @@ class Provider(LibcloudManager):
 
             address = public_ips[0]
             # Disassociate first
-            self.driver.ex_delete_access_config(
-                node=node, name="external-nat", nic="nic0"
-            )
+            self.driver.ex_delete_access_config(node=node, name="external-nat", nic="nic0")
             # Release the address
             self.driver.ex_destroy_address(address=address)
             return True
@@ -118,9 +111,7 @@ class Provider(LibcloudManager):
 
         version = "Unknown"
         try:
-            result = subprocess.run(
-                ["gcloud", "--version"], capture_output=True, text=True
-            )
+            result = subprocess.run(["gcloud", "--version"], capture_output=True, text=True)
             if result.returncode == 0:
                 # gcloud --version returns multiple lines, take the first one
                 version = result.stdout.splitlines()[0].strip()
@@ -173,9 +164,7 @@ class Provider(LibcloudManager):
                 node.suspend()
                 return True
 
-            logger.info(
-                f"Native suspend not supported for {name}. Falling back to stop..."
-            )
+            logger.info(f"Native suspend not supported for {name}. Falling back to stop...")
             return self.stop(name)
         except Exception as e:
             logger.error(f"Error suspending Google VM {name}: {e}")
@@ -194,9 +183,7 @@ class Provider(LibcloudManager):
                 return True
 
             # 2. Fallback: Hard Power Cycle
-            logger.info(
-                f"Native restart failed for {name}. Performing hard reset (stop -> start)..."
-            )
+            logger.info(f"Native restart failed for {name}. Performing hard reset (stop -> start)...")
             if self.stop(name):
                 return self.start(name=name)
             return False
@@ -220,6 +207,7 @@ class Provider(LibcloudManager):
         Compute Engine REST API to fetch the serial console output.
         """
         raise ProviderFeatureNotSupported(self.cloud_name, f"console:{console_type}")
+
 
 # Compatibility alias for matrix tests and historic imports.
 GoogleManager = Provider

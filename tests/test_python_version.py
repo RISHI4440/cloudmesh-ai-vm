@@ -17,6 +17,8 @@ def test_minimum_python_version() -> None:
     break until the required version is used.
     """
     major, minor, micro = sys.version_info[:3]
-    assert (major, minor, micro) >= (3, 15, 2), (
-        f"Python >=3.15.2 required, got {major}.{minor}.{micro}"
-    )
+    assert (major, minor, micro) >= (
+        3,
+        15,
+        2,
+    ), f"Python >=3.15.2 required, got {major}.{minor}.{micro}"

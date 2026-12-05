@@ -13,4 +13,3 @@ def stop_container(ctx: click.Context, name: str):
         console.print(f"[green]Container {name} stopped successfully.[/green]")
     else:
         console.print(f"[red]Failed to stop container {name}.[/red]")
-

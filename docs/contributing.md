@@ -97,4 +97,3 @@ git push origin feature/your-feature-name
 3. **Crucial**: Set the **base branch** to `dev2` (not `main`).
 4. Provide a clear description and a usage example of the new feature.
 5. Submit the PR for review.
-

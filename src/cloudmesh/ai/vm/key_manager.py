@@ -68,9 +68,7 @@ class KeyManager:
             sha256_digest = hashlib.sha256(key_bytes).digest()
 
             # Encode to base64 and strip trailing '=' padding per OpenSSH convention
-            fingerprint_b64 = (
-                base64.b64encode(sha256_digest).decode("utf-8").rstrip("=")
-            )
+            fingerprint_b64 = base64.b64encode(sha256_digest).decode("utf-8").rstrip("=")
 
             return f"SHA256:{fingerprint_b64}"
 
@@ -130,9 +128,7 @@ class KeyManager:
             return keys
 
         for file in self.ssh_dir.iterdir():
-            is_common_name = any(
-                file.name.startswith(name) for name in self.COMMON_KEY_NAMES
-            )
+            is_common_name = any(file.name.startswith(name) for name in self.COMMON_KEY_NAMES)
             is_pem = file.suffix == ".pem"
 
             if (is_common_name or is_pem) and file.suffix != ".pub":
@@ -246,10 +242,7 @@ class KeyManager:
         except TypeError as e:
             message = str(e).lower()
 
-            if (
-                "password-protected" in message
-                or "password was not provided" in message
-            ):
+            if "password-protected" in message or "password was not provided" in message:
                 return True
 
             logger.warning(
@@ -272,9 +265,7 @@ class KeyManager:
         Fetches the list of SSH keys from GitHub using the API.
         """
         try:
-            result = subprocess.run(
-                ["gh", "api", "user/keys"], capture_output=True, text=True, check=True
-            )
+            result = subprocess.run(["gh", "api", "user/keys"], capture_output=True, text=True, check=True)
             return json.loads(result.stdout)
         except Exception as e:
             logger.error(f"Failed to fetch GitHub keys via API: {e}")
@@ -353,9 +344,7 @@ class KeyManager:
                 return {
                     "authenticated": True,
                     "title": "Unknown (Live Auth)",
-                    "fingerprint": local_sha256
-                    if local_sha256 != "unknown"
-                    else fps["md5"],
+                    "fingerprint": (local_sha256 if local_sha256 != "unknown" else fps["md5"]),
                     "created_at": "N/A",
                     "last_used": "N/A",
                 }
@@ -441,9 +430,7 @@ class KeyManager:
             if file.suffix == ".pub":
                 continue
 
-            is_common_name = any(
-                file.name.startswith(name) for name in self.COMMON_KEY_NAMES
-            )
+            is_common_name = any(file.name.startswith(name) for name in self.COMMON_KEY_NAMES)
             is_pem = file.suffix == ".pem"
             if not (is_common_name or is_pem):
                 continue

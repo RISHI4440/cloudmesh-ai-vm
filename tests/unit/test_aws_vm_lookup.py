@@ -50,9 +50,7 @@ def test_find_node_prefers_exact_name_over_id(aws_provider, reverse_order):
         ("delete", "destroy_node"),
     ],
 )
-def test_lifecycle_targets_exact_name_match(
-    aws_provider, operation, driver_method
-):
+def test_lifecycle_targets_exact_name_match(aws_provider, operation, driver_method):
     """AWS lifecycle operations must target the name-matching instance."""
     identifier = "i-123456"
 
@@ -69,15 +67,11 @@ def test_lifecycle_targets_exact_name_match(
     result = getattr(aws_provider, operation)(identifier)
 
     assert result is True
-    getattr(aws_provider.driver, driver_method).assert_called_once_with(
-        node_by_name
-    )
+    getattr(aws_provider.driver, driver_method).assert_called_once_with(node_by_name)
 
 
 @pytest.mark.parametrize("reverse_order", [False, True])
-def test_assign_floating_ip_targets_exact_name_match(
-    aws_provider, reverse_order
-):
+def test_assign_floating_ip_targets_exact_name_match(aws_provider, reverse_order):
     """Elastic IP reuse must resolve the exact VM name."""
     identifier = "i-123456"
 
@@ -107,9 +101,7 @@ def test_assign_floating_ip_targets_exact_name_match(
 
 
 @pytest.mark.parametrize("reverse_order", [False, True])
-def test_release_floating_ip_targets_exact_name_match(
-    aws_provider, reverse_order
-):
+def test_release_floating_ip_targets_exact_name_match(aws_provider, reverse_order):
     """Elastic IP release must target the name-matching instance."""
     identifier = "i-123456"
 

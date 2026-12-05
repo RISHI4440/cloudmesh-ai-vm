@@ -4,6 +4,7 @@ import uuid
 import pytest
 from click.testing import CliRunner
 import os
+
 os.environ["TERM"] = "dumb"
 
 
@@ -19,6 +20,7 @@ from tests.smoke.cli_helper import cli_step, setup_cli_config
 @pytest.fixture
 def runner():
     return CliRunner()
+
 
 @pytest.fixture
 def config(tmp_path, runner):
@@ -73,9 +75,7 @@ def test_chameleon_cli_lifecycle(runner, config):
 
     # 1. providers
 
-    with cli_step(
-        "Fetching Provider List", timer_name="provider_list"
-    ) as step:
+    with cli_step("Fetching Provider List", timer_name="provider_list") as step:
         result = runner.invoke(vm.vm_group, ["provider", "list"])
         step.debug("Provider list output:", result)
 
@@ -83,17 +83,13 @@ def test_chameleon_cli_lifecycle(runner, config):
     assert "chameleon" in result.output.lower()
 
     # 2. set
-    with cli_step(
-        "Setting up CLI config for Chameleon...", timer_name="provider_set"
-    ) as step:
+    with cli_step("Setting up CLI config for Chameleon...", timer_name="provider_set") as step:
         result = runner.invoke(vm.vm_group, ["provider", "set", "chameleon"])
         step.debug("Provider set output:", result)
     assert result.exit_code == 0
 
     # 3. start
-    with cli_step(
-        "Starting a new Chameleon VM...", timer_name="start"
-    ) as step:
+    with cli_step("Starting a new Chameleon VM...", timer_name="start") as step:
         vm_name = f"{username}-smoke-chameleon-vm-{uuid.uuid4().hex[:6]}"
         result = runner.invoke(vm.vm_group, ["start", vm_name])
         step.debug("Chameleon start output:", result)
@@ -114,9 +110,7 @@ def test_chameleon_cli_lifecycle(runner, config):
                 break
 
     # 4. list
-    with cli_step(
-        f"Checking if VM {vm_name} is in the list...", timer_name="list"
-    ) as step:
+    with cli_step(f"Checking if VM {vm_name} is in the list...", timer_name="list") as step:
         result = runner.invoke(vm.vm_group, ["list"])
         step.debug("Chameleon list output:", result)
     assert result.exit_code == 0
@@ -139,18 +133,14 @@ def test_chameleon_cli_lifecycle(runner, config):
         pytest.skip("Chameleon delete failed")
 
     # 7. images
-    with cli_step(
-        "Fetching Chameleon images...", timer_name="images"
-    ) as step:
+    with cli_step("Fetching Chameleon images...", timer_name="images") as step:
         result = runner.invoke(vm.vm_group, ["image"])
         step.debug("Chameleon images output:", result)
     if result.exit_code != 0:
         pytest.skip("Chameleon images failed")
 
     # 8. flavors
-    with cli_step(
-        "Fetching Chameleon flavors...", timer_name="flavors"
-    ) as step:
+    with cli_step("Fetching Chameleon flavors...", timer_name="flavors") as step:
         result = runner.invoke(vm.vm_group, ["flavor"])
         step.debug("Chameleon flavors output:", result)
     if result.exit_code != 0:
@@ -167,42 +157,32 @@ def test_chameleon_cli_lifecycle(runner, config):
     #    pytest.skip("Chameleon key list --all failed")
 
     # 11. keys upload
-    with cli_step(
-        "Uploading SSH key to Chameleon...", timer_name="key_upload"
-    ) as step:
+    with cli_step("Uploading SSH key to Chameleon...", timer_name="key_upload") as step:
         # Resolve the public key path using the provider configuration's key_path.
         # The ``config`` fixture guarantees that ``key_path`` points to the private key.
         # Append ``.pub`` to reference the public key file.
         pub_key_path = f"{config.get('key_path')}.pub"
-        result = runner.invoke(
-            vm.vm_group, ["key", "upload", pub_key_path, "--name", "smoke-key"]
-        )
+        result = runner.invoke(vm.vm_group, ["key", "upload", pub_key_path, "--name", "smoke-key"])
         step.debug("Chameleon key upload output:", result)
     if result.exit_code != 0:
         pytest.skip("Chameleon key upload failed")
 
     # 12. keys delete
-    with cli_step(
-        "Deleting SSH key from Chameleon...", timer_name="key_delete"
-    ) as step:
+    with cli_step("Deleting SSH key from Chameleon...", timer_name="key_delete") as step:
         result = runner.invoke(vm.vm_group, ["key", "delete", "smoke-key"])
         step.debug("Chameleon key delete output:", result)
     if result.exit_code != 0:
         pytest.skip("Chameleon key delete failed")
 
     # 13. security_groups
-    with cli_step(
-        "Fetching Chameleon security groups...", timer_name="security_groups"
-    ) as step:
+    with cli_step("Fetching Chameleon security groups...", timer_name="security_groups") as step:
         result = runner.invoke(vm.vm_group, ["security-group"])
         step.debug("Chameleon security_groups output:", result)
     if result.exit_code != 0:
         pytest.skip("Chameleon security-group failed")
 
     # 14. ssh_config
-    with cli_step(
-        "Fetching Chameleon SSH config...", timer_name="ssh_config"
-    ) as step:
+    with cli_step("Fetching Chameleon SSH config...", timer_name="ssh_config") as step:
         result = runner.invoke(vm.vm_group, ["ssh-config"])
         step.debug("Chameleon ssh_config output:", result)
     assert result.exit_code == 0

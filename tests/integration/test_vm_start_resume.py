@@ -58,10 +58,7 @@ def test_cli_resumes_stopped_local_vm(
     create -> stop -> resume -> reject duplicate start -> delete.
     """
     if os.environ.get("CLOUDMESH_RUN_LOCAL_RESUME_TESTS") != "1":
-        pytest.skip(
-            "Set CLOUDMESH_RUN_LOCAL_RESUME_TESTS=1 to enable "
-            "real local VM lifecycle tests."
-        )
+        pytest.skip("Set CLOUDMESH_RUN_LOCAL_RESUME_TESTS=1 to enable " "real local VM lifecycle tests.")
 
     if shutil.which(binary_name) is None:
         pytest.skip(f"{binary_name} is not installed.")
@@ -97,15 +94,10 @@ def test_cli_resumes_stopped_local_vm(
         )
         assert result.exit_code == 0, result.output
 
-        assert wait_for_status(provider, vm_name, "Running"), (
-            f"{provider_name} VM did not reach Running status."
-        )
+        assert wait_for_status(provider, vm_name, "Running"), f"{provider_name} VM did not reach Running status."
 
         # 2. Stop the VM through the actual CLI.
-        original_vms = [
-            vm for vm in (provider.list() or [])
-            if vm.get("name") == vm_name
-        ]
+        original_vms = [vm for vm in (provider.list() or []) if vm.get("name") == vm_name]
         assert len(original_vms) == 1
 
         result = runner.invoke(
@@ -114,9 +106,7 @@ def test_cli_resumes_stopped_local_vm(
         )
         assert result.exit_code == 0, result.output
 
-        assert wait_for_status(provider, vm_name, "Stopped"), (
-            f"{provider_name} VM did not reach Stopped status."
-        )
+        assert wait_for_status(provider, vm_name, "Stopped"), f"{provider_name} VM did not reach Stopped status."
 
         # 3. Resume the existing VM through the actual CLI.
         result = runner.invoke(
@@ -125,14 +115,9 @@ def test_cli_resumes_stopped_local_vm(
         )
         assert result.exit_code == 0, result.output
 
-        assert wait_for_status(provider, vm_name, "Running"), (
-            f"{provider_name} VM did not resume successfully."
-        )
+        assert wait_for_status(provider, vm_name, "Running"), f"{provider_name} VM did not resume successfully."
 
-        resumed_vms = [
-            vm for vm in (provider.list() or [])
-            if vm.get("name") == vm_name
-        ]
+        resumed_vms = [vm for vm in (provider.list() or []) if vm.get("name") == vm_name]
         assert len(resumed_vms) == 1
         assert resumed_vms[0]["name"] == original_vms[0]["name"]
 
@@ -152,9 +137,7 @@ def test_cli_resumes_stopped_local_vm(
             provider = get_provider(provider_name)
             if provider.exists(vm_name):
                 provider.delete(vm_name)
-            assert wait_for_deletion(provider, vm_name), (
-                f"VM {vm_name} still exists after cleanup."
-            )
+            assert wait_for_deletion(provider, vm_name), f"VM {vm_name} still exists after cleanup."
         except Exception as exc:
             print(f"Cleanup warning for {vm_name}: {exc}")
         finally:

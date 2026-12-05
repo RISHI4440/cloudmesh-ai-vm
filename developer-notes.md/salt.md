@@ -5,7 +5,7 @@ SaltStack (or simply Salt) is a high-speed, Python-based configuration managemen
 ## 1. Core Technology Concepts
 
 ### Hybrid Architecture (Push and Pull)
-Salt typically operates in a Master-Minion architecture. 
+Salt typically operates in a Master-Minion architecture.
 - **Salt Master**: The central command center that sends instructions.
 - **Salt Minion**: An agent installed on target nodes that executes commands and reports back.
 

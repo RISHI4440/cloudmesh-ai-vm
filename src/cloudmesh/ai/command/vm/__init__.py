@@ -1,8 +1,7 @@
-import importlib
-import logging
 import os
 import shlex
-from typing import Optional
+
+# Removed unused importlib, logging, and Optional imports (F401)
 
 import click
 
@@ -17,6 +16,7 @@ from cloudmesh.ai.command._shared.context import (
     state,
 )
 from cloudmesh.ai.command._shared.providers_utils import register_providers
+
 # Re-export the top‑level CLI entry point so that tests can import ``cmx``
 # directly from ``cloudmesh.ai.command.vm``.
 from cloudmesh.ai.command import cmx  # noqa: F401
@@ -61,14 +61,13 @@ def vm_group(ctx: click.Context, interactive: bool = False) -> None:
         rich_console.print("    [green]OS_CLOUD environment variable is not set. ok.[/green]")
     else:
         rich_console.print("   [red] OS_CLOUD is set. We recommend to unset if possible.[/red]")
-        
+
     # Bootstrap OS_CLOUD environment variable from the default cloud in config.
     # This ensures that any child processes (shells/binaries) started by the
     # provider managers inherit the correct cloud context.
     if state.config:
         default_cloud = state.config.db.get("default_cloud", "multipass") or "multipass"
         os.environ["OS_CLOUD"] = default_cloud
-    
 
     active_cloud = ctx.obj.cloud_override or os_cloud
 
@@ -80,9 +79,7 @@ def vm_group(ctx: click.Context, interactive: bool = False) -> None:
         rich_console.print(f"Running on cloud: [bold blue]{active_cloud}[/bold blue]")
 
     if interactive:
-        rich_console.print(
-            "[bold green]Entering interactive VM shell. Type 'exit' or 'quit' to leave.[/bold green]"
-        )
+        rich_console.print("[bold green]Entering interactive VM shell. Type 'exit' or 'quit' to leave.[/bold green]")
 
         while True:
             try:
@@ -103,9 +100,7 @@ def vm_group(ctx: click.Context, interactive: bool = False) -> None:
                 if cmd:
                     ctx.invoke(cmd, *cmd_args)
                 else:
-                    rich_console.print(
-                        f"[red]Unknown command: {cmd_name}[/red]. Type 'help' for available commands."
-                    )
+                    rich_console.print(f"[red]Unknown command: {cmd_name}[/red]. Type 'help' for available commands.")
             except KeyboardInterrupt:
                 rich_console.print("\\n[yellow]Use 'exit' to leave the shell.[/yellow]")
             except Exception as e:

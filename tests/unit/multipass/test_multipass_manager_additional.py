@@ -9,7 +9,6 @@ These tests cover functionality that was added or enhanced in issue #114:
 """
 
 import pytest
-import shlex
 from unittest.mock import MagicMock, patch
 
 from cloudmesh.ai.vm.local.MultipassManager import Provider
@@ -43,6 +42,7 @@ def provider(mock_config):
 # Resume tests (mirror of the existing suspend tests)
 # ---------------------------------------------------------------------------
 
+
 def test_resume_success(provider):
     provider.exists = MagicMock(return_value=True)
     provider._run_command.return_value = MagicMock(stdout="Started", returncode=0)
@@ -69,6 +69,7 @@ def test_resume_default_resolution(provider):
 # ---------------------------------------------------------------------------
 # Snapshot management tests
 # ---------------------------------------------------------------------------
+
 
 def test_snapshot_success(provider):
     provider.exists = MagicMock(return_value=True)
@@ -121,11 +122,7 @@ def test_list_snapshots_fallback(provider):
     # ``info`` without snapshots triggers the CLI fallback.
     provider.info = MagicMock(return_value={})
     provider.exists = MagicMock(return_value=True)
-    fake_stdout = (
-        "Name        Created\n"
-        "snap1       2023-01-01T00:00:00Z\n"
-        "snap2       2023-01-02T00:00:00Z\n"
-    )
+    fake_stdout = "Name        Created\n" "snap1       2023-01-01T00:00:00Z\n" "snap2       2023-01-02T00:00:00Z\n"
     provider._run_command.return_value = MagicMock(stdout=fake_stdout, returncode=0)
 
     result = provider.list_snapshots(name="test-vm")
@@ -141,16 +138,19 @@ def test_list_snapshots_fallback(provider):
 # Reset – Linux fallback
 # ---------------------------------------------------------------------------
 
+
 def test_reset_linux_success(provider):
     # Force the platform to be Linux.
     with patch("platform.system", return_value="Linux"):
         provider._run_command.return_value = MagicMock()
         assert provider.reset() is True
-        provider._run_command.assert_called_once_with([
-            "systemctl",
-            "restart",
-            "snap.multipass.multipassd.service",
-        ])
+        provider._run_command.assert_called_once_with(
+            [
+                "systemctl",
+                "restart",
+                "snap.multipass.multipassd.service",
+            ]
+        )
 
 
 def test_reset_linux_failure(provider):

@@ -47,8 +47,10 @@ def handle_errors(f):
             e_type = type(e).__name__
             if "ConfigError" in e_type or "VMProviderError" in e_type:
                 console.print(f"[bold red]Configuration Error:[/bold red] {e!s}")
+                # Split the guidance message into two shorter string literals for readability
                 console.print(
-                    "[yellow]Please check your clouds.yaml configuration and environment variables (e.g., OS_CLOUD).[/yellow]"
+                    "[yellow]Please check your clouds.yaml configuration and environment variables "
+                    "(e.g., OS_CLOUD).[/yellow]"
                 )
             else:
                 console.print(f"[bold red]Unexpected Error:[/bold red] {e!s}")

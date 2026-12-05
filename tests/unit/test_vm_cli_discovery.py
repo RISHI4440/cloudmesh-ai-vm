@@ -54,6 +54,4 @@ def test_vm_group_help():
     # Check if some of our known commands are in the help output
     expected_commands = {"list", "providers", "start", "stop", "delete"}
     found_commands = {cmd for cmd in expected_commands if cmd in result.output}
-    assert len(found_commands) > 0, (
-        f"None of the expected commands {expected_commands} found in help output"
-    )
+    assert len(found_commands) > 0, f"None of the expected commands {expected_commands} found in help output"

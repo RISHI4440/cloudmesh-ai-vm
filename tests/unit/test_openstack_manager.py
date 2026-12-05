@@ -84,9 +84,7 @@ def test_start_does_not_create_vm_when_security_group_is_missing(provider, mock_
     # OpenStack SDK returns None when the group is not found.
     mock_driver.find_security_group.return_value = None
 
-    with pytest.raises(
-        VMProviderError, match="Could not find security group missing-group"
-    ):
+    with pytest.raises(VMProviderError, match="Could not find security group missing-group"):
         provider.start(name="test-vm")
 
     mock_driver.create_server.assert_not_called()
@@ -137,9 +135,7 @@ def test_get_provider_info_uses_supported_configuration_fields(provider, mock_dr
         with patch.object(
             provider,
             "_run_cli_command",
-            return_value=(
-                '{"region_name": "IU", "auth.auth_url": "https://example.invalid/v3/"}'
-            ),
+            return_value=('{"region_name": "IU", "auth.auth_url": "https://example.invalid/v3/"}'),
         ) as run_cli:
             info = provider.get_provider_info()
 

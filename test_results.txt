@@ -76,33 +76,33 @@ lima_vm_name = 'cloudmesh-lima-lima-gregor-9e85f'
         """
         env = {"OS_CLOUD": "lima"}
         vm_name = lima_vm_name
-    
+
         # Pre-cleanup: Ensure no stale VM exists with this name
         runner.invoke(vm.vm_group, ["delete", vm_name], env=env)
-    
+
         # 1. providers
         with StopWatch.timer("lima_provider_list"):
             result = runner.invoke(vm.vm_group, ["provider", "list"], env=env)
         StopWatch.status("lima_provider_list", result.exit_code == 0)
         assert result.exit_code == 0
         assert "lima" in result.output.lower()
-    
+
         # 2. set
         with StopWatch.timer("lima_provider_set"):
             result = runner.invoke(vm.vm_group, ["provider", "set", "lima"], env=env)
         StopWatch.status("lima_provider_set", result.exit_code == 0)
         assert result.exit_code == 0
-    
+
         # 3. start (with specific name to prevent leaks)
         with StopWatch.timer("lima_start"):
             result = runner.invoke(vm.vm_group, ["start", vm_name], env=env)
         StopWatch.status("lima_start", result.exit_code == 0)
         output = Text.from_ansi(result.output).plain
-    
+
         try:
             assert result.exit_code == 0, f"Lima start failed: {output}"
             assert f"Successfully started VM {vm_name}" in output
-    
+
             # 4. list
             with StopWatch.timer("lima_list"):
                 result = runner.invoke(vm.vm_group, ["list"], env=env)

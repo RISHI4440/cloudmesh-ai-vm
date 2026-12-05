@@ -1,4 +1,3 @@
-import click
 import json
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
@@ -17,21 +16,11 @@ def make_provider(
 
     provider.cloud_name = "test-cloud"
 
-    provider.check_requirements = MagicMock(
-        return_value=requirements
-    )
+    provider.check_requirements = MagicMock(return_value=requirements)
 
-    provider.validate_config = MagicMock(
-        return_value={} if validation is None else validation
-    )
+    provider.validate_config = MagicMock(return_value={} if validation is None else validation)
 
-    provider.get_provider_info = MagicMock(
-        return_value=(
-            {"provider": "Test Provider"}
-            if info is None
-            else info
-        )
-    )
+    provider.get_provider_info = MagicMock(return_value=({"provider": "Test Provider"} if info is None else info))
 
     return provider
 
@@ -40,12 +29,15 @@ def get_rows(mock_render):
     """Return the rows passed to render_table()."""
     return mock_render.call_args.args[2]
 
+
 def find_row(rows, label):
     """Utility: locate a row by its first column (check label)."""
     for r in rows:
         if r[0] == label:
             return r
     return None
+
+
 def get_rows(mock_render):
     """Return the rows passed to render_table()."""
     return mock_render.call_args.args[2]
@@ -59,9 +51,7 @@ def test_doctor_healthy_provider():
     with patch(
         "cloudmesh.ai.command.vm.doctor.get_active_provider",
         return_value=provider,
-    ), patch(
-        "cloudmesh.ai.command.vm.doctor.render_table"
-    ) as mock_render:
+    ), patch("cloudmesh.ai.command.vm.doctor.render_table") as mock_render:
         result = runner.invoke(doctor, [])
 
     assert result.exit_code == 0
@@ -85,18 +75,14 @@ def test_doctor_healthy_provider():
 
 
 def test_doctor_skips_provider_info_when_requirements_fail():
-    provider = make_provider(
-        requirements=False
-    )
+    provider = make_provider(requirements=False)
 
     runner = CliRunner()
 
     with patch(
         "cloudmesh.ai.command.vm.doctor.get_active_provider",
         return_value=provider,
-    ), patch(
-        "cloudmesh.ai.command.vm.doctor.render_table"
-    ) as mock_render:
+    ), patch("cloudmesh.ai.command.vm.doctor.render_table") as mock_render:
         result = runner.invoke(doctor, [])
 
     assert result.exit_code == 0
@@ -134,9 +120,7 @@ def test_doctor_detects_configuration_errors():
     with patch(
         "cloudmesh.ai.command.vm.doctor.get_active_provider",
         return_value=provider,
-    ), patch(
-        "cloudmesh.ai.command.vm.doctor.render_table"
-    ) as mock_render:
+    ), patch("cloudmesh.ai.command.vm.doctor.render_table") as mock_render:
         result = runner.invoke(doctor, [])
 
     assert result.exit_code == 0
@@ -156,18 +140,14 @@ def test_doctor_handles_provider_info_failure():
         validation={},
     )
 
-    provider.get_provider_info.side_effect = RuntimeError(
-        "provider information unavailable"
-    )
+    provider.get_provider_info.side_effect = RuntimeError("provider information unavailable")
 
     runner = CliRunner()
 
     with patch(
         "cloudmesh.ai.command.vm.doctor.get_active_provider",
         return_value=provider,
-    ), patch(
-        "cloudmesh.ai.command.vm.doctor.render_table"
-    ) as mock_render:
+    ), patch("cloudmesh.ai.command.vm.doctor.render_table") as mock_render:
         result = runner.invoke(doctor, [])
 
     assert result.exit_code == 0
@@ -177,25 +157,18 @@ def test_doctor_handles_provider_info_failure():
     assert provider_info_row is not None
     assert provider_info_row[0] == "Provider Info"
     assert "FAIL" in provider_info_row[1]
-    assert (
-        "provider information unavailable"
-        in provider_info_row[2]
-    )
+    assert "provider information unavailable" in provider_info_row[2]
 
 
 def test_doctor_strict_returns_nonzero_on_failure():
-    provider = make_provider(
-        requirements=False
-    )
+    provider = make_provider(requirements=False)
 
     runner = CliRunner()
 
     with patch(
         "cloudmesh.ai.command.vm.doctor.get_active_provider",
         return_value=provider,
-    ), patch(
-        "cloudmesh.ai.command.vm.doctor.render_table"
-    ):
+    ), patch("cloudmesh.ai.command.vm.doctor.render_table"):
         result = runner.invoke(
             doctor,
             ["--strict"],
@@ -220,9 +193,7 @@ def test_doctor_json_output():
     with patch(
         "cloudmesh.ai.command.vm.doctor.get_active_provider",
         return_value=provider,
-    ), patch(
-        "cloudmesh.ai.command.vm.doctor.render_table"
-    ) as mock_render:
+    ), patch("cloudmesh.ai.command.vm.doctor.render_table") as mock_render:
         # ``--json`` forces JSON output; render_table should not be called.
         result = runner.invoke(doctor, ["--json"])
 

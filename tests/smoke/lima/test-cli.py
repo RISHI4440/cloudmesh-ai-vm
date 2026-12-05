@@ -12,6 +12,7 @@ import re
 import uuid
 
 import os
+
 os.environ["TERM"] = "dumb"
 
 import pytest
@@ -104,6 +105,7 @@ def test_lima_cli_lifecycle(runner, config):
     # 4. List VMs – ensure the newly‑created VM appears and capture the real name
     # -----------------------------------------------------------------
     from rich.text import Text
+
     with cli_step(f"Listing VMs to find {vm_name}", timer_name="list") as step:
         result = runner.invoke(vm.vm_group, ["list"], env=env)
         step.debug("Lima list output:", result)

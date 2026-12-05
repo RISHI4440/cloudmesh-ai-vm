@@ -16,4 +16,3 @@ def info_container(ctx: click.Context, name: str):
             console.print(f" {k}: [blue]{v}[/blue]")
     else:
         console.print(f"[red]Could not retrieve info for container {name}.[/red]")
-

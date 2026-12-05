@@ -14,9 +14,7 @@ class LocalBaseManager(CloudBaseManager, ABC):
     Standardizes CLI execution and common local VM operations.
     """
 
-    def _run_command(
-        self, command: list[str], stream: bool = False
-    ) -> subprocess.CompletedProcess:
+    def _run_command(self, command: list[str], stream: bool = False) -> subprocess.CompletedProcess:
         """
         Unified helper to run shell commands.
 
@@ -53,9 +51,7 @@ class LocalBaseManager(CloudBaseManager, ABC):
                     stderr=None,
                 )
             else:
-                return subprocess.run(
-                    command, capture_output=True, text=True, check=True
-                )
+                return subprocess.run(command, capture_output=True, text=True, check=True)
         except subprocess.CalledProcessError as e:
             logger.error(f"CLI command failed: {' '.join(command)} - {e.stderr}")
             raise e
@@ -105,9 +101,7 @@ class LocalBaseManager(CloudBaseManager, ABC):
                 return True
         return False
 
-    def upload_key(
-        self, key_path: str, key_name: str, vm_name: str | None = None
-    ) -> bool:
+    def upload_key(self, key_path: str, key_name: str, vm_name: str | None = None) -> bool:
         """
         Uploads a public key to the local VM.
         Implementation: Appends the key to ~/.ssh/authorized_keys via run_command.

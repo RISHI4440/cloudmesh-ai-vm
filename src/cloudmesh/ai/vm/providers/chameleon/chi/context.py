@@ -27,14 +27,9 @@ DEFAULT_AUTH_TYPE = "v3token"
 DEFAULT_NETWORK = "sharednet1"
 CONF_GROUP = "chi"
 RESOURCE_API_URL = os.getenv("CHI_RESOURCE_API_URL", "https://api.chameleoncloud.org")
-EDGE_RESOURCE_API_URL = os.getenv(
-    "EDGE_RESOURCE_API_URL", "https://chameleoncloud.org/edge-hw-discovery/devices"
-)
+EDGE_RESOURCE_API_URL = os.getenv("EDGE_RESOURCE_API_URL", "https://chameleoncloud.org/edge-hw-discovery/devices")
 DEFAULT_CLIENT_ID = "chi-cli-device-token"
-DEFAULT_DISCOVERY_ENDPOINT = (
-    "https://auth.chameleoncloud.org/auth/realms/chameleon"
-    "/.well-known/openid-configuration"
-)
+DEFAULT_DISCOVERY_ENDPOINT = "https://auth.chameleoncloud.org/auth/realms/chameleon" "/.well-known/openid-configuration"
 DEFAULT_PROTOCOL = "openid"
 DEFAULT_IDENTITY_PROVIDER = "chameleon"
 DEFAULT_SCOPE = "openid"
@@ -124,11 +119,7 @@ class _SessionWithAccessTokenRefresh(session.Session):
         # Session.request function is not enough because there are many other
         # points at which an authentication is performed (e.g., looking up an
         # endpoint.)
-        if (
-            auth
-            and isinstance(auth, OidcAccessToken)
-            and jupyterhub.is_jupyterhub_env()
-        ):
+        if auth and isinstance(auth, OidcAccessToken) and jupyterhub.is_jupyterhub_env():
             auth._access_token = None
             auth._expires_at = 0
             # Monkey-patch access_token to be @property dynamic lookup
@@ -151,9 +142,7 @@ def _auth_plugins():
 
 def _default_from_env(opts, group=None):
     def _default(opt):
-        all_opts = [opt] + (
-            getattr(opt, "deprecated_opts", getattr(opt, "deprecated", None)) or []
-        )
+        all_opts = [opt] + (getattr(opt, "deprecated_opts", getattr(opt, "deprecated", None)) or [])
         for o in all_opts:
             v = os.environ.get(f"OS_{o.name.replace('-', '_').upper()}")
             if v:
@@ -189,9 +178,7 @@ def _check_deprecated(key):
     if key not in deprecated_extra_opts:
         return key
 
-    LOG.warning(
-        f"Option '{key}' is deprecated; please use '{deprecated_extra_opts[key]}' instead."
-    )
+    LOG.warning(f"Option '{key}' is deprecated; please use '{deprecated_extra_opts[key]}' instead.")
     return deprecated_extra_opts[key]
 
 
@@ -393,11 +380,7 @@ def use_site(site_name: str) -> None:
 
     site = _sites.get(site_name)
     if not site:
-        raise CHIValueError(
-            f'No site named "{site_name}" exists! Possible values: , '.join(
-                _sites.keys()
-            )
-        )
+        raise CHIValueError(f'No site named "{site_name}" exists! Possible values: , '.join(_sites.keys()))
 
     _session = None
 
@@ -610,9 +593,7 @@ def choose_project() -> None:
     if _is_ipynb():
         projects = list_projects()
 
-        project_dropdown = widgets.Dropdown(
-            options=projects, description="Select Project"
-        )
+        project_dropdown = widgets.Dropdown(options=projects, description="Select Project")
 
         output = widgets.Output()
 
@@ -627,9 +608,7 @@ def choose_project() -> None:
 
         display(widgets.VBox([project_dropdown, output]))
     else:
-        print(
-            "Choose project feature is only available in Jupyter notebook environment."
-        )
+        print("Choose project feature is only available in Jupyter notebook environment.")
 
 
 def check_credentials() -> bool:
@@ -668,9 +647,7 @@ def set_log_level(level: str = "ERROR") -> None:
         openstack.enable_logging(debug=False, http_debug=False)
         LOG.setLevel(logging.ERROR)
     else:
-        raise CHIValueError(
-            "Invalid log level value, please choose between 'ERROR' and 'DEBUG'"
-        )
+        raise CHIValueError("Invalid log level value, please choose between 'ERROR' and 'DEBUG'")
 
 
 def session():
@@ -701,20 +678,12 @@ def session():
                 project_name=get("project_name"),
                 project_domain_name=get("project_domain_name"),
             )
-            sess = SessionLoader().load_from_conf_options(
-                cfg.CONF, CONF_GROUP, auth=plugin
-            )
-            _session = loading.load_adapter_from_conf_options(
-                cfg.CONF, CONF_GROUP, session=sess
-            )
+            sess = SessionLoader().load_from_conf_options(cfg.CONF, CONF_GROUP, auth=plugin)
+            _session = loading.load_adapter_from_conf_options(cfg.CONF, CONF_GROUP, session=sess)
         else:
             auth = loading.load_auth_from_conf_options(cfg.CONF, CONF_GROUP)
-            sess = SessionLoader().load_from_conf_options(
-                cfg.CONF, CONF_GROUP, auth=auth
-            )
-            _session = loading.load_adapter_from_conf_options(
-                cfg.CONF, CONF_GROUP, session=sess
-            )
+            sess = SessionLoader().load_from_conf_options(cfg.CONF, CONF_GROUP, auth=auth)
+            _session = loading.load_adapter_from_conf_options(cfg.CONF, CONF_GROUP, session=sess)
     return _session
 
 
@@ -734,9 +703,7 @@ def reset():
     _sites = {}
     _device_auth = False
     cfg.CONF.reset()
-    _set_auth_plugin(
-        os.getenv("OS_AUTH_TYPE", os.getenv("OS_AUTH_METHOD", DEFAULT_AUTH_TYPE))
-    )
+    _set_auth_plugin(os.getenv("OS_AUTH_TYPE", os.getenv("OS_AUTH_METHOD", DEFAULT_AUTH_TYPE)))
     _default_from_env(global_options, group=CONF_GROUP)
     for auth_plugin, opts in _auth_plugins():
         _default_from_env(opts, group=_auth_section(auth_plugin))

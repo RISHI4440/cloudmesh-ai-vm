@@ -53,9 +53,7 @@ def visualize_resources(leases: list[Lease]):
             G.add_node(node_name)
             node_positions[node_name] = (node_count, 0)
             node_colors.append(colors["node"])
-            node_labels[node_name] = (
-                f"Node\n{node_res.get('min', 'N/A')}-{node_res.get('max', 'N/A')}"
-            )
+            node_labels[node_name] = f"Node\n{node_res.get('min', 'N/A')}-{node_res.get('max', 'N/A')}"
             node_count += 1
 
         for net_res in lease.network_reservations:
@@ -79,9 +77,7 @@ def visualize_resources(leases: list[Lease]):
             G.add_node(device_name)
             node_positions[device_name] = (device_count, 3)
             node_colors.append(colors["device"])
-            node_labels[device_name] = (
-                f"Device\n{device_res.get('min', 'N/A')}-{device_res.get('max', 'N/A')}"
-            )
+            node_labels[device_name] = f"Device\n{device_res.get('min', 'N/A')}-{device_res.get('max', 'N/A')}"
             device_count += 1
 
     idle_resources = max(node_count, network_count, fip_count, device_count)
@@ -154,15 +150,11 @@ def create_container(
         Container: The created container object.
     """
     if get("region_name") != "CHI@Edge":
-        raise ResourceError(
-            "Launching containers is only supported on CHI@Edge, please launch servers or change site"
-        )
+        raise ResourceError("Launching containers is only supported on CHI@Edge, please launch servers or change site")
 
     lease = Lease(name=f"lease-{container_name}", duration=duration)
 
-    lease.add_device_reservation(
-        amount=1, machine_type=device_type, device_name=device_name
-    )
+    lease.add_device_reservation(amount=1, machine_type=device_type, device_name=device_name)
     lease.submit(idempotent=True)
 
     if show == "widget":
@@ -212,17 +204,13 @@ def create_server(
 
     """
     if get("region_name") == "CHI@Edge":
-        raise ResourceError(
-            "Launching servers is not supported on CHI@Edge, please launch containers or change site"
-        )
+        raise ResourceError("Launching servers is not supported on CHI@Edge, please launch containers or change site")
 
     if node_type is None:
         node_type = _get_user_input(options=get_node_types(), description="Node Type")
 
     if image_name is None:
-        image_name = _get_user_input(
-            options=[image.name for image in list_images()], description="Image"
-        )
+        image_name = _get_user_input(options=[image.name for image in list_images()], description="Image")
 
     lease = Lease(name=f"lease-{server_name}", duration=duration)
 

@@ -4,9 +4,7 @@ import sys
 import pytest
 import yaml
 
-sys.path.insert(
-    0, os.path.abspath(os.path.join(os.path.dirname(__file__), "../../src"))
-)
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "../../src")))
 
 from cloudmesh.ai.vm.factory import factory
 from cloudmesh.ai.vm.local.MultipassManager import Provider as MultipassProvider
@@ -24,9 +22,7 @@ def temp_config(tmp_path):
     config_file = config_dir / "config.yaml"
     config_data = {
         "username": "smoke_test_user",
-        "clouds": {
-            "multipass": {"image": "22.04", "cpus": 1, "memory": "1GiB", "disk": "5GiB"}
-        },
+        "clouds": {"multipass": {"image": "22.04", "cpus": 1, "memory": "1GiB", "disk": "5GiB"}},
     }
     with open(config_file, "w") as f:
         yaml.dump(config_data, f)
@@ -62,9 +58,7 @@ def test_multipass_lifecycle(temp_config):
     # Test List
     print("[Listing VMs]")
     vm_list = provider.list()
-    assert any(vm.get("name") == vm_name for vm in vm_list), (
-        f"VM {vm_name} not found in the list"
-    )
+    assert any(vm.get("name") == vm_name for vm in vm_list), f"VM {vm_name} not found in the list"
 
     # Test Stop
     print(f"[Stopping VM]: {vm_name}")

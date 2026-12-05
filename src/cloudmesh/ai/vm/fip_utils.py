@@ -16,7 +16,7 @@ from __future__ import annotations
 
 import random
 import time
-from typing import List, Optional
+from typing import List
 
 # The OpenStack SDK ``Connection`` class is only imported lazily inside the
 # functions to avoid pulling heavy dependencies when the module is imported on
@@ -84,9 +84,7 @@ def allocate_fip_with_retry(
             delay = base_delay * (2 ** (attempt - 1)) + random.uniform(0, 1)
             time.sleep(delay)
     # If we exit the loop without returning, raise the last exception.
-    raise RuntimeError(
-        f"Failed to allocate a new floating IP after {max_retries} attempts"
-    ) from last_error
+    raise RuntimeError(f"Failed to allocate a new floating IP after {max_retries} attempts") from last_error
 
 
 def release_fip(conn, fip) -> None:

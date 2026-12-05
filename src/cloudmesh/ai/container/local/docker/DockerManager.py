@@ -43,7 +43,6 @@ class DockerManager(CloudBaseManager):
             for c in containers
         ]
 
-
     def start(
         self,
         name: str | None = None,
@@ -130,13 +129,10 @@ class DockerManager(CloudBaseManager):
         try:
             container = self.client.containers.get(name)
             attrs = container.attrs
-            ip = (
-                attrs["NetworkSettings"]["IPAddress"]
-                or next(
-                    iter(attrs["NetworkSettings"]["Networks"].values()),
-                    {},
-                ).get("IPAddress", "N/A")
-            )
+            ip = attrs["NetworkSettings"]["IPAddress"] or next(
+                iter(attrs["NetworkSettings"]["Networks"].values()),
+                {},
+            ).get("IPAddress", "N/A")
             return {
                 "name": attrs.get("Name"),
                 "id": attrs.get("Id"),
@@ -153,6 +149,7 @@ class DockerManager(CloudBaseManager):
         if not self.client or not name:
             return False
         import subprocess
+
         try:
             subprocess.run(["docker", "exec", "-it", name, "/bin/bash"], check=True)
             return True
@@ -247,10 +244,7 @@ class DockerManager(CloudBaseManager):
         if not self.client:
             return []
         containers = self.client.containers.list()
-        return [
-            {"name": c.name, "ip": self.get_container_ip(c.name) or "N/A"}
-            for c in containers
-        ]
+        return [{"name": c.name, "ip": self.get_container_ip(c.name) or "N/A"} for c in containers]
 
     def create_network(self, name: str) -> bool:
         """Create a Docker network."""
@@ -285,6 +279,7 @@ class DockerManager(CloudBaseManager):
         except Exception as e:
             logger.error(f"Error deleting network {name}: {e}")
             return False
+
 
 # Compatibility alias
 Docker = DockerManager

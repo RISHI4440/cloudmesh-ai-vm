@@ -11,35 +11,35 @@ all: ## Run all smoke tests
 
 # Run Multipass smoke tests
 multipass: ## Run Multipass smoke tests
-	OS_CLOUD=multipass python3 -m pytest -s -vv test-multipass-cli.py 
+	OS_CLOUD=multipass python3 -m pytest -s -vv test-multipass-cli.py
 	#OS_CLOUD=multipass python3 -m pytest -s -vv "test_lifecycle_unified.py::test_provider_lifecycle[multipass]"
 
 # Run Lima smoke tests
 lima: ## Run Lima smoke tests
-	OS_CLOUD=lima python3 -m pytest -s -vv test-lima-cli.py 
+	OS_CLOUD=lima python3 -m pytest -s -vv test-lima-cli.py
 	# OS_CLOUD=lima python3 -m pytest -s -vv "test_lifecycle_unified.py::test_provider_lifecycle[lima]"
 
 # Run Chameleon smoke tests
 chameleon: ## Run Chameleon smoke tests
 	# OS_CLOUD=chameleon python3 -m pytest -s -vv test-chameleon-cli.py test-chameleon-smoke.py "test_lifecycle_unified.py::test_provider_lifecycle[chameleon]"
-	OS_CLOUD=chameleon python3 -m pytest -s -vv test-chameleon-cli.py 
+	OS_CLOUD=chameleon python3 -m pytest -s -vv test-chameleon-cli.py
 	# OS_CLOUD=chameleon python3 -m pytest -s -vv "test_lifecycle_unified.py::test_provider_lifecycle[chameleon]"
 
 
 # Run Jetstream smoke tests
 jetstream: ## Run Jetstream smoke tests
-	OS_CLOUD=jetstream python3 -m pytest -s -vv test-jetstream-cli.py 
+	OS_CLOUD=jetstream python3 -m pytest -s -vv test-jetstream-cli.py
 	# OS_CLOUD=jetstream python3 -m pytest -s -vv "test_lifecycle_unified.py::test_provider_lifecycle[jetstream]"
 
 
 # Run VirtualBox smoke tests
 vbox: ## Run VirtualBox smoke tests
-	OS_CLOUD=vbox python3 -m pytest -s -vv test-vbox-cli.py 
+	OS_CLOUD=vbox python3 -m pytest -s -vv test-vbox-cli.py
 	# OS_CLOUD=vbox python3 -m pytest -s -vv "test_lifecycle_unified.py::test_provider_lifecycle[vbox]"
 
 # Run WSL2 smoke tests
 wsl2: ## Run WSL2 smoke tests
-	OS_CLOUD=wsl2 python3 -m pytest -s -vv test-wsl2-cli.py 
+	OS_CLOUD=wsl2 python3 -m pytest -s -vv test-wsl2-cli.py
 	OS_CLOUD=wsl2 python3 -m pytest -s -vv "test_lifecycle_unified.py::test_provider_lifecycle[wsl2]"
 
 # Clean up cache files

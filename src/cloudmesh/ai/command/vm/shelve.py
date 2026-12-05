@@ -44,9 +44,7 @@ def shelve(
     shelved_count = 0
     for vm_name in vms_to_shelve:
         if provider.shelve(vm_name):
-            console.print(
-                f"Successfully shelved VM [bold green]{vm_name}[/bold green]."
-            )
+            console.print(f"Successfully shelved VM [bold green]{vm_name}[/bold green].")
             shelved_count += 1
         else:
             console.print(f"[red]Failed to shelve VM {vm_name}.[/red]")

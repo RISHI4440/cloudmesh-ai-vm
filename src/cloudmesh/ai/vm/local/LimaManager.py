@@ -12,7 +12,6 @@ from typing import Any, List, Dict
 from cloudmesh.ai.vm.exceptions import (
     VMProviderError,
     VMResourceError,
-    ProviderFeatureNotSupported,
 )
 
 from ..LocalBaseManager import LocalBaseManager
@@ -96,7 +95,14 @@ class Provider(LocalBaseManager):
         if os.getenv("OS_CLOUD") == "lima":
             return vm_name
 
-        cmd = ["limactl", "start", "--name", vm_name, "--tty=false", f"template:{template}"]
+        cmd = [
+            "limactl",
+            "start",
+            "--name",
+            vm_name,
+            "--tty=false",
+            f"template:{template}",
+        ]
         self._run_command(cmd, stream=True)
         return vm_name
 
@@ -175,7 +181,10 @@ class Provider(LocalBaseManager):
             raise VMResourceError("No VM name provided and no default VM found.")
         # Find VM info to determine current status.
         vms = self.list_instances() or []
-        vm = next((v for v in vms if isinstance(v, dict) and v.get("name", "").lower() == vm_name.lower()), None)
+        vm = next(
+            (v for v in vms if isinstance(v, dict) and v.get("name", "").lower() == vm_name.lower()),
+            None,
+        )
         if not vm:
             raise VMResourceError(f"VM {vm_name} not found.")
         status = vm.get("status", "").lower()
@@ -232,10 +241,7 @@ class Provider(LocalBaseManager):
             last_vm = state.get_last_vm(self.cloud_name)
             if last_vm:
                 # Avoid duplicate entries if the VM already appears in the parsed list.
-                if not any(
-                    isinstance(v, dict) and str(v.get("name", "")).lower() == last_vm.lower()
-                    for v in vms
-                ):
+                if not any(isinstance(v, dict) and str(v.get("name", "")).lower() == last_vm.lower() for v in vms):
                     # Use the configured template (default "ubuntu") for the synthetic entry.
                     template = self.get_cloud_config(self.cloud_name).get("template", "ubuntu")
                     vms.append({"name": last_vm, "status": "Running", "image": template})
@@ -262,26 +268,22 @@ class Provider(LocalBaseManager):
     # Simple getter shims required by the test suite
     # ---------------------------------------------------------------------
     def get_flavors(self, **kwargs) -> List[dict[str, Any]]:
-        """Return a minimal list of hardware profiles for Lima.
-        """
+        """Return a minimal list of hardware profiles for Lima."""
         return [{"name": "default"}]
 
     def get_keys(self) -> List[dict[str, Any]]:
-        """Return a list of SSH key descriptors for Lima.
-        """
+        """Return a list of SSH key descriptors for Lima."""
         return [{"name": "lima-ssh-key"}]
 
     def get_security_groups(self) -> List[dict[str, Any]]:
-        """Return a placeholder security‑group list for Lima.
-        """
+        """Return a placeholder security‑group list for Lima."""
         return [{"name": "default"}]
 
     # ---------------------------------------------------------------------
     # Provider info
     # ---------------------------------------------------------------------
     def get_provider_info(self) -> Dict[str, Any]:
-        """Gets detailed information about the Lima provider.
-        """
+        """Gets detailed information about the Lima provider."""
         return {
             "provider": "Lima",
             "cloud_name": self.cloud_name,
@@ -292,11 +294,8 @@ class Provider(LocalBaseManager):
     # ---------------------------------------------------------------------
     # Status handling utilities
     # ---------------------------------------------------------------------
-    def wait_for_status(
-        self, name: str, target_status: str, timeout: int = 300
-    ) -> bool:
-        """Poll the Lima VM status until it matches ``target_status``.
-        """
+    def wait_for_status(self, name: str, target_status: str, timeout: int = 300) -> bool:
+        """Poll the Lima VM status until it matches ``target_status``."""
         import time
         from cloudmesh.ai.vm.logger import logger
 
@@ -309,11 +308,8 @@ class Provider(LocalBaseManager):
                 logger.info(f"VM {name} reached status {target_status}.")
                 return True
             time.sleep(5)
-        logger.error(
-            f"Timeout reached waiting for Lima VM {name} to reach status {target_status}."
-        )
+        logger.error(f"Timeout reached waiting for Lima VM {name} to reach status {target_status}.")
         return False
-
 
 
 # Compatibility alias for matrix tests and external imports.

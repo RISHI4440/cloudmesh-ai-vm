@@ -11,7 +11,6 @@ from cloudmesh.ai.command._shared.context import (
 )
 from cloudmesh.ai.command._shared.exceptions import (
     VMCommandError,
-    VMFeatureNotSupported,
 )
 from cloudmesh.ai.vm.exceptions import ProviderFeatureNotSupported
 
@@ -34,7 +33,13 @@ from cloudmesh.ai.vm.exceptions import ProviderFeatureNotSupported
 )
 @vm_options
 @click.pass_context
-def console_cmd(ctx: click.Context, name: str | None = None, console_type: str = "text", follow: bool = False, **kwargs):
+def console_cmd(
+    ctx: click.Context,
+    name: str | None = None,
+    console_type: str = "text",
+    follow: bool = False,
+    **kwargs,
+):
     """Open an interactive console to a VM.
 
     By default (``--type text``) the command prints the VM's serial/text console
@@ -49,14 +54,17 @@ def console_cmd(ctx: click.Context, name: str | None = None, console_type: str =
 
     try:
         console_output = provider.get_console(vm_name, console_type=console_type)
-    except ProviderFeatureNotSupported as e:
+    except ProviderFeatureNotSupported:
         # Provider explicitly indicates the feature is not available – fall back
         # to an SSH session (the existing interactive console experience).
+        # Split the message to keep each line under the length limit
         rich_console.print(
-            f"[yellow]Console type '{console_type}' not supported for provider '{provider.cloud_name}'. Falling back to SSH.[/yellow]"
+            f"[yellow]Console type '{console_type}' not supported for provider "
+            f"'{provider.cloud_name}'. Falling back to SSH.[/yellow]"
         )
         # Re‑use the existing SSH command implementation.
         from cloudmesh.ai.command.vm.ssh import ssh as ssh_cmd
+
         ctx.invoke(ssh_cmd, name=vm_name)
         return
     except Exception as e:
@@ -99,5 +107,7 @@ def console_cmd(ctx: click.Context, name: str | None = None, console_type: str =
             time.sleep(2)
     except KeyboardInterrupt:
         rich_console.print("\n[yellow]Stopped following console output.[/yellow]")
+
+
 # Export the command for the dynamic loading (consistent with other commands)
 cmd = console_cmd

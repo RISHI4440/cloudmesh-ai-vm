@@ -30,7 +30,5 @@ class ComplianceHelper:
         """
         assert isinstance(result, list), f"Expected list, got {type(result)}"
         for item in result:
-            assert isinstance(item, dict), (
-                f"Expected list item to be dict, got {type(item)}"
-            )
+            assert isinstance(item, dict), f"Expected list item to be dict, got {type(item)}"
             assert item_key in item, f"Expected dict item to contain key '{item_key}'"

@@ -35,9 +35,7 @@ def test_assign_public_ip_updates_existing_vm_nic():
     provider.cloud_name = "azure"
     provider.driver = MagicMock()
 
-    provider.get_cloud_config = MagicMock(
-        return_value={"resource_group": "rg-test", "subnet": "subnet-123"}
-    )
+    provider.get_cloud_config = MagicMock(return_value={"resource_group": "rg-test", "subnet": "subnet-123"})
 
     nic_id = (
         "/subscriptions/sub-test/resourceGroups/rg-network/"
@@ -48,13 +46,7 @@ def test_assign_public_ip_updates_existing_vm_nic():
         id="vm-123",
         name="test-vm",
         public_ips=[],
-        extra={
-            "properties": {
-                "networkProfile": {
-                    "networkInterfaces": [{"id": nic_id}]
-                }
-            }
-        },
+        extra={"properties": {"networkProfile": {"networkInterfaces": [{"id": nic_id}]}}},
     )
 
     nic = SimpleNamespace(
@@ -75,8 +67,7 @@ def test_assign_public_ip_updates_existing_vm_nic():
     )
 
     public_ip = SimpleNamespace(
-        id="/subscriptions/sub-test/resourceGroups/rg-test/"
-           "providers/Microsoft.Network/publicIPAddresses/pip-test",
+        id="/subscriptions/sub-test/resourceGroups/rg-test/" "providers/Microsoft.Network/publicIPAddresses/pip-test",
         name="pip-test",
         extra={"ipAddress": "203.0.113.10"},
     )
@@ -85,9 +76,7 @@ def test_assign_public_ip_updates_existing_vm_nic():
 
     provider.get_vm = MagicMock(return_value=node)
     updated_nic = deepcopy(nic)
-    updated_nic.extra["ipConfigurations"][0]["properties"][
-        "publicIPAddress"
-    ] = {"id": public_ip.id}
+    updated_nic.extra["ipConfigurations"][0]["properties"]["publicIPAddress"] = {"id": public_ip.id}
 
     provider.driver.ex_get_nic.side_effect = [nic, updated_nic]
     provider.driver.ex_create_public_ip.return_value = public_ip
@@ -120,26 +109,17 @@ def test_assign_public_ip_cleans_up_after_nic_update_failure():
     provider = AzureProvider.__new__(AzureProvider)
     provider.cloud_name = "azure"
     provider.driver = MagicMock()
-    provider.get_cloud_config = MagicMock(
-        return_value={"resource_group": "rg-test", "subnet": "subnet-123"}
-    )
+    provider.get_cloud_config = MagicMock(return_value={"resource_group": "rg-test", "subnet": "subnet-123"})
 
     nic_id = (
-        "/subscriptions/sub-test/resourceGroups/rg-test/"
-        "providers/Microsoft.Network/networkInterfaces/nic-existing"
+        "/subscriptions/sub-test/resourceGroups/rg-test/" "providers/Microsoft.Network/networkInterfaces/nic-existing"
     )
 
     node = SimpleNamespace(
         id="vm-123",
         name="test-vm",
         public_ips=[],
-        extra={
-            "properties": {
-                "networkProfile": {
-                    "networkInterfaces": [{"id": nic_id}]
-                }
-            }
-        },
+        extra={"properties": {"networkProfile": {"networkInterfaces": [{"id": nic_id}]}}},
     )
 
     nic = SimpleNamespace(
@@ -160,10 +140,7 @@ def test_assign_public_ip_cleans_up_after_nic_update_failure():
     )
 
     public_ip = SimpleNamespace(
-        id=(
-            "/subscriptions/sub-test/resourceGroups/rg-test/"
-            "providers/Microsoft.Network/publicIPAddresses/pip-test"
-        ),
+        id=("/subscriptions/sub-test/resourceGroups/rg-test/" "providers/Microsoft.Network/publicIPAddresses/pip-test"),
         name="pip-test",
         extra={"ipAddress": "203.0.113.10"},
     )
@@ -172,9 +149,7 @@ def test_assign_public_ip_cleans_up_after_nic_update_failure():
     provider.driver.ex_get_nic.return_value = nic
     provider.driver.ex_create_public_ip.return_value = public_ip
     _configure_public_ip_mocks(provider, public_ip)
-    provider.driver.ex_update_nic_properties.side_effect = RuntimeError(
-        "Simulated NIC update failure"
-    )
+    provider.driver.ex_update_nic_properties.side_effect = RuntimeError("Simulated NIC update failure")
     provider.driver.ex_delete_public_ip.return_value = True
 
     # Azure confirms that the failed update did not attach the public IP.
@@ -189,36 +164,26 @@ def test_assign_public_ip_cleans_up_after_nic_update_failure():
     provider.driver.ex_destroy_nic.assert_not_called()
 
 
-
 def test_release_managed_public_ip_detaches_before_deletion():
     """Release must detach a managed IP before deleting its resource."""
     provider = AzureProvider.__new__(AzureProvider)
     provider.cloud_name = "azure"
     provider.driver = MagicMock()
-    provider.get_cloud_config = MagicMock(
-        return_value={"resource_group": "rg-test"}
-    )
+    provider.get_cloud_config = MagicMock(return_value={"resource_group": "rg-test"})
 
     nic_id = (
         "/subscriptions/sub-test/resourceGroups/rg-network/"
         "providers/Microsoft.Network/networkInterfaces/nic-existing"
     )
     public_ip_id = (
-        "/subscriptions/sub-test/resourceGroups/rg-test/"
-        "providers/Microsoft.Network/publicIPAddresses/pip-test"
+        "/subscriptions/sub-test/resourceGroups/rg-test/" "providers/Microsoft.Network/publicIPAddresses/pip-test"
     )
 
     node = SimpleNamespace(
         id="vm-123",
         name="test-vm",
         public_ips=["203.0.113.10"],
-        extra={
-            "properties": {
-                "networkProfile": {
-                    "networkInterfaces": [{"id": nic_id}]
-                }
-            }
-        },
+        extra={"properties": {"networkProfile": {"networkInterfaces": [{"id": nic_id}]}}},
     )
 
     nic = SimpleNamespace(
@@ -244,9 +209,7 @@ def test_release_managed_public_ip_detaches_before_deletion():
         name="pip-test",
         extra={
             "ipAddress": "203.0.113.10",
-            "ipConfiguration": {
-                "id": f"{nic_id}/ipConfigurations/primary"
-            },
+            "ipConfiguration": {"id": f"{nic_id}/ipConfigurations/primary"},
         },
     )
 
@@ -297,12 +260,8 @@ def test_release_managed_public_ip_detaches_before_deletion():
     def update_nic(*, network_interface, resource_group, properties):
         assert network_interface is nic
         assert resource_group == "rg-network"
-        assert "publicIPAddress" not in (
-            properties["ipConfigurations"][0]["properties"]
-        )
-        assert properties["ipConfigurations"][0]["properties"]["subnet"] == {
-            "id": "subnet-123"
-        }
+        assert "publicIPAddress" not in (properties["ipConfigurations"][0]["properties"])
+        assert properties["ipConfigurations"][0]["properties"]["subnet"] == {"id": "subnet-123"}
         events.append("detach")
         return nic
 
@@ -323,6 +282,7 @@ def test_release_managed_public_ip_detaches_before_deletion():
     assert nic.extra == original_properties
     provider.driver.ex_create_network_interface.assert_not_called()
 
+
 def test_release_refuses_unmanaged_public_ip():
     """Never detach or delete an Azure public IP without ownership evidence."""
     import pytest
@@ -332,30 +292,20 @@ def test_release_refuses_unmanaged_public_ip():
     provider = AzureProvider.__new__(AzureProvider)
     provider.cloud_name = "azure"
     provider.driver = MagicMock()
-    provider.get_cloud_config = MagicMock(
-        return_value={"resource_group": "rg-test"}
-    )
+    provider.get_cloud_config = MagicMock(return_value={"resource_group": "rg-test"})
 
     nic_id = (
-        "/subscriptions/sub-test/resourceGroups/rg-test/"
-        "providers/Microsoft.Network/networkInterfaces/nic-existing"
+        "/subscriptions/sub-test/resourceGroups/rg-test/" "providers/Microsoft.Network/networkInterfaces/nic-existing"
     )
     public_ip_id = (
-        "/subscriptions/sub-test/resourceGroups/rg-test/"
-        "providers/Microsoft.Network/publicIPAddresses/external-ip"
+        "/subscriptions/sub-test/resourceGroups/rg-test/" "providers/Microsoft.Network/publicIPAddresses/external-ip"
     )
 
     node = SimpleNamespace(
         id="vm-123",
         name="test-vm",
         public_ips=["203.0.113.10"],
-        extra={
-            "properties": {
-                "networkProfile": {
-                    "networkInterfaces": [{"id": nic_id}]
-                }
-            }
-        },
+        extra={"properties": {"networkProfile": {"networkInterfaces": [{"id": nic_id}]}}},
     )
 
     nic = SimpleNamespace(
@@ -411,30 +361,20 @@ def test_assign_does_not_delete_ip_when_failed_update_attached_it():
     provider = AzureProvider.__new__(AzureProvider)
     provider.cloud_name = "azure"
     provider.driver = MagicMock()
-    provider.get_cloud_config = MagicMock(
-        return_value={"resource_group": "rg-test", "subnet": "subnet-123"}
-    )
+    provider.get_cloud_config = MagicMock(return_value={"resource_group": "rg-test", "subnet": "subnet-123"})
 
     nic_id = (
-        "/subscriptions/sub-test/resourceGroups/rg-test/"
-        "providers/Microsoft.Network/networkInterfaces/nic-existing"
+        "/subscriptions/sub-test/resourceGroups/rg-test/" "providers/Microsoft.Network/networkInterfaces/nic-existing"
     )
     public_ip_id = (
-        "/subscriptions/sub-test/resourceGroups/rg-test/"
-        "providers/Microsoft.Network/publicIPAddresses/pip-test"
+        "/subscriptions/sub-test/resourceGroups/rg-test/" "providers/Microsoft.Network/publicIPAddresses/pip-test"
     )
 
     node = SimpleNamespace(
         id="vm-123",
         name="test-vm",
         public_ips=[],
-        extra={
-            "properties": {
-                "networkProfile": {
-                    "networkInterfaces": [{"id": nic_id}]
-                }
-            }
-        },
+        extra={"properties": {"networkProfile": {"networkInterfaces": [{"id": nic_id}]}}},
     )
 
     original_nic = SimpleNamespace(
@@ -484,9 +424,7 @@ def test_assign_does_not_delete_ip_when_failed_update_attached_it():
     provider.driver.ex_create_public_ip.return_value = public_ip
     _configure_public_ip_mocks(provider, public_ip)
     provider.driver.ex_get_public_ip.return_value = public_ip
-    provider.driver.ex_update_nic_properties.side_effect = RuntimeError(
-        "Simulated NIC update failure"
-    )
+    provider.driver.ex_update_nic_properties.side_effect = RuntimeError("Simulated NIC update failure")
 
     with pytest.raises(VMProviderError, match="Simulated NIC update failure"):
         provider.assign_floating_ip("test-vm")
@@ -502,12 +440,10 @@ def test_cleanup_returns_false_when_azure_deletion_fails():
     provider.driver = MagicMock()
 
     nic_id = (
-        "/subscriptions/sub-test/resourceGroups/rg-test/"
-        "providers/Microsoft.Network/networkInterfaces/nic-existing"
+        "/subscriptions/sub-test/resourceGroups/rg-test/" "providers/Microsoft.Network/networkInterfaces/nic-existing"
     )
     public_ip_id = (
-        "/subscriptions/sub-test/resourceGroups/rg-test/"
-        "providers/Microsoft.Network/publicIPAddresses/pip-test"
+        "/subscriptions/sub-test/resourceGroups/rg-test/" "providers/Microsoft.Network/publicIPAddresses/pip-test"
     )
 
     nic = SimpleNamespace(

@@ -76,20 +76,16 @@ def synthetic_ip_pair(mode: str = "private") -> Tuple[str, str]:
             PRIVATE_BLOCKS
             + TESTNET_BLOCKS
             + [
-                ipaddress.IPv4Network("127.0.0.0/8"),   # loop‑back
-                ipaddress.IPv4Network("224.0.0.0/4"),   # multicast
+                ipaddress.IPv4Network("127.0.0.0/8"),  # loop‑back
+                ipaddress.IPv4Network("224.0.0.0/4"),  # multicast
                 ipaddress.IPv4Network("169.254.0.0/16"),  # link‑local
-                ipaddress.IPv4Network("240.0.0.0/4"),   # reserved/experimental
+                ipaddress.IPv4Network("240.0.0.0/4"),  # reserved/experimental
             ]
         )
         # ``0.0.0.0/0`` represents the whole IPv4 address space.
         all_space = ipaddress.IPv4Network("0.0.0.0/0")
         # Generate sub‑nets of size /8 and filter out any that are fully excluded.
-        pools = [
-            net
-            for net in all_space.subnets(new_prefix=8)
-            if not any(net.subnet_of(exc) for exc in excluded)
-        ]
+        pools = [net for net in all_space.subnets(new_prefix=8) if not any(net.subnet_of(exc) for exc in excluded)]
     else:
         raise ValueError(f"Unsupported synthetic‑IP mode: {mode!r}")
 

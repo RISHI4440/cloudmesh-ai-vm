@@ -48,9 +48,7 @@ def test_start_import(provider):
     result = provider.start(name="NewDistro")
 
     assert result == "NewDistro"
-    provider._run_command.assert_any_call(
-        ["wsl", "--import", "NewDistro", "C:\\WSL", "/path/to/rootfs.tar"]
-    )
+    provider._run_command.assert_any_call(["wsl", "--import", "NewDistro", "C:\\WSL", "/path/to/rootfs.tar"])
     provider._run_command.assert_any_call(["wsl", "-d", "NewDistro"])
 
 
@@ -58,18 +56,14 @@ def test_stop_success(provider):
     with patch.object(provider, "exists", return_value=True):
         provider._run_command.return_value = MagicMock(stdout="Stopped", returncode=0)
         assert provider.stop(name="test-distro") is True
-        provider._run_command.assert_called_once_with(
-            ["wsl", "--terminate", "test-distro"]
-        )
+        provider._run_command.assert_called_once_with(["wsl", "--terminate", "test-distro"])
 
 
 def test_delete_success(provider):
     with patch.object(provider, "exists", return_value=True):
         provider._run_command.return_value = MagicMock(stdout="Deleted", returncode=0)
         assert provider.delete(name="test-distro") is True
-        provider._run_command.assert_called_once_with(
-            ["wsl", "--unregister", "test-distro"]
-        )
+        provider._run_command.assert_called_once_with(["wsl", "--unregister", "test-distro"])
 
 
 def test_list_parsing(provider):
@@ -89,9 +83,7 @@ def test_list_parsing(provider):
 def test_login(provider):
     provider._run_command.return_value = MagicMock(returncode=0)
     assert provider.login(name="test-distro") is True
-    provider._run_command.assert_called_once_with(
-        ["wsl", "-d", "test-distro"], stream=True
-    )
+    provider._run_command.assert_called_once_with(["wsl", "-d", "test-distro"], stream=True)
 
 
 def test_link_ssh_dir_success(provider):
@@ -108,7 +100,6 @@ def test_link_ssh_dir_success(provider):
             ["wsl", "-d", "test-distro", "-u", "root", "sh", "-c", expected_cmd]
         )
 
-
         provider._run_command.assert_any_call(
             [
                 "wsl",
@@ -123,6 +114,8 @@ def test_link_ssh_dir_success(provider):
         )
 
         assert provider._run_command.call_count == 2
+
+
 def test_link_ssh_dir_missing_config(provider):
     provider.config = {"clouds": {"wsl2": {}}}  # Empty config
     assert provider.link_ssh_dir(name="test-distro") is False

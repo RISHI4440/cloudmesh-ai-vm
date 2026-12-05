@@ -28,9 +28,7 @@ def parse_relative_offset(offset_str: str) -> timedelta:
     elif unit == "d":
         return timedelta(days=value)
 
-    raise click.BadParameter(
-        f"Unsupported time unit '{unit}'. Use 'm' for minutes, 'h' for hours, or 'd' for days."
-    )
+    raise click.BadParameter(f"Unsupported time unit '{unit}'. Use 'm' for minutes, 'h' for hours, or 'd' for days.")
 
 
 @click.command()
@@ -66,9 +64,7 @@ def duration(
 
     # Verify provider supports reservations
     if not hasattr(provider, "create_reservation"):
-        raise VMCommandError(
-            f"The active provider '{provider.cloud_name}' does not support reservations."
-        )
+        raise VMCommandError(f"The active provider '{provider.cloud_name}' does not support reservations.")
 
     # Calculate start and end dates
     now = datetime.now()
@@ -96,9 +92,7 @@ def duration(
         start_date=start_date_str,
         end_date=end_date_str,
     ):
-        console.print(
-            f"Successfully created reservation [bold green]{name}[/bold green]."
-        )
+        console.print(f"Successfully created reservation [bold green]{name}[/bold green].")
     else:
         raise VMCommandError(f"Failed to create reservation '{name}'.")
 

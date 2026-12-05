@@ -7,9 +7,7 @@ import warnings
 import yaml
 
 # Suppress the specific neutronclient deprecation warning globally in this module
-warnings.filterwarnings(
-    "ignore", message=".*python binding code in neutronclient is deprecated.*"
-)
+warnings.filterwarnings("ignore", message=".*python binding code in neutronclient is deprecated.*")
 
 # Also suppress via logging in case the library uses logging.warning
 logging.getLogger("neutronclient").setLevel(logging.ERROR)
@@ -26,6 +24,7 @@ from typing import Any
 # during module load. It will be replaced by a ``MagicMock`` in the unit tests.
 chi = None
 import humanize
+
 # Added import for endpoint validation exception. The OpenStack SDK and manager
 # are imported lazily inside ``start`` to avoid heavy imports during module load.
 from keystoneauth1.exceptions.catalog import EndpointNotFound
@@ -83,11 +82,7 @@ class Provider(CloudBaseManager):
                 for res_type in res_types:
                     reservations = getattr(l, res_type, [])
                     for res in reservations:
-                        r_id = (
-                            res.get("id")
-                            if isinstance(res, dict)
-                            else getattr(res, "id", None)
-                        )
+                        r_id = res.get("id") if isinstance(res, dict) else getattr(res, "id", None)
                         if r_id == reservation_id:
 
                             def get_val(obj, key, default="N/A"):
@@ -107,9 +102,7 @@ class Provider(CloudBaseManager):
                                     "id": get_val(res, "id"),
                                     "resource_type": get_val(res, "resource_type"),
                                     "status": get_val(res, "status"),
-                                    "resource_properties": get_val(
-                                        res, "resource_properties"
-                                    ),
+                                    "resource_properties": get_val(res, "resource_properties"),
                                     "amount": get_val(res, "amount"),
                                 },
                             }
@@ -135,38 +128,36 @@ class Provider(CloudBaseManager):
 
             sg_details = []
             for sg in sgs:
-                name = (
-                    sg.get("name")
-                    if isinstance(sg, dict)
-                    else getattr(sg, "name", str(sg))
-                )
+                name = sg.get("name") if isinstance(sg, dict) else getattr(sg, "name", str(sg))
                 try:
                     result = chi.network.neutron().list_security_group_rules(name)
-                    rules = (
-                        result.get("security_group_rules", [])
-                        if isinstance(result, dict)
-                        else result
-                    )
+                    rules = result.get("security_group_rules", []) if isinstance(result, dict) else result
 
                     seen_rules = set()
                     unique_rules = []
                     for r in rules:
                         rule_data = {
-                            "protocol": r.get("protocol")
-                            if isinstance(r, dict)
-                            else getattr(r, "protocol", "Unknown"),
-                            "port_range_min": r.get("port_range_min")
-                            if isinstance(r, dict)
-                            else getattr(r, "port_range_min", "Unknown"),
-                            "port_range_max": r.get("port_range_max")
-                            if isinstance(r, dict)
-                            else getattr(r, "port_range_max", "Unknown"),
-                            "remote_ip": r.get("remote_ip_prefix")
-                            if isinstance(r, dict)
-                            else getattr(r, "remote_ip_prefix", "Unknown"),
-                            "direction": r.get("direction")
-                            if isinstance(r, dict)
-                            else getattr(r, "direction", "Unknown"),
+                            "protocol": (
+                                r.get("protocol") if isinstance(r, dict) else getattr(r, "protocol", "Unknown")
+                            ),
+                            "port_range_min": (
+                                r.get("port_range_min")
+                                if isinstance(r, dict)
+                                else getattr(r, "port_range_min", "Unknown")
+                            ),
+                            "port_range_max": (
+                                r.get("port_range_max")
+                                if isinstance(r, dict)
+                                else getattr(r, "port_range_max", "Unknown")
+                            ),
+                            "remote_ip": (
+                                r.get("remote_ip_prefix")
+                                if isinstance(r, dict)
+                                else getattr(r, "remote_ip_prefix", "Unknown")
+                            ),
+                            "direction": (
+                                r.get("direction") if isinstance(r, dict) else getattr(r, "direction", "Unknown")
+                            ),
                         }
                         for key, val in rule_data.items():
                             if val is None:
@@ -177,9 +168,7 @@ class Provider(CloudBaseManager):
                             unique_rules.append(rule_data)
                     sg_details.append({"name": name, "rules": unique_rules})
                 except Exception as e:
-                    sg_details.append(
-                        {"name": name, "error": f"Could not fetch rules: {e}"}
-                    )
+                    sg_details.append({"name": name, "error": f"Could not fetch rules: {e}"})
             return sg_details
         except Exception as e:
             return {"error": f"Could not fetch security groups: {e}"}
@@ -230,9 +219,11 @@ class Provider(CloudBaseManager):
             for _sub in ("server", "network", "lease", "image", "keypair"):
                 if not hasattr(chi, _sub):
                     try:
-                        setattr(chi, _sub, importlib.import_module(
-                            f"cloudmesh.ai.vm.providers.chameleon.chi.{_sub}"
-                        ))
+                        setattr(
+                            chi,
+                            _sub,
+                            importlib.import_module(f"cloudmesh.ai.vm.providers.chameleon.chi.{_sub}"),
+                        )
                     except Exception:
                         # If a particular submodule cannot be imported (e.g., optional
                         # dependency missing), we simply skip it – the provider will
@@ -278,9 +269,7 @@ class Provider(CloudBaseManager):
                     if hasattr(v, "__dict__") or isinstance(v, (set, complex)):
                         cleaned_attrs[k] = str(v)
                     elif isinstance(v, list):
-                        cleaned_attrs[k] = [
-                            str(i) if hasattr(i, "__dict__") else i for i in v
-                        ]
+                        cleaned_attrs[k] = [str(i) if hasattr(i, "__dict__") else i for i in v]
                     else:
                         cleaned_attrs[k] = v
 
@@ -301,15 +290,9 @@ class Provider(CloudBaseManager):
 
                 # Enhance Provider Info with Flavor details from resource_properties
                 if reservation_info and "reservation" in reservation_info:
-                    res_props_raw = reservation_info["reservation"].get(
-                        "resource_properties", "{}"
-                    )
+                    res_props_raw = reservation_info["reservation"].get("resource_properties", "{}")
                     try:
-                        res_props = (
-                            json.loads(res_props_raw)
-                            if isinstance(res_props_raw, str)
-                            else res_props_raw
-                        )
+                        res_props = json.loads(res_props_raw) if isinstance(res_props_raw, str) else res_props_raw
                         info["Flavor"] = {
                             "id": res_props.get("id"),
                             "name": res_props.get("name"),
@@ -346,26 +329,18 @@ class Provider(CloudBaseManager):
                             elif proto == "icmp" and p_min == "Any" and remote == "Any":
                                 summary = f"ICMP {direction}"
                             elif proto == "tcp" and p_min == "22" and p_max == "22":
-                                remote_label = (
-                                    "All" if remote in ["0.0.0.0/0", "Any"] else remote
-                                )
+                                remote_label = "All" if remote in ["0.0.0.0/0", "Any"] else remote
                                 summary = f"SSH {direction} from {remote_label}"
                             else:
-                                port_str = (
-                                    f"{p_min}-{p_max}" if p_min != p_max else str(p_min)
-                                )
-                                remote_label = (
-                                    "All" if remote in ["0.0.0.0/0", "Any"] else remote
-                                )
+                                port_str = f"{p_min}-{p_max}" if p_min != p_max else str(p_min)
+                                remote_label = "All" if remote in ["0.0.0.0/0", "Any"] else remote
                                 summary = f"{proto} {port_str} {direction} from {remote_label}"
                             if summary not in rules_summary:
                                 rules_summary.append(summary)
                         simplified_sgs.append(
                             {
                                 "name": name_sg,
-                                "summary": "; ".join(rules_summary)
-                                if rules_summary
-                                else "No rules",
+                                "summary": ("; ".join(rules_summary) if rules_summary else "No rules"),
                             }
                         )
                     info["SecurityGroups"] = simplified_sgs
@@ -436,7 +411,6 @@ class Provider(CloudBaseManager):
             logger.debug(f"Error getting status for VM {name}: {e}")
             return ""
 
-
     def _normalize_status(self, status: str) -> str:
         """Normalizes status, treating 'active' as 'running' and 'shutoff' as 'stopped'."""
         normalized = super()._normalize_status(status)
@@ -481,6 +455,7 @@ class Provider(CloudBaseManager):
             # ``OpenstackManager`` implements ``_get_sdk_conn`` which merges
             # ``clouds.yaml`` with any Cloudmesh overrides.
             from cloudmesh.ai.vm.openstack.OpenstackManager import OpenstackManager
+
             sdk_conn = OpenstackManager(self.config, self.cloud_name)._get_sdk_conn()
             # Access the compute service attribute; this triggers endpoint
             # resolution and will raise ``EndpointNotFound`` if the service is
@@ -513,13 +488,9 @@ class Provider(CloudBaseManager):
                 elif unit == "d":
                     lease_duration_td = timedelta(days=value)
                 else:
-                    logger.warning(
-                        f"Unsupported duration unit '{unit}' for lease. Using default 1h."
-                    )
+                    logger.warning(f"Unsupported duration unit '{unit}' for lease. Using default 1h.")
             except Exception as e:
-                logger.warning(
-                    f"Failed to parse lease duration '{duration}': {e}. Using default 1h."
-                )
+                logger.warning(f"Failed to parse lease duration '{duration}': {e}. Using default 1h.")
         # -----------------------------------------------------------------
         # Mock mode handling: If the environment variable ``CLOUDMESH_CHAMELEON_MOCK``
         # is set to ``1``, we skip all interactions with the real Chameleon service.
@@ -554,9 +525,7 @@ class Provider(CloudBaseManager):
             # In CI or mock environments we skip any interaction with the real
             # Chameleon ``chi`` service. This prevents ``EndpointNotFound`` errors
             # caused by missing service catalog entries.
-            self.print(
-                "CLOUDMESH_CHAMELEON_MOCK=1: Skipping keypair verification/upload."
-            )
+            self.print("CLOUDMESH_CHAMELEON_MOCK=1: Skipping keypair verification/upload.")
         else:
             try:
                 existing_keys = {k.name: k.public_key for k in chi.server.list_keypair()}
@@ -569,17 +538,13 @@ class Provider(CloudBaseManager):
                 with open(key_filename, "r") as f:
                     local_pub_key = f.read().strip()
             except Exception as e:
-                raise VMProviderError(
-                    f"Could not read local public key at {key_filename}: {e}"
-                )
+                raise VMProviderError(f"Could not read local public key at {key_filename}: {e}")
 
             if key_name in existing_keys:
                 if existing_keys[key_name] == local_pub_key:
                     self.print(f"✅ Using existing matching keypair: {key_name}")
                 else:
-                    self.print(
-                        f"Keypair {key_name} exists but does not match local key. Updating..."
-                    )
+                    self.print(f"Keypair {key_name} exists but does not match local key. Updating...")
                     try:
                         chi.server.update_keypair(key_name, local_pub_key)
                         self.print(f"✅ Keypair {key_name} updated with local key")
@@ -630,17 +595,8 @@ class Provider(CloudBaseManager):
 
             if not name and self.cloud_name in ["jetstream", "chameleon"]:
                 username_fmt = cloud_config.get("username", "user")
-                site = (
-                    cloud_config.get("site", self.cloud_name)
-                    .replace("_", "-")
-                    .replace("@", "")
-                    .lower()
-                )
-                vm_name = (
-                    f"{vm_name}-{username_fmt}"
-                    if site == self.cloud_name
-                    else f"{vm_name}-{site}-{username_fmt}"
-                )
+                site = cloud_config.get("site", self.cloud_name).replace("_", "-").replace("@", "").lower()
+                vm_name = f"{vm_name}-{username_fmt}" if site == self.cloud_name else f"{vm_name}-{site}-{username_fmt}"
 
             res_name = f"res-{vm_name}"
 
@@ -657,9 +613,7 @@ class Provider(CloudBaseManager):
             lease.wait(status="active", timeout=300)
 
             reservation_id = lease.id
-            self.print(
-                f"Lease {res_name} is active (ID: {reservation_id}). Proceeding to launch VM..."
-            )
+            self.print(f"Lease {res_name} is active (ID: {reservation_id}). Proceeding to launch VM...")
 
             # 2. LAUNCH THE VIRTUAL MACHINE INSTANCE
             self.print("Launching server instance...")
@@ -688,17 +642,13 @@ class Provider(CloudBaseManager):
                         break
                     except chi.exception.ResourceError as e:
                         if "None of the ports can route" in str(e) and i < 9:
-                            self.print(
-                                f"  Port not ready yet, retrying in 3s... ({i + 1}/10)"
-                            )
+                            self.print(f"  Port not ready yet, retrying in 3s... ({i + 1}/10)")
                             time.sleep(3)
                         else:
                             self.print(f"Error associating floating IP: {e}")
                             break
                 if not fip_addr:
-                    self.print(
-                        "Timed out waiting for network ports to route Floating IP"
-                    )
+                    self.print("Timed out waiting for network ports to route Floating IP")
 
             s.refresh()
 
@@ -745,17 +695,11 @@ class Provider(CloudBaseManager):
                     self.print(f"✅ Added {rule['protocol']} rule to {sg_name}")
                 except Exception as e:
                     if "Conflict" in str(e) or "409" in str(e):
-                        self.print(
-                            f"  Rule for {rule['protocol']} already exists, skipping..."
-                        )
+                        self.print(f"  Rule for {rule['protocol']} already exists, skipping...")
                     else:
-                        self.print(
-                            f"  Warning: Could not add {rule['protocol']} rule: {e}"
-                        )
+                        self.print(f"  Warning: Could not add {rule['protocol']} rule: {e}")
 
-            self.print(
-                f"✅ Security group {sg_name} configured with SSH and ICMP rules"
-            )
+            self.print(f"✅ Security group {sg_name} configured with SSH and ICMP rules")
 
             # Attach security group to the server instance
             s.add_security_group(sg_id)
@@ -767,21 +711,13 @@ class Provider(CloudBaseManager):
                 try:
                     import subprocess
 
-                    subprocess.run(
-                        ["ssh-keygen", "-R", fip_addr], capture_output=True, check=False
-                    )
-                    self.print(
-                        f"✅ Cleared stale host key for {fip_addr} to ensure seamless SSH connection"
-                    )
+                    subprocess.run(["ssh-keygen", "-R", fip_addr], capture_output=True, check=False)
+                    self.print(f"✅ Cleared stale host key for {fip_addr} to ensure seamless SSH connection")
                 except Exception as e:
-                    self.print(
-                        f"  Warning: Could not clear host key for {fip_addr}: {e}"
-                    )
+                    self.print(f"  Warning: Could not clear host key for {fip_addr}: {e}")
 
                 # Use 'cc' for images starting with CC-, otherwise use config username
-                ssh_user = (
-                    "cc" if image_name and image_name.startswith("CC-") else username
-                )
+                ssh_user = "cc" if image_name and image_name.startswith("CC-") else username
                 self.print("\nVM is ready! You can SSH in using:")
                 self.print(
                     f"ssh -i {os.path.expanduser(cloud_config.get('key_path', '~/.ssh/id_rsa'))} -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null {ssh_user}@{fip_addr}"
@@ -793,9 +729,7 @@ class Provider(CloudBaseManager):
 
             tb = traceback.format_exc()
             logger.error(f"CHI start failed for {self.cloud_name}: {e}\n{tb}")
-            raise VMProviderError(
-                f"CHI start failed for {self.cloud_name}: {e}\n{tb}"
-            ) from e
+            raise VMProviderError(f"CHI start failed for {self.cloud_name}: {e}\n{tb}") from e
 
     def stop(self, name: str | None = None) -> bool:
         """Stops a Chameleon VM."""
@@ -883,12 +817,7 @@ class Provider(CloudBaseManager):
                     s_name = getattr(s, "name", "")
                     s_id = str(getattr(s, "id", ""))
                     print(f"Checking server: {s_name} ({s_id})")
-                    if (
-                        s_name == name
-                        or s_id == name
-                        or name in s_id
-                        or s_id.startswith(str(name))
-                    ):
+                    if s_name == name or s_id == name or name in s_id or s_id.startswith(str(name)):
                         server = s
                         break
 
@@ -915,9 +844,7 @@ class Provider(CloudBaseManager):
             except Exception as fip_err:
                 from cloudmesh.ai.vm.logger import logger
 
-                logger.info(
-                    f"Note: Could not release floating IP for {server_name}: {fip_err}"
-                )
+                logger.info(f"Note: Could not release floating IP for {server_name}: {fip_err}")
 
             # 5. Delete the server using its reliable ID
             if server_id:
@@ -936,9 +863,7 @@ class Provider(CloudBaseManager):
             logger.error(f"CHI delete failed for {name}: {e}")
             raise VMProviderError(f"CHI delete failed for {name}: {e}") from e
 
-    def _resolve_flavor_name(
-        self, flavor_val: Any, flavor_map: dict[str, str] | None = None
-    ) -> str:
+    def _resolve_flavor_name(self, flavor_val: Any, flavor_map: dict[str, str] | None = None) -> str:
         """
         Resolves a flavor value (which could be a flavor object, a flavor ID,
         or a 'reservation:UUID' string) to a human-readable flavor name.
@@ -965,17 +890,12 @@ class Provider(CloudBaseManager):
                 if not flavor_map:
                     flavors = chi.server.list_flavors()
                     for f in flavors:
-                        if (
-                            getattr(f, "id", None) == lookup_val
-                            or getattr(f, "name", None) == lookup_val
-                        ):
+                        if getattr(f, "id", None) == lookup_val or getattr(f, "name", None) == lookup_val:
                             return f.name
 
                 # 3. Handle Reservations: Resolve UUID to human-readable name
                 if is_reservation or (
-                    isinstance(lookup_val, str)
-                    and len(lookup_val) == 36
-                    and lookup_val.count("-") == 4
+                    isinstance(lookup_val, str) and len(lookup_val) == 36 and lookup_val.count("-") == 4
                 ):
                     try:
                         # Try high-level CHI Lease object first
@@ -998,11 +918,7 @@ class Provider(CloudBaseManager):
                             for res_type in res_types:
                                 reservations = getattr(l, res_type, [])
                                 for res in reservations:
-                                    r_id = (
-                                        res.get("id")
-                                        if isinstance(res, dict)
-                                        else getattr(res, "id", None)
-                                    )
+                                    r_id = res.get("id") if isinstance(res, dict) else getattr(res, "id", None)
                                     if r_id == lookup_val:
                                         res_props = (
                                             res.get("resource_properties", {})
@@ -1014,9 +930,7 @@ class Provider(CloudBaseManager):
                                                 res_props = json.loads(res_props)
                                             except:
                                                 res_props = {}
-                                        if isinstance(
-                                            res_props, dict
-                                        ) and res_props.get("name"):
+                                        if isinstance(res_props, dict) and res_props.get("name"):
                                             return res_props.get("name")
                     except Exception as e:
                         logger.debug(f"Reservation lookup failed for {lookup_val}: {e}")
@@ -1080,9 +994,7 @@ class Provider(CloudBaseManager):
                         ttl_str = "Less than a minute"
                     else:
                         # precisedelta stops at minutes, showing hours and minutes cleanly
-                        ttl_str = humanize.precisedelta(
-                            truncated_ttl, minimum_unit="minutes"
-                        )
+                        ttl_str = humanize.precisedelta(truncated_ttl, minimum_unit="minutes")
 
             # print(ttl_str)
             # Note: Ensure tmp_name is passed as an argument or available as self.tmp_name if used here
@@ -1098,16 +1010,18 @@ class Provider(CloudBaseManager):
         if os.getenv("CLOUDMESH_CHAMELEON_MOCK") == "1":
             mock_name = getattr(self.__class__, "_mock_vm_name", None)
             if mock_name:
-                return [{
-                    "name": mock_name,
-                    "id": "mock-id",
-                    "status": "ACTIVE",
-                    "ip": "0.0.0.0",
-                    "image": "mock-image",
-                    "flavor": "mock-flavor",
-                    "networks": "",
-                    "ttl": "N/A",
-                }]
+                return [
+                    {
+                        "name": mock_name,
+                        "id": "mock-id",
+                        "status": "ACTIVE",
+                        "ip": "0.0.0.0",
+                        "image": "mock-image",
+                        "flavor": "mock-flavor",
+                        "networks": "",
+                        "ttl": "N/A",
+                    }
+                ]
             else:
                 return []
         self._setup_chi_context()
@@ -1132,11 +1046,7 @@ class Provider(CloudBaseManager):
                     except Exception as e:
                         print(f"Error calculating TTL: {e}")
 
-                    end_date = (
-                        getattr(l, "end_date", None)
-                        if not isinstance(l, dict)
-                        else l.get("end_date")
-                    )
+                    end_date = getattr(l, "end_date", None) if not isinstance(l, dict) else l.get("end_date")
                     res_types = [
                         "flavor_reservations",
                         "node_reservations",
@@ -1147,11 +1057,7 @@ class Provider(CloudBaseManager):
                     for res_type in res_types:
                         reservations = getattr(l, res_type, [])
                         for res in reservations:
-                            r_id = (
-                                res.get("id")
-                                if isinstance(res, dict)
-                                else getattr(res, "id", None)
-                            )
+                            r_id = res.get("id") if isinstance(res, dict) else getattr(res, "id", None)
                             if r_id:
                                 props = (
                                     res.get("resource_properties", {})
@@ -1164,11 +1070,7 @@ class Provider(CloudBaseManager):
                                     except:
                                         props = {}
 
-                                tmp_name = (
-                                    props.get("name")
-                                    if isinstance(props, dict)
-                                    else "Unknown"
-                                )
+                                tmp_name = props.get("name") if isinstance(props, dict) else "Unknown"
 
                                 res_lookup[r_id] = {
                                     "name": tmp_name,
@@ -1213,18 +1115,14 @@ class Provider(CloudBaseManager):
                 ip = ", ".join(all_ips) if all_ips else "No IP"
 
                 # Resolve Flavor and TTL
-                flavor_val = getattr(s, "flavor", None) or getattr(
-                    s, "flavor_name", None
-                )
+                flavor_val = getattr(s, "flavor", None) or getattr(s, "flavor_name", None)
                 flavor_name = "Unknown"
                 ttl = "N/A"
 
                 if flavor_val:
                     # Handle Reservation IDs (e.g., "reservation:UUID" or just UUID)
                     clean_id = (
-                        flavor_val.split(":", 1)[1]
-                        if isinstance(flavor_val, str) and ":" in flavor_val
-                        else flavor_val
+                        flavor_val.split(":", 1)[1] if isinstance(flavor_val, str) and ":" in flavor_val else flavor_val
                     )
 
                     if isinstance(clean_id, str) and clean_id in res_lookup:
@@ -1244,11 +1142,7 @@ class Provider(CloudBaseManager):
                                     days = diff.days
                                     hours, rem = divmod(diff.seconds, 3600)
                                     minutes, _ = divmod(rem, 60)
-                                    ttl = (
-                                        f"{days}d {hours}h {minutes}m"
-                                        if days > 0
-                                        else f"{hours}h {minutes}m"
-                                    )
+                                    ttl = f"{days}d {hours}h {minutes}m" if days > 0 else f"{hours}h {minutes}m"
                                 else:
                                     ttl = "Expired"
                             except:
@@ -1312,10 +1206,7 @@ class Provider(CloudBaseManager):
             if conn and flavor_name != "N/A":
                 try:
                     for f in conn.compute.flavors():
-                        if (
-                            getattr(f, "id", None) == flavor_name
-                            or getattr(f, "name", None) == flavor_name
-                        ):
+                        if getattr(f, "id", None) == flavor_name or getattr(f, "name", None) == flavor_name:
                             ram_val = getattr(f, "ram", None)
                             if ram_val:
                                 ram = f"{ram_val} MB"
@@ -1341,9 +1232,7 @@ class Provider(CloudBaseManager):
 
             floating_ip = self._get_floating_ip(name)
             key_name = getattr(server, "key_name", None) or (
-                server.keypair.name
-                if hasattr(server, "keypair") and server.keypair
-                else "N/A"
+                server.keypair.name if hasattr(server, "keypair") and server.keypair else "N/A"
             )
 
             # Call the helper function to get readable flavor metadata
@@ -1358,9 +1247,7 @@ class Provider(CloudBaseManager):
                 "Flavor": flavor_name,
                 "Key": key_name,
                 "FloatingIP": floating_ip or "Not Assigned",
-                "PublicIPs": server.addresses
-                if getattr(server, "addresses", None)
-                else {},
+                "PublicIPs": (server.addresses if getattr(server, "addresses", None) else {}),
                 "RAM": ram,
                 "CPUs": vcpus,
             }
@@ -1370,9 +1257,7 @@ class Provider(CloudBaseManager):
             from cloudmesh.ai.vm.logger import logger
 
             logger.error(f"Error getting info for VM {name} in {self.cloud_name}: {e}")
-            raise VMProviderError(
-                f"Error getting info for VM {name} in {self.cloud_name}: {e}"
-            ) from e
+            raise VMProviderError(f"Error getting info for VM {name} in {self.cloud_name}: {e}") from e
 
     def info_old(self, name: str) -> dict[str, Any]:
         """Gets detailed information about a Chameleon VM."""
@@ -1395,9 +1280,7 @@ class Provider(CloudBaseManager):
                 "Image": server.image_name,
                 "Key": server.keypair,
                 "FloatingIP": floating_ip or "Not Assigned",
-                "PublicIPs": server.addresses
-                if getattr(server, "addresses", None)
-                else [],
+                "PublicIPs": (server.addresses if getattr(server, "addresses", None) else []),
                 "RAM": getattr(server, "ram", "N/A"),
                 "CPUs": getattr(server, "vcpus", "N/A"),
             }
@@ -1407,9 +1290,7 @@ class Provider(CloudBaseManager):
             from cloudmesh.ai.vm.logger import logger
 
             logger.error(f"Error getting info for VM {name} in {self.cloud_name}: {e}")
-            raise VMProviderError(
-                f"Error getting info for VM {name} in {self.cloud_name}: {e}"
-            ) from e
+            raise VMProviderError(f"Error getting info for VM {name} in {self.cloud_name}: {e}") from e
 
     def login(self, name: str | None = None) -> bool:
         """Provides the SSH connection string for the Chameleon VM."""
@@ -1419,9 +1300,7 @@ class Provider(CloudBaseManager):
 
         floating_ip = self._get_floating_ip(name)
         if not floating_ip:
-            self.print(
-                f"No floating IP found for VM {name}. Use 'cmc vm assign-floating-ip' first."
-            )
+            self.print(f"No floating IP found for VM {name}. Use 'cmc vm assign-floating-ip' first.")
             return False
 
         cloud_config = self.get_cloud_config("chameleon")
@@ -1454,14 +1333,9 @@ class Provider(CloudBaseManager):
                 return None
             for net_name, addr_list in addresses.items():
                 for addr in addr_list:
-                    if (
-                        isinstance(addr, dict)
-                        and addr.get("OS-EXT-IPS:type") == "floating"
-                    ):
+                    if isinstance(addr, dict) and addr.get("OS-EXT-IPS:type") == "floating":
                         return addr.get("addr")
-                    elif isinstance(addr, str) and addr.startswith(
-                        "129."
-                    ):  # Heuristic for Chameleon FIPs
+                    elif isinstance(addr, str) and addr.startswith("129."):  # Heuristic for Chameleon FIPs
                         return addr
             return None
         except Exception as e:
@@ -1508,9 +1382,7 @@ class Provider(CloudBaseManager):
                     return server.associate_floating_ip()
                 except chi.exception.ResourceError as e:
                     if "None of the ports can route" in str(e) and i < 9:
-                        self.print(
-                            f"  Port not ready yet, retrying in 3s... ({i + 1}/10)"
-                        )
+                        self.print(f"  Port not ready yet, retrying in 3s... ({i + 1}/10)")
                         time.sleep(3)
                     else:
                         raise e
@@ -1544,7 +1416,7 @@ class Provider(CloudBaseManager):
 
             logger.error(f"CHI release_floating_ip failed for {name}: {e}")
             return False
-    
+
     def get_floating_ip_from_vm(self, name: str) -> str | None:
         """
         Returns the floating IP address of a Chameleon VM.
@@ -1556,7 +1428,7 @@ class Provider(CloudBaseManager):
                 # chi servers typically have a get_floating_ip() method
                 if hasattr(server, "get_floating_ip"):
                     return server.get_floating_ip()
-                
+
                 # Fallback: check addresses dictionary
                 addresses = getattr(server, "addresses", {})
                 if addresses and "floating" in addresses:
@@ -1614,11 +1486,7 @@ class Provider(CloudBaseManager):
                 start_date=s,
                 end_date=e,
             )
-            return (
-                lease.get("id")
-                if isinstance(lease, dict)
-                else getattr(lease, "id", None)
-            )
+            return lease.get("id") if isinstance(lease, dict) else getattr(lease, "id", None)
         except Exception as e:
             self.print(f"Error creating reservation in Chameleon: {e}")
             return None
@@ -1632,9 +1500,7 @@ class Provider(CloudBaseManager):
                 "project_name": chi.get("project_name"),
                 "project_id": chi.get("project_id"),
                 "user_id": chi.get("user_id"),
-                "allocation": chi.get("allocation")
-                if hasattr(chi, "get")
-                else "Unknown",
+                "allocation": (chi.get("allocation") if hasattr(chi, "get") else "Unknown"),
             }
         except Exception as e:
             self.print(f"Error fetching Chameleon account info: {e}")
@@ -1661,10 +1527,7 @@ class Provider(CloudBaseManager):
         self._setup_chi_context()
         try:
             flavors = chi.server.list_flavors()
-            return [
-                {"id": f.id, "name": f.name, "ram": f.ram, "vcpus": f.vcpus}
-                for f in flavors
-            ]
+            return [{"id": f.id, "name": f.name, "ram": f.ram, "vcpus": f.vcpus} for f in flavors]
         except Exception as e:
             from cloudmesh.ai.vm.logger import logger
 
@@ -1701,9 +1564,7 @@ class Provider(CloudBaseManager):
             logger.error(f"CHI get_keys failed: {e}")
             return []
 
-    def upload_key(
-        self, key_path: str, key_name: str, vm_name: str | None = None
-    ) -> bool:
+    def upload_key(self, key_path: str, key_name: str, vm_name: str | None = None) -> bool:
         """Uploads a public key to Chameleon Cloud."""
         # Mock mode: simulate successful key upload without contacting Chameleon.
         if os.getenv("CLOUDMESH_CHAMELEON_MOCK") == "1":
@@ -1762,9 +1623,7 @@ class Provider(CloudBaseManager):
             from cloudmesh.ai.vm.logger import logger
 
             logger.error(f"CHI get_security_group_info failed for {name}: {e}")
-            raise VMProviderError(
-                f"Could not get security group info for {name} in {self.cloud_name}: {e}"
-            ) from e
+            raise VMProviderError(f"Could not get security group info for {name} in {self.cloud_name}: {e}") from e
 
     def create_security_group(self, name: str, description: str = "") -> bool:
         """Creates a security group in Chameleon Cloud."""
@@ -1856,9 +1715,7 @@ class Provider(CloudBaseManager):
             from cloudmesh.ai.vm.logger import logger
 
             logger.error(f"CHI add_security_group_rule failed for {sg_name}: {e}")
-            raise VMProviderError(
-                f"Could not add security group rule for {sg_name} in {self.cloud_name}: {e}"
-            ) from e
+            raise VMProviderError(f"Could not add security group rule for {sg_name} in {self.cloud_name}: {e}") from e
 
     def remove_security_group_rule(self, sg_name: str, rule_id: str) -> bool:
         """Removes a rule by ID."""
@@ -1871,6 +1728,7 @@ class Provider(CloudBaseManager):
 
             logger.error(f"CHI remove_security_group_rule failed for {rule_id}: {e}")
             return False
+
     def get_flavors(self, **kwargs) -> builtins.list[dict[str, Any]]:
         """Lists available flavors in Chameleon Cloud."""
         # Mock mode: return an empty list to avoid external calls.
@@ -1895,6 +1753,7 @@ class Provider(CloudBaseManager):
             logger.error(f"CHI get_flavors failed for {self.cloud_name}: {e}")
             return []
             return []
+
 
 # Export a compatibility alias for matrix tests that import ``ChameleonManager``
 # directly. The entry point still references ``Provider``, but the test suite

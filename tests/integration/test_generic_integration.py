@@ -40,9 +40,7 @@ def run_lifecycle_test(provider, cloud_name, vm_name):
         StopWatch.benchmark(tag=f"{cloud_name} Integration {vm_name}")
 
 
-@pytest.mark.parametrize(
-    "cloud_name", ["aws", "azure", "google", "lima", "vbox", "wsl2"]
-)
+@pytest.mark.parametrize("cloud_name", ["aws", "azure", "google", "lima", "vbox", "wsl2"])
 def test_provider_integration(get_provider, cloud_name):
     """
     Integration test for various VM providers.
@@ -51,9 +49,7 @@ def test_provider_integration(get_provider, cloud_name):
     try:
         provider = get_provider(cloud_name)
     except Exception as e:
-        pytest.skip(
-            f"Credentials for {cloud_name} not configured or provider error: {e}"
-        )
+        pytest.skip(f"Credentials for {cloud_name} not configured or provider error: {e}")
 
     vm_name = f"int-test-{cloud_name}-{uuid.uuid4().hex[:6]}"
     run_lifecycle_test(provider, cloud_name, vm_name)

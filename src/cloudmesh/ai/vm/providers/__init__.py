@@ -61,6 +61,7 @@ _PROVIDER_SPECS: Dict[str, tuple[str, str]] = {
 # is ``None`` it attempts to import the provider via ``_load_provider`` and stores
 # the resulting class for future accesses.
 
+
 class ProviderMap(dict):
     """Dictionary that lazily loads provider classes.
 
@@ -85,6 +86,7 @@ class ProviderMap(dict):
                     return default
             return value
         return default
+
 
 # Initialise the map with ``None`` placeholders; actual classes are loaded on
 # demand via ``ProviderMap.get``.
@@ -152,6 +154,7 @@ PROVIDER_METADATA = {
     },
 }
 
+
 # ---------------------------------------------------------------------------
 # Compatibility utilities
 # ---------------------------------------------------------------------------
@@ -208,8 +211,7 @@ def get_provider(cloud_name: str):
         except Exception:
             if name_key in PROVIDER_METADATA:
                 raise VMProviderError(
-                    f"Provider {cloud_name} is unavailable. "
-                    "Check that its optional dependencies are installed."
+                    f"Provider {cloud_name} is unavailable. " "Check that its optional dependencies are installed."
                 )
             raise VMProviderError(f"Unsupported cloud provider: {cloud_name}")
 

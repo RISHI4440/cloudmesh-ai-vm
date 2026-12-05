@@ -57,7 +57,7 @@ For developers managing cloud VMs, the local network is the "last mile" of the c
 
 ## 5. A Note on Service Meshes
 
-While this chapter focuses on **physical** mesh networks (WiFi, Radio, and IoT), the term "mesh" is also used in cloud-native environments to describe a **Service Mesh**. 
+While this chapter focuses on **physical** mesh networks (WiFi, Radio, and IoT), the term "mesh" is also used in cloud-native environments to describe a **Service Mesh**.
 
 A Service Mesh is a dedicated infrastructure layer for managing service-to-service communication in Kubernetes and microservices architectures. Because the concepts, layers, and tools are entirely different from physical WiFi mesh, this topic is covered in a dedicated chapter.
 

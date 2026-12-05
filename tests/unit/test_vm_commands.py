@@ -34,19 +34,13 @@ def mock_provider():
         ("lima", {}, "test-vm", None, None, False),
     ],
 )
-def test_can_resume_existing_vm(
-    provider, vm, name, count, vm_range, expected
-):
-    assert _can_resume_existing_vm(
-        provider, vm, name, count, vm_range
-    ) is expected
+def test_can_resume_existing_vm(provider, vm, name, count, vm_range, expected):
+    assert _can_resume_existing_vm(provider, vm, name, count, vm_range) is expected
 
 
 def test_vm_start_success(runner, mock_provider):
     """Test that 'cmx vm start' successfully starts a VM."""
-    with patch(
-        "cloudmesh.ai.command.vm.start.get_active_provider", return_value=mock_provider
-    ):
+    with patch("cloudmesh.ai.command.vm.start.get_active_provider", return_value=mock_provider):
         mock_provider.start.return_value = "test-vm"
         result = runner.invoke(cmx, ["vm", "start", "test-vm"])
         assert result.exit_code == 0
@@ -66,9 +60,7 @@ def test_vm_start_existing_stopped_lima(runner, mock_provider):
         result = runner.invoke(cmx, ["vm", "start", "test-vm"])
 
     assert result.exit_code == 0, result.output
-    mock_provider.start.assert_called_once_with(
-        name="test-vm", assign_ip=True, duration=None
-    )
+    mock_provider.start.assert_called_once_with(name="test-vm", assign_ip=True, duration=None)
 
 
 def test_vm_start_existing_running_lima(runner, mock_provider):
@@ -101,9 +93,7 @@ def test_vm_start_existing_stopped_multipass(runner, mock_provider):
         result = runner.invoke(cmx, ["vm", "start", "test-vm"])
 
     assert result.exit_code == 0, result.output
-    mock_provider.start.assert_called_once_with(
-        name="test-vm", assign_ip=True, duration=None
-    )
+    mock_provider.start.assert_called_once_with(name="test-vm", assign_ip=True, duration=None)
 
 
 def test_vm_start_existing_running_multipass(runner, mock_provider):
@@ -142,9 +132,7 @@ def test_vm_start_existing_stopped_other_provider(runner, mock_provider):
 
 def test_vm_start_failure(runner, mock_provider):
     """Test that 'cmx vm start' handles failure correctly via VMCommandError."""
-    with patch(
-        "cloudmesh.ai.command.vm.start.get_active_provider", return_value=mock_provider
-    ):
+    with patch("cloudmesh.ai.command.vm.start.get_active_provider", return_value=mock_provider):
         mock_provider.start.return_value = False
         result = runner.invoke(cmx, ["vm", "start", "test-vm"])
         assert result.exit_code != 0
@@ -153,9 +141,7 @@ def test_vm_start_failure(runner, mock_provider):
 
 def test_vm_list_table(runner, mock_provider):
     """Test that 'cmx vm list' renders a table of VMs."""
-    with patch(
-        "cloudmesh.ai.command.vm.list.get_active_provider", return_value=mock_provider
-    ):
+    with patch("cloudmesh.ai.command.vm.list.get_active_provider", return_value=mock_provider):
         mock_provider.list.return_value = [
             {"name": "vm1", "ip": "1.1.1.1", "status": "Running"},
             {"name": "vm2", "ip": "2.2.2.2", "status": "Stopped"},
@@ -168,9 +154,7 @@ def test_vm_list_table(runner, mock_provider):
 
 def test_vm_info_success(runner, mock_provider):
     """Test that 'cmx vm info' displays VM details."""
-    with patch(
-        "cloudmesh.ai.command.vm.info.get_active_provider", return_value=mock_provider
-    ):
+    with patch("cloudmesh.ai.command.vm.info.get_active_provider", return_value=mock_provider):
         mock_provider.info.return_value = {
             "Name": "test-vm",
             "IP": "1.2.3.4",
@@ -184,9 +168,7 @@ def test_vm_info_success(runner, mock_provider):
 
 def test_vm_info_not_found(runner, mock_provider):
     """Test that 'cmx vm info' handles VM not found."""
-    with patch(
-        "cloudmesh.ai.command.vm.info.get_active_provider", return_value=mock_provider
-    ):
+    with patch("cloudmesh.ai.command.vm.info.get_active_provider", return_value=mock_provider):
         mock_provider.info.return_value = None
         result = runner.invoke(cmx, ["vm", "info", "non-existent"])
         assert result.exit_code != 0
@@ -204,9 +186,7 @@ def test_vm_key_upload_success(runner, mock_provider):
         patch("cloudmesh.ai.command.vm.key.upload.console") as mock_console,
     ):
         mock_provider.upload_key.return_value = True
-        result = runner.invoke(
-            cmx, ["vm", "key", "upload", "dummy.pub", "--name", "my-key"]
-        )
+        result = runner.invoke(cmx, ["vm", "key", "upload", "dummy.pub", "--name", "my-key"])
         assert result.exit_code == 0
         mock_console.print.assert_called()
 
@@ -221,9 +201,7 @@ def test_vm_key_upload_unsupported(runner, mock_provider):
             return_value=mock_provider,
         ),
     ):
-        result = runner.invoke(
-            cmx, ["vm", "key", "upload", "dummy.pub", "--name", "my-key"]
-        )
+        result = runner.invoke(cmx, ["vm", "key", "upload", "dummy.pub", "--name", "my-key"])
         assert result.exit_code != 0
         assert "Error" in result.output
 

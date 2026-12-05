@@ -50,9 +50,7 @@ class Share:
         self.is_public = is_public
 
     def _from_manilla_share(cls, share):
-        s = cls(
-            share.name, share.size, share.description, share.metadata, share.is_public
-        )
+        s = cls(share.name, share.size, share.description, share.metadata, share.is_public)
         s.id = share.id
         s.export_locations = share.export_locations
 
@@ -173,16 +171,12 @@ class ObjectBucket:
         container_info, res_objects = conn.get_container(self.name)
         objects = []
         for obj in res_objects:
-            objects.append(
-                Object(container=self.name, name=obj["name"], size=obj["bytes"])
-            )
+            objects.append(Object(container=self.name, name=obj["name"], size=obj["bytes"]))
         return objects
 
     def upload(self, file_src: str):
         self.swift = swiftclient.service.SwiftService()
-        self.upload_object = swiftclient.service.SwiftUploadObject(
-            file_src, object_name=self.name
-        )
+        self.upload_object = swiftclient.service.SwiftUploadObject(file_src, object_name=self.name)
 
     def download(self, object_name: str, file_dest: str):
         Object(container=self.name, name=object_name).download(file_dest)

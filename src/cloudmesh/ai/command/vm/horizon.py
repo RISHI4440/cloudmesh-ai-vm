@@ -1,8 +1,7 @@
 import webbrowser
-import os
 import click
 
-from cloudmesh.ai.command._shared.context import vm_options, get_active_provider, state
+from cloudmesh.ai.command._shared.context import vm_options, get_active_provider
 
 URL_MAP = {
     "CHI@TACC": "https://chi.tacc.chameleoncloud.org",
@@ -55,9 +54,7 @@ def cmd(
     # 2. Resolve the URL
     if target_site:
         # Match the input (potentially lowercased by click.Choice) to the keys in URL_MAP
-        lookup_key = next(
-            (k for k in URL_MAP if k.lower() == target_site.lower()), None
-        )
+        lookup_key = next((k for k in URL_MAP if k.lower() == target_site.lower()), None)
         if lookup_key:
             url = URL_MAP[lookup_key]
             click.echo(f"Opening Horizon for {lookup_key}...")

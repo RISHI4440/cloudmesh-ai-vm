@@ -16,4 +16,3 @@ def list_containers(ctx: click.Context):
     console.print(f"[bold]Containers on cloud: [blue]{manager.cloud_name}[/blue][/bold]")
     for c in containers:
         console.print(f"- {c['name']} ({c['id']}) Status: {c['status']} Image: {c['image']}")
-

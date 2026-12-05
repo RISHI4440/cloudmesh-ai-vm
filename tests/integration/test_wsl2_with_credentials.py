@@ -60,9 +60,7 @@ def test_wsl2_run_command_real_distribution(provider, distro):
 def test_wsl2_info_missing_distribution_raises(provider):
     from cloudmesh.ai.vm.exceptions import VMResourceError
 
-    with pytest.raises(
-        VMResourceError, match="Distribution cloudmesh-does-not-exist not found"
-    ):
+    with pytest.raises(VMResourceError, match="Distribution cloudmesh-does-not-exist not found"):
         provider.info("cloudmesh-does-not-exist")
 
 

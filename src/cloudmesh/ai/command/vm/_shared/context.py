@@ -101,9 +101,7 @@ def get_active_provider(ctx: click.Context):
 
         return get_provider(cloud)
     except Exception as e:
-        raise click.ClickException(
-            f"Unsupported or misconfigured cloud provider: {cloud}. Error: {e}"
-        )
+        raise click.ClickException(f"Unsupported or misconfigured cloud provider: {cloud}. Error: {e}")
 
 
 def resolve_vm_name(ctx: click.Context, name: str | None) -> str:
@@ -127,11 +125,7 @@ def resolve_vm_name(ctx: click.Context, name: str | None) -> str:
     # 2. Fallback: If there's exactly one active VM, use it
     try:
         all_vms = provider.list()
-        active_vms = [
-            vm["name"]
-            for vm in all_vms
-            if vm.get("status", "").lower() in ("active", "running")
-        ]
+        active_vms = [vm["name"] for vm in all_vms if vm.get("status", "").lower() in ("active", "running")]
         if len(active_vms) == 1:
             return active_vms[0]
     except Exception:
@@ -144,12 +138,8 @@ def resolve_vm_name(ctx: click.Context, name: str | None) -> str:
 
 def vm_options(f):
     """Decorator to add common VM options."""
-    f = click.option(
-        "--cloud", callback=cloud_callback, help="Cloud provider override"
-    )(f)
-    f = click.option(
-        "--debug", is_flag=True, callback=debug_callback, help="Enable debug logging"
-    )(f)
+    f = click.option("--cloud", callback=cloud_callback, help="Cloud provider override")(f)
+    f = click.option("--debug", is_flag=True, callback=debug_callback, help="Enable debug logging")(f)
     f = click.option(
         "--verbose",
         is_flag=True,
@@ -173,9 +163,7 @@ def _parse_range(range_str: str) -> list[int]:
         return [int(range_str)]
     except ValueError as e:
         # We use click.ClickException here to avoid circular dependency with exceptions.py
-        raise click.ClickException(
-            f"Invalid range format '{range_str}'. Expected 'start-end' (e.g. 1-5)."
-        ) from e
+        raise click.ClickException(f"Invalid range format '{range_str}'. Expected 'start-end' (e.g. 1-5).") from e
 
 
 def _expand_hostlist(name: str, username: str) -> list[str]:
@@ -227,9 +215,7 @@ def resolve_vms(
 
     # 1. Determine the base username for range-based resolution
     provider_config = provider.get_cloud_config(provider.cloud_name)
-    raw_username = provider_config.get("username") or state.config.db.get(
-        "username", "user"
-    )
+    raw_username = provider_config.get("username") or state.config.db.get("username", "user")
     username = raw_username.replace("_", "-")
 
     vms: list[str] = []
@@ -237,9 +223,7 @@ def resolve_vms(
     if vm_range:
         indices = _parse_range(vm_range)
         vms = [f"{username}-{i}" for i in indices]
-        console.print(
-            f"Targeting VMs in range {vm_range} ([bold blue]{', '.join(vms)}[/bold blue])"
-        )
+        console.print(f"Targeting VMs in range {vm_range} ([bold blue]{', '.join(vms)}[/bold blue])")
 
     elif count:
         # Prefer the ``list`` shim for backward compatibility; otherwise use
@@ -264,9 +248,7 @@ def resolve_vms(
 
         to_select = all_vms[:count]
         vms = [vm["name"] for vm in to_select]
-        console.print(
-            f"Targeting last {count} VMs: [bold blue]{', '.join(vms)}[/bold blue]"
-        )
+        console.print(f"Targeting last {count} VMs: [bold blue]{', '.join(vms)}[/bold blue]")
 
     elif name:
         # 1. Explicit Wildcards/Anchors -> Definitely Regex
@@ -274,9 +256,7 @@ def resolve_vms(
             vms = _filter_by_regex(name, provider)
             if not vms:
                 raise click.ClickException(f"No VMs found matching pattern: {name}")
-            console.print(
-                f"Pattern match. Targeting VMs: [bold blue]{', '.join(vms)}[/bold blue]"
-            )
+            console.print(f"Pattern match. Targeting VMs: [bold blue]{', '.join(vms)}[/bold blue]")
 
         # 2. Hostlist Range (e.g., 'node[1-3]') or Regex with brackets
         elif "[" in name and name.endswith("]"):
@@ -284,9 +264,7 @@ def resolve_vms(
                 vms = _expand_hostlist(name, username)
                 # If it expanded to multiple VMs, it was a valid range
                 if len(vms) > 1:
-                    console.print(
-                        f"Expanded hostlist. Targeting VMs: [bold blue]{', '.join(vms)}[/bold blue]"
-                    )
+                    console.print(f"Expanded hostlist. Targeting VMs: [bold blue]{', '.join(vms)}[/bold blue]")
                 elif len(vms) == 1 and vms[0] == name:
                     # It didn't expand (returned [name]), so it's either a single VM
                     # or a regex that didn't match the range format.
@@ -295,9 +273,7 @@ def resolve_vms(
                     if not vms:
                         vms = [name]
                     elif len(vms) > 1:
-                        console.print(
-                            f"Pattern match. Targeting VMs: [bold blue]{', '.join(vms)}[/bold blue]"
-                        )
+                        console.print(f"Pattern match. Targeting VMs: [bold blue]{', '.join(vms)}[/bold blue]")
                 else:
                     # Expanded to 1 VM (e.g. node[1-1]), which is valid.
                     pass
@@ -306,18 +282,14 @@ def resolve_vms(
                 vms = _filter_by_regex(name, provider)
                 if not vms:
                     raise click.ClickException(f"No VMs found matching pattern: {name}")
-                console.print(
-                    f"Pattern match. Targeting VMs: [bold blue]{', '.join(vms)}[/bold blue]"
-                )
+                console.print(f"Pattern match. Targeting VMs: [bold blue]{', '.join(vms)}[/bold blue]")
 
         # 3. Other regex characters
         elif any(char in name for char in ["(", ")", "[", "]"]):
             vms = _filter_by_regex(name, provider)
             if not vms:
                 raise click.ClickException(f"No VMs found matching pattern: {name}")
-            console.print(
-                f"Pattern match. Targeting VMs: [bold blue]{', '.join(vms)}[/bold blue]"
-            )
+            console.print(f"Pattern match. Targeting VMs: [bold blue]{', '.join(vms)}[/bold blue]")
 
         # 4. Exact match
         else:

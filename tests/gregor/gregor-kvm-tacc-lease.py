@@ -4,9 +4,7 @@ import time
 
 # Set OS_CLOUD early to ensure all libraries pick it up
 os.environ["OS_CLOUD"] = "chameleon"
-os.environ["OS_CLOUD_CONFIG_FILE"] = os.path.expanduser(
-    "~/.config/openstack/clouds.yaml"
-)
+os.environ["OS_CLOUD_CONFIG_FILE"] = os.path.expanduser("~/.config/openstack/clouds.yaml")
 
 import sys
 import traceback
@@ -122,9 +120,7 @@ for i in range(10):
         else:
             raise
 else:
-    raise chi.exception.ResourceError(
-        "Timed out waiting for network ports to route Floating IP"
-    )
+    raise chi.exception.ResourceError("Timed out waiting for network ports to route Floating IP")
 
 s.refresh()
 
@@ -134,9 +130,7 @@ sg_list = network.list_security_groups(name_filter="allow-ssh")
 if sg_list:
     sg = sg_list[0]
 else:
-    sg = network.SecurityGroup(
-        {"name": "allow-ssh", "description": "Enable SSH traffic on TCP port 22"}
-    )
+    sg = network.SecurityGroup({"name": "allow-ssh", "description": "Enable SSH traffic on TCP port 22"})
     sg.add_rule("ingress", "tcp", 22)
     sg.submit()
 

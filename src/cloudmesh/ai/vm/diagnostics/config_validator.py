@@ -23,7 +23,6 @@ from __future__ import annotations
 
 import os
 import yaml
-from pathlib import Path
 from typing import Dict, Tuple, List, Optional
 
 # Default configuration file locations – these are the same locations used by
@@ -78,9 +77,8 @@ def _load_yaml(path: str) -> Tuple[Optional[Dict], Optional[str]]:
 # Cloudmesh configuration validation
 # ---------------------------------------------------------------------------
 
-def _validate_cloudmesh_provider_keys(
-    clouds: Dict, provider: str, required_keys: List[str]
-) -> Tuple[str, str]:
+
+def _validate_cloudmesh_provider_keys(clouds: Dict, provider: str, required_keys: List[str]) -> Tuple[str, str]:
     """Validate required keys for a specific Cloudmesh provider.
 
     Returns a ``(status, details)`` tuple.  ``status`` follows the ``PASS``/``FAIL``
@@ -175,9 +173,8 @@ def validate_cloudmesh_config() -> Dict[str, Tuple[str, str]]:
 # OpenStack configuration validation
 # ---------------------------------------------------------------------------
 
-def _assert_openstack_provider_structure(
-    provider_name: str, provider_cfg: Dict
-) -> List[str]:
+
+def _assert_openstack_provider_structure(provider_name: str, provider_cfg: Dict) -> List[str]:
     """Validate a single OpenStack provider configuration.
 
     Returns a list of error strings – empty when the provider configuration is
@@ -187,51 +184,41 @@ def _assert_openstack_provider_structure(
     top_keys = ["auth", "region_name", "interface", "identity_api_version", "auth_type"]
     missing_top = [k for k in top_keys if k not in provider_cfg]
     if missing_top:
-        errors.append(
-            f"Provider '{provider_name}' missing keys: {', '.join(missing_top)}"
-        )
+        errors.append(f"Provider '{provider_name}' missing keys: {', '.join(missing_top)}")
         return errors
 
     auth_cfg = provider_cfg.get("auth")
     if not isinstance(auth_cfg, dict):
         errors.append(f"Provider '{provider_name}' auth must be a mapping")
         return errors
-    auth_keys = ["auth_url", "application_credential_id", "application_credential_secret"]
+    auth_keys = [
+        "auth_url",
+        "application_credential_id",
+        "application_credential_secret",
+    ]
     missing_auth = [k for k in auth_keys if k not in auth_cfg]
     if missing_auth:
-        errors.append(
-            f"Provider '{provider_name}' auth missing keys: {', '.join(missing_auth)}"
-        )
+        errors.append(f"Provider '{provider_name}' auth missing keys: {', '.join(missing_auth)}")
         return errors
     # Validate that values are non‑empty strings (or numeric for version).
     for k in auth_keys:
         val = auth_cfg.get(k)
         if val is None or not isinstance(val, str) or not val.strip():
-            errors.append(
-                f"Provider '{provider_name}' auth key '{k}' must be a non‑empty string"
-            )
+            errors.append(f"Provider '{provider_name}' auth key '{k}' must be a non‑empty string")
     for k in ["region_name", "interface", "auth_type"]:
         val = provider_cfg.get(k)
         if val is None or not isinstance(val, str) or not val.strip():
-            errors.append(
-                f"Provider '{provider_name}' key '{k}' must be a non‑empty string"
-            )
+            errors.append(f"Provider '{provider_name}' key '{k}' must be a non‑empty string")
     # identity_api_version: allow int > 0 or numeric string
     id_val = provider_cfg.get("identity_api_version")
     if isinstance(id_val, int):
         if id_val <= 0:
-            errors.append(
-                f"Provider '{provider_name}' identity_api_version must be positive"
-            )
+            errors.append(f"Provider '{provider_name}' identity_api_version must be positive")
     elif isinstance(id_val, str):
         if not id_val.isdigit():
-            errors.append(
-                f"Provider '{provider_name}' identity_api_version must be numeric"
-            )
+            errors.append(f"Provider '{provider_name}' identity_api_version must be numeric")
     else:
-        errors.append(
-            f"Provider '{provider_name}' identity_api_version must be int or numeric string"
-        )
+        errors.append(f"Provider '{provider_name}' identity_api_version must be int or numeric string")
     return errors
 
 
@@ -272,9 +259,7 @@ def validate_openstack_config() -> Dict[str, Tuple[str, str]]:
     all_errors: List[str] = []
     for name, provider_cfg in clouds.items():
         if not isinstance(provider_cfg, dict):
-            all_errors.append(
-                f"Provider '{name}' configuration must be a mapping"
-            )
+            all_errors.append(f"Provider '{name}' configuration must be a mapping")
             continue
         provider_errors = _assert_openstack_provider_structure(name, provider_cfg)
         all_errors.extend(provider_errors)
@@ -282,7 +267,10 @@ def validate_openstack_config() -> Dict[str, Tuple[str, str]]:
     if all_errors:
         results["Provider structure"] = ("FAIL", "; ".join(all_errors))
     else:
-        results["Provider structure"] = ("PASS", "All providers have required structure")
+        results["Provider structure"] = (
+            "PASS",
+            "All providers have required structure",
+        )
 
     return results
 
@@ -290,6 +278,7 @@ def validate_openstack_config() -> Dict[str, Tuple[str, str]]:
 # ---------------------------------------------------------------------------
 # Aggregator
 # ---------------------------------------------------------------------------
+
 
 def run_all_config_checks() -> Dict[str, Dict[str, Tuple[str, str]]]:
     """Run both Cloudmesh and OpenStack configuration checks.

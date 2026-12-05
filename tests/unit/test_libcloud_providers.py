@@ -187,9 +187,7 @@ class TestLibcloudProviders:
             # Test Start
             result = provider.start(name="test-vm")
             assert result == "vm-123"
-            mock_driver.list_images.assert_called_once_with(
-                ex_image_ids=["ami-123"]
-            )
+            mock_driver.list_images.assert_called_once_with(ex_image_ids=["ami-123"])
             mock_driver.create_node.assert_called_once_with(
                 name="test-vm",
                 image=mock_image,
@@ -234,9 +232,7 @@ class TestLibcloudProviders:
         mock_node = MagicMock(spec=[])
         mock_driver.get_node.return_value = mock_node
 
-        with patch(
-            "cloudmesh.ai.vm.aws.AwsManager.get_driver", return_value=mock_driver
-        ):
+        with patch("cloudmesh.ai.vm.aws.AwsManager.get_driver", return_value=mock_driver):
             provider = AwsProvider(MOCK_CONFIG)
 
             # AWS suspend is supported by mapping it to stop().
@@ -259,11 +255,10 @@ class TestLibcloudProviders:
 
             with pytest.raises(ProviderFeatureNotSupported):
                 provider.restart(name="test-vm")
+
     def test_missing_config(self):
         incomplete_config = {"clouds": {"aws": {}}}
-        with patch(
-            "cloudmesh.ai.vm.aws.AwsManager.get_driver", return_value=MagicMock()
-        ):
+        with patch("cloudmesh.ai.vm.aws.AwsManager.get_driver", return_value=MagicMock()):
             provider = AwsProvider(incomplete_config)
             # start() should raise ConfigError if image is missing
             with pytest.raises(Exception) as excinfo:
@@ -302,22 +297,16 @@ class TestAwsElasticIP:
         address.instance_id = None
         provider.driver.ex_describe_all_addresses.return_value = []
         provider.driver.ex_allocate_address.return_value = address
-        provider.driver.ex_associate_address_with_node.return_value = (
-            "eipassoc-123"
-        )
+        provider.driver.ex_associate_address_with_node.return_value = "eipassoc-123"
 
         with patch.object(provider, "_find_node", return_value=node):
             assert provider.assign_floating_ip(node.id) == address.ip
 
-        provider.driver.ex_allocate_address.assert_called_once_with(
-            domain="vpc"
-        )
+        provider.driver.ex_allocate_address.assert_called_once_with(domain="vpc")
         provider.driver.ex_associate_address_with_node.assert_called_once_with(
             node=node, elastic_ip=address, domain="vpc"
         )
-        tag_resource, tag_values = (
-            provider.driver.ex_create_tags.call_args.args
-        )
+        tag_resource, tag_values = provider.driver.ex_create_tags.call_args.args
         assert tag_resource.id == "eipalloc-123"
         assert tag_values == {
             "cloudmesh-ai-vm:managed": "true",
@@ -357,15 +346,11 @@ class TestAwsElasticIP:
             [address],
         ]
         provider.driver.ex_allocate_address.return_value = address
-        provider.driver.ex_create_tags.side_effect = RuntimeError(
-            "Simulated AWS tagging API failure"
-        )
+        provider.driver.ex_create_tags.side_effect = RuntimeError("Simulated AWS tagging API failure")
         provider.driver.ex_release_address.return_value = True
 
         with patch.object(provider, "_find_node", return_value=node):
-            with pytest.raises(
-                RuntimeError, match="Simulated AWS tagging API failure"
-            ):
+            with pytest.raises(RuntimeError, match="Simulated AWS tagging API failure"):
                 provider.assign_floating_ip(node.id)
 
         provider.driver.ex_associate_address_with_node.assert_not_called()
@@ -374,9 +359,7 @@ class TestAwsElasticIP:
             domain="vpc",
         )
 
-    def test_cleanup_when_allocation_state_cannot_be_verified(
-        self, provider_and_resources
-    ):
+    def test_cleanup_when_allocation_state_cannot_be_verified(self, provider_and_resources):
         """Never release an allocation when AWS state cannot be verified."""
         provider, node, address = provider_and_resources
         address.instance_id = None
@@ -387,16 +370,13 @@ class TestAwsElasticIP:
         ]
         provider.driver.ex_allocate_address.return_value = address
         provider.driver.ex_create_tags.return_value = True
-        provider.driver.ex_associate_address_with_node.side_effect = (
-            RuntimeError("Simulated association failure")
-        )
+        provider.driver.ex_associate_address_with_node.side_effect = RuntimeError("Simulated association failure")
 
         with patch.object(provider, "_find_node", return_value=node):
             with pytest.raises(RuntimeError, match="association failure"):
                 provider.assign_floating_ip(node.id)
 
         provider.driver.ex_release_address.assert_not_called()
-
 
     @pytest.mark.parametrize(
         "association_metadata",
@@ -409,9 +389,7 @@ class TestAwsElasticIP:
             },
         ],
     )
-    def test_cleanup_preserves_network_interface_association(
-        self, provider_and_resources, association_metadata
-    ):
+    def test_cleanup_preserves_network_interface_association(self, provider_and_resources, association_metadata):
         """Do not release an EIP with association metadata."""
         provider, node, address = provider_and_resources
         address.instance_id = None
@@ -425,9 +403,7 @@ class TestAwsElasticIP:
             [address],
         ]
         provider.driver.ex_allocate_address.return_value = address
-        provider.driver.ex_associate_address_with_node.side_effect = (
-            RuntimeError("Simulated association failure")
-        )
+        provider.driver.ex_associate_address_with_node.side_effect = RuntimeError("Simulated association failure")
 
         with patch.object(provider, "_find_node", return_value=node):
             with pytest.raises(RuntimeError, match="association failure"):
@@ -462,24 +438,16 @@ class TestAwsElasticIP:
             [address],
         ]
         provider.driver.ex_allocate_address.return_value = address
-        provider.driver.ex_associate_address_with_node.side_effect = (
-            RuntimeError("Simulated association failure")
-        )
+        provider.driver.ex_associate_address_with_node.side_effect = RuntimeError("Simulated association failure")
         provider.driver.ex_release_address.return_value = True
 
         with patch.object(provider, "_find_node", return_value=node):
-            with pytest.raises(
-                RuntimeError, match="Simulated association failure"
-            ):
+            with pytest.raises(RuntimeError, match="Simulated association failure"):
                 provider.assign_floating_ip(node.id)
 
-        provider.driver.ex_release_address.assert_called_once_with(
-            elastic_ip=address, domain="vpc"
-        )
+        provider.driver.ex_release_address.assert_called_once_with(elastic_ip=address, domain="vpc")
 
-    def test_release_rejects_unmanaged_elastic_ip(
-        self, provider_and_resources
-    ):
+    def test_release_rejects_unmanaged_elastic_ip(self, provider_and_resources):
         """Never disassociate an Elastic IP without ownership evidence."""
         provider, node, address = provider_and_resources
         provider.driver.ex_describe_all_addresses.return_value = [address]
@@ -498,9 +466,7 @@ class TestAwsElasticIP:
         provider.driver.ex_disassociate_address.assert_not_called()
         provider.driver.ex_release_address.assert_not_called()
 
-    def test_default_release_releases_allocation(
-        self, provider_and_resources
-    ):
+    def test_default_release_releases_allocation(self, provider_and_resources):
         provider, node, address = provider_and_resources
         provider.driver.ex_describe_all_addresses.return_value = [address]
         provider.driver.ex_disassociate_address.return_value = True
@@ -509,41 +475,27 @@ class TestAwsElasticIP:
         with patch.object(provider, "_find_node", return_value=node):
             assert provider.release_floating_ip(node.id) is True
 
-        provider.driver.ex_disassociate_address.assert_called_once_with(
-            elastic_ip=address, domain="vpc"
-        )
-        provider.driver.ex_release_address.assert_called_once_with(
-            elastic_ip=address, domain="vpc"
-        )
+        provider.driver.ex_disassociate_address.assert_called_once_with(elastic_ip=address, domain="vpc")
+        provider.driver.ex_release_address.assert_called_once_with(elastic_ip=address, domain="vpc")
 
-    def test_explicit_disassociation_preserves_allocation(
-        self, provider_and_resources
-    ):
+    def test_explicit_disassociation_preserves_allocation(self, provider_and_resources):
         provider, node, address = provider_and_resources
         provider.driver.ex_describe_all_addresses.return_value = [address]
         provider.driver.ex_disassociate_address.return_value = True
 
         with patch.object(provider, "_find_node", return_value=node):
-            assert provider.release_floating_ip(
-                node.id, release_allocation=False
-            ) is True
+            assert provider.release_floating_ip(node.id, release_allocation=False) is True
 
-        provider.driver.ex_disassociate_address.assert_called_once_with(
-            elastic_ip=address, domain="vpc"
-        )
+        provider.driver.ex_disassociate_address.assert_called_once_with(elastic_ip=address, domain="vpc")
         provider.driver.ex_release_address.assert_not_called()
 
-    def test_failed_disassociation_prevents_release(
-        self, provider_and_resources
-    ):
+    def test_failed_disassociation_prevents_release(self, provider_and_resources):
         provider, node, address = provider_and_resources
         provider.driver.ex_describe_all_addresses.return_value = [address]
         provider.driver.ex_disassociate_address.return_value = False
 
         with patch.object(provider, "_find_node", return_value=node):
-            assert provider.release_floating_ip(
-                node.id, release_allocation=True
-            ) is False
+            assert provider.release_floating_ip(node.id, release_allocation=True) is False
 
         provider.driver.ex_release_address.assert_not_called()
 
@@ -566,32 +518,23 @@ class TestAwsElasticIP:
         provider.driver.ex_disassociate_address.assert_not_called()
         provider.driver.ex_release_address.assert_not_called()
 
-
-    def test_allocation_release_exception_logs_recovery_id(
-        self, provider_and_resources, caplog
-    ):
+    def test_allocation_release_exception_logs_recovery_id(self, provider_and_resources, caplog):
         """An AWS release exception must preserve the recovery identifier."""
         provider, node, address = provider_and_resources
         provider.driver.ex_describe_all_addresses.return_value = [address]
         provider.driver.ex_disassociate_address.return_value = True
-        provider.driver.ex_release_address.side_effect = RuntimeError(
-            "Simulated AWS release failure"
-        )
+        provider.driver.ex_release_address.side_effect = RuntimeError("Simulated AWS release failure")
 
         with patch.object(provider, "_find_node", return_value=node):
             with caplog.at_level("ERROR", logger="cloudmesh.ai.vm"):
-                with pytest.raises(
-                    RuntimeError, match="Simulated AWS release failure"
-                ):
+                with pytest.raises(RuntimeError, match="Simulated AWS release failure"):
                     provider.release_floating_ip(node.id)
 
         assert "eipalloc-123" in caplog.text
         provider.driver.ex_disassociate_address.assert_called_once()
         provider.driver.ex_release_address.assert_called_once()
 
-    def test_failed_allocation_release_logs_recovery_id(
-        self, provider_and_resources, caplog
-    ):
+    def test_failed_allocation_release_logs_recovery_id(self, provider_and_resources, caplog):
         """A partial release failure must expose the allocation ID in logs."""
         provider, node, address = provider_and_resources
         provider.driver.ex_describe_all_addresses.return_value = [address]
@@ -604,9 +547,7 @@ class TestAwsElasticIP:
 
         assert "eipalloc-123" in caplog.text
 
-    def test_release_failure_cannot_be_retried_by_vm_name(
-        self, provider_and_resources
-    ):
+    def test_release_failure_cannot_be_retried_by_vm_name(self, provider_and_resources):
         """A failed release leaves no associated address for a VM-name retry."""
         provider, node, address = provider_and_resources
 
@@ -630,14 +571,11 @@ class TestAwsElasticIP:
             domain="vpc",
         )
 
-
     @pytest.mark.parametrize(
         "association_field",
         ["instance_id", "association_id", "interface_id", "private_ip"],
     )
-    def test_recovery_refuses_associated_allocation(
-        self, provider_and_resources, association_field
-    ):
+    def test_recovery_refuses_associated_allocation(self, provider_and_resources, association_field):
         """Recovery must never release an associated Elastic IP."""
         provider, _, address = provider_and_resources
         address.instance_id = None
@@ -660,9 +598,7 @@ class TestAwsElasticIP:
 
         provider.driver.ex_release_address.assert_not_called()
 
-    def test_recovery_rejects_unmanaged_allocation(
-        self, provider_and_resources
-    ):
+    def test_recovery_rejects_unmanaged_allocation(self, provider_and_resources):
         provider, _, address = provider_and_resources
         address.instance_id = None
         address.extra["association_id"] = None
@@ -674,9 +610,7 @@ class TestAwsElasticIP:
 
         provider.driver.ex_release_address.assert_not_called()
 
-    def test_recovery_releases_exact_unassociated_allocation(
-        self, provider_and_resources
-    ):
+    def test_recovery_releases_exact_unassociated_allocation(self, provider_and_resources):
         provider, _, address = provider_and_resources
         address.instance_id = None
         address.extra = {
@@ -695,9 +629,7 @@ class TestAwsElasticIP:
             domain="vpc",
         )
 
-    def test_recovery_releases_only_requested_allocation(
-        self, provider_and_resources
-    ):
+    def test_recovery_releases_only_requested_allocation(self, provider_and_resources):
         """Recovery must select the exact allocation ID."""
         provider, _, requested = provider_and_resources
         requested.instance_id = None
@@ -719,9 +651,7 @@ class TestAwsElasticIP:
             "private_ip": None,
         }
 
-        provider.driver.ex_describe_all_addresses.return_value = [
-            other, requested
-        ]
+        provider.driver.ex_describe_all_addresses.return_value = [other, requested]
         provider.driver.ex_release_address.return_value = True
 
         assert provider.release_elastic_ip_allocation("eipalloc-123") is True
@@ -731,9 +661,7 @@ class TestAwsElasticIP:
             domain="vpc",
         )
 
-    def test_recovery_release_failure_returns_false(
-        self, provider_and_resources
-    ):
+    def test_recovery_release_failure_returns_false(self, provider_and_resources):
         """A failed recovery must preserve the failure result."""
         provider, _, address = provider_and_resources
         address.instance_id = None
@@ -754,9 +682,7 @@ class TestAwsElasticIP:
             domain="vpc",
         )
 
-    def test_recovery_release_exception_propagates(
-        self, provider_and_resources
-    ):
+    def test_recovery_release_exception_propagates(self, provider_and_resources):
         """Recovery must preserve AWS errors without retrying."""
         provider, _, address = provider_and_resources
         address.instance_id = None
@@ -768,13 +694,9 @@ class TestAwsElasticIP:
         }
 
         provider.driver.ex_describe_all_addresses.return_value = [address]
-        provider.driver.ex_release_address.side_effect = RuntimeError(
-            "Simulated AWS recovery failure"
-        )
+        provider.driver.ex_release_address.side_effect = RuntimeError("Simulated AWS recovery failure")
 
-        with pytest.raises(
-            RuntimeError, match="Simulated AWS recovery failure"
-        ):
+        with pytest.raises(RuntimeError, match="Simulated AWS recovery failure"):
             provider.release_elastic_ip_allocation("eipalloc-123")
 
         provider.driver.ex_release_address.assert_called_once_with(
@@ -782,9 +704,7 @@ class TestAwsElasticIP:
             domain="vpc",
         )
 
-    def test_recovery_missing_allocation(
-        self, provider_and_resources
-    ):
+    def test_recovery_missing_allocation(self, provider_and_resources):
         provider, _, _ = provider_and_resources
         provider.driver.ex_describe_all_addresses.return_value = []
 
@@ -827,9 +747,7 @@ class TestAwsEC2Creation:
         result = provider.start(name="test-ec2")
 
         assert result == "i-new123"
-        provider.driver.list_images.assert_called_once_with(
-            ex_image_ids=["ami-123456"]
-        )
+        provider.driver.list_images.assert_called_once_with(ex_image_ids=["ami-123456"])
         provider.driver.create_node.assert_called_once_with(
             name="test-ec2",
             image=image,
@@ -875,9 +793,7 @@ class TestAwsEC2Creation:
 
     def test_missing_instance_type(self, setup_aws):
         provider, _, _ = setup_aws
-        provider.get_cloud_config.return_value = {
-            "image": "ami-123456"
-        }
+        provider.get_cloud_config.return_value = {"image": "ami-123456"}
 
         with pytest.raises(ValueError, match="size"):
             provider.start(name="test-ec2")
@@ -918,9 +834,7 @@ class TestAwsEC2Creation:
         )
 
         assert result == "i-new123"
-        provider.driver.ex_list_subnets.assert_called_once_with(
-            subnet_ids=["subnet-123"]
-        )
+        provider.driver.ex_list_subnets.assert_called_once_with(subnet_ids=["subnet-123"])
         provider.driver.create_node.assert_called_once_with(
             name="test-ec2",
             image=image,

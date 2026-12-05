@@ -15,9 +15,7 @@ def run_command(cmd: list[str]) -> str | None:
         return None
 
 
-def verify_step(
-    step_name: str, cmd: list[str], validation_fn: Callable[[str | None], bool]
-) -> bool:
+def verify_step(step_name: str, cmd: list[str], validation_fn: Callable[[str | None], bool]) -> bool:
     """Generic wrapper to run a command and validate its output."""
     print(f"\nChecking '{' '.join(cmd)}'...")
     output = run_command(cmd)

@@ -67,7 +67,7 @@ def ssh(ctx: click.Context, name: str | None = None, **kwargs) -> None:
         pub_path, _ = resolve_key_path(cloud_config)
         # Derive the private key path by removing the ``.pub`` suffix if it exists.
         key_path = str(pub_path)
-        if key_path.endswith('.pub'):
+        if key_path.endswith(".pub"):
             key_path = key_path[:-4]
     except VMCommandError:
         # Fallback to the historic behaviour for environments where the helper
@@ -76,7 +76,7 @@ def ssh(ctx: click.Context, name: str | None = None, **kwargs) -> None:
         key_path = cloud_config.get("key_path", "~/.ssh/id_rsa")
         key_path = os.path.expanduser(key_path)
         # If the fallback path points to a public key, strip ``.pub`` as a best‑effort.
-        if key_path.endswith('.pub'):
+        if key_path.endswith(".pub"):
             key_path = key_path[:-4]
 
     user = cloud_config.get("user", "ubuntu")

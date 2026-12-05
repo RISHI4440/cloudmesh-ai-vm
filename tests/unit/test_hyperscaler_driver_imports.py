@@ -11,16 +11,12 @@ from cloudmesh.ai.vm.google.GoogleManager import GCEDriver
 
 def test_azure_uses_real_libcloud_driver():
     expected = get_driver(LibcloudProvider.AZURE_ARM)
-    assert AzureDriver is expected, (
-        "Azure provider must use the actual Libcloud Azure ARM driver"
-    )
+    assert AzureDriver is expected, "Azure provider must use the actual Libcloud Azure ARM driver"
 
 
 def test_google_uses_real_libcloud_driver():
     expected = get_driver(LibcloudProvider.GCE)
-    assert GCEDriver is expected, (
-        "Google provider must use the actual Libcloud GCE driver"
-    )
+    assert GCEDriver is expected, "Google provider must use the actual Libcloud GCE driver"
 
 
 @pytest.mark.parametrize(
@@ -56,9 +52,7 @@ def test_google_rejects_invalid_configuration(field, value):
     else:
         config["clouds"]["google"][field] = value
 
-    with patch(
-        "cloudmesh.ai.vm.google.GoogleManager.GCEDriver"
-    ) as mock_driver:
+    with patch("cloudmesh.ai.vm.google.GoogleManager.GCEDriver") as mock_driver:
         with pytest.raises(VMProviderError, match=field):
             Provider(config)
 

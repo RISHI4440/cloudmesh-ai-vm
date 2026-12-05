@@ -44,9 +44,7 @@ def upload_key(ctx: click.Context, key_path: str = None, name: str = None):
                         "as an argument or configure it in clouds.yaml."
                     )
                 else:
-                    raise VMCommandError(
-                        f"No public keys found in {ssh_dir}. Please provide a key_path."
-                    )
+                    raise VMCommandError(f"No public keys found in {ssh_dir}. Please provide a key_path.")
 
     key_path = os.path.expanduser(key_path)
 

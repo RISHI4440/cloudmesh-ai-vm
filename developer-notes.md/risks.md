@@ -40,7 +40,7 @@ Hardcoding credentials (e.g., `API_KEY = "AIza..."`) is a critical failure. It l
 
 ### Local Configuration Storage
 
-Beyond *how* you store secrets, *where* you store them on your local machine is critical. 
+Beyond *how* you store secrets, *where* you store them on your local machine is critical.
 
 **The Project Folder Risk**: Storing configuration files (like `clouds.yaml` or `.env`) inside your project's working directory is a high-risk practice. Even with a `.gitignore` file, a single mistake—such as using `git add -f` or misconfiguring a wildcard—can lead to your credentials being pushed to a remote server.
 

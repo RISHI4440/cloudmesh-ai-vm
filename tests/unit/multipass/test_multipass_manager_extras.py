@@ -72,19 +72,12 @@ def test_get_images_parses_json(provider):
                 "aliases": ["ubuntu"],
                 "os": "Ubuntu",
                 "release": "22.04",
-                "version": "1"
+                "version": "1",
             },
-            "debian": {
-                "aliases": [],
-                "os": "Debian",
-                "release": "11",
-                "version": "1"
-            },
+            "debian": {"aliases": [], "os": "Debian", "release": "11", "version": "1"},
         }
     }
-    provider._run_command.return_value = MagicMock(
-        stdout=json.dumps(raw_json), returncode=0
-    )
+    provider._run_command.return_value = MagicMock(stdout=json.dumps(raw_json), returncode=0)
     images = provider.get_images()
     # Two images should be returned.
     assert isinstance(images, list)
@@ -154,9 +147,7 @@ def test_wait_for_status_timeout(monkeypatch, provider):
     The mock ``list`` always returns a VM in a non‑target state. ``time.time`` is
     advanced on each call to ensure the loop exits after the given timeout.
     """
-    provider.list = MagicMock(
-        return_value=[{"name": "test-vm", "status": "Stopped"}]
-    )
+    provider.list = MagicMock(return_value=[{"name": "test-vm", "status": "Stopped"}])
 
     # Increment the fake clock by 1 second per call.
     time_counter = {"value": 0.0}

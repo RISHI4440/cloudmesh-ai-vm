@@ -140,7 +140,7 @@ def run_cmd(cmd):
 def setup_cluster(n=3):
     vms = [f"node-{i}" for i in range(1, n + 1)]
     print(f"🚀 Provisioning and starting {n} VMs...")
-    
+
     for vm in vms:
         # Launch creates and starts, but we explicitly call start to ensure it's active
         run_cmd(f"multipass launch --name {vm}")
@@ -162,7 +162,7 @@ def setup_cluster(n=3):
     # Setup Full-Mesh SSH Keys
     for source_vm in vms:
         print(f"🔑 Configuring keys for {source_vm}...")
-        
+
         # 1. Generate key on source
         run_cmd(f"multipass exec {source_vm} -- bash -c 'ssh-keygen -t rsa -N "" -f ~/.ssh/id_rsa'")
         pub_key = run_cmd(f"multipass exec {source_vm} -- cat ~/.ssh/id_rsa.pub")
@@ -190,7 +190,7 @@ if __name__ == "__main__":
 
 ## 6. Enterprise Configuration Management
 
-While a Python script is great for initial bootstrapping, professional environments use Configuration Management (CM) tools to maintain the state of a cluster. 
+While a Python script is great for initial bootstrapping, professional environments use Configuration Management (CM) tools to maintain the state of a cluster.
 
 **Important Distinction: Provisioning vs. Configuration**
 CM tools like Ansible, Puppet, Chef, and Salt are designed to configure *existing* systems. They do **not** include the `multipass launch` command. You must first provision your VMs (using the Python script in Section 5 or the Multipass CLI) so that they have an IP address and an SSH server running. Once the VMs are "alive," these tools are used to manage their internal state.

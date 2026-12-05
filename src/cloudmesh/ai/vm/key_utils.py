@@ -70,9 +70,7 @@ def resolve_key_path(config: dict) -> Tuple[Path, str]:
         # Expand ``~`` and any environment variables.
         expanded_path = os.path.expanduser(key_path_cfg)
         if not os.path.isfile(expanded_path):
-            raise VMCommandError(
-                f"Explicit SSH public key path does not exist: {expanded_path}"
-            )
+            raise VMCommandError(f"Explicit SSH public key path does not exist: {expanded_path}")
         key_path = Path(expanded_path)
         # Derive the key name: config overrides, otherwise use filename without ``.pub``.
         key_name = explicit_key_name or key_path.stem
@@ -89,9 +87,7 @@ def resolve_key_path(config: dict) -> Tuple[Path, str]:
     # Search for public key files.
     pub_keys = list(Path(ssh_dir).glob("*.pub"))
     if not pub_keys:
-        raise VMCommandError(
-            f"No SSH public keys found in {ssh_dir}. Provide a 'key_path' in configuration."
-        )
+        raise VMCommandError(f"No SSH public keys found in {ssh_dir}. Provide a 'key_path' in configuration.")
     if len(pub_keys) > 1:
         names = ", ".join(p.name for p in pub_keys)
         raise VMCommandError(

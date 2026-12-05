@@ -44,9 +44,7 @@ def stop(
     stopped_count = 0
     for vm_name in vms_to_stop:
         if provider.stop(vm_name):
-            console.print(
-                f"Successfully stopped VM [bold green]{vm_name}[/bold green]."
-            )
+            console.print(f"Successfully stopped VM [bold green]{vm_name}[/bold green].")
             stopped_count += 1
         else:
             console.print(f"[red]Failed to stop VM {vm_name}.[/red]")
