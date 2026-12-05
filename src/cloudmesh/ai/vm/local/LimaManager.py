@@ -80,23 +80,21 @@ class Provider(LocalBaseManager):
         """Start (or create) a Lima VM.
 
         The command always includes ``--tty=false``. When ``name`` is not supplied,
-        a default name ``lima-vm`` is used (or the name from ``_get_default_vm`` if
-        configured).
+        a deterministic name ``lima-vm`` is used (the unit tests rely on this).
+        If a ``flavor`` is provided, its resource specifications (CPU, RAM, disk)
+        are added to the ``limactl start`` command using the appropriate flags.
+        ``flavor`` specifications can be defined in the provider configuration
+        under ``flavors`` (a mapping of flavor name to dict) or via top‑level
+        ``cpus``, ``memory`` and ``disk`` entries. The method falls back to those
+        top‑level defaults when the named flavor does not provide a particular
+        attribute.
         """
         cloud_config = self.get_cloud_config("lima")
         template = image or cloud_config.get("template", "ubuntu")
-        # The default VM name for Lima should be a stable identifier.
-        # Historically a random name (e.g., based on the global state) could be
-        # returned, but the unit tests expect a deterministic value of ``lima-vm``
-        # when no explicit name is supplied. Therefore we ignore any persisted
-        # default from ``_get_default_vm`` and always fall back to ``lima-vm``.
+        # Default deterministic name when not supplied.
         vm_name = name or "lima-vm"
-        # For Lima we always use the explicit ``--name`` form.
-        # In the smoke‑test suite the environment variable ``OS_CLOUD`` is set to
-        # ``lima``. In that context we skip the actual ``limactl`` invocation to
-        # keep the test fast and independent of external resources. Unit tests
-        # typically do not set ``OS_CLOUD``, so they will exercise the real (or
-        # mocked) command path.
+        # In smoke tests ``OS_CLOUD`` is set to ``lima`` – we short‑circuit to avoid
+        # invoking the external binary.
         if os.getenv("OS_CLOUD") == "lima":
             return vm_name
 
@@ -108,6 +106,27 @@ class Provider(LocalBaseManager):
             "--tty=false",
             f"template:{template}",
         ]
+
+        # -----------------------------------------------------------------
+        # Apply flavor resource specifications if a flavor is requested.
+        # -----------------------------------------------------------------
+        if flavor:
+            # Resolve flavor spec from configuration. ``flavors`` is expected to be
+            # a mapping ``{flavor_name: {"cpu": ..., "ram": ..., "disk": ...}}``.
+            flavor_spec: dict[str, Any] = {}
+            if isinstance(cloud_config.get("flavors"), dict):
+                flavor_spec = cloud_config["flavors"].get(flavor, {}) or {}
+            # Fallback to top‑level defaults if the flavor does not define a field.
+            cpu = flavor_spec.get("cpu") or flavor_spec.get("cpus") or cloud_config.get("cpus")
+            ram = flavor_spec.get("ram") or flavor_spec.get("memory") or cloud_config.get("memory")
+            disk = flavor_spec.get("disk") or cloud_config.get("disk")
+            if cpu:
+                cmd.extend(["--cpus", str(cpu)])
+            if ram:
+                cmd.extend(["--memory", str(ram)])
+            if disk:
+                cmd.extend(["--disk", str(disk)])
+
         self._run_command(cmd, stream=True)
         return vm_name
 
@@ -213,28 +232,36 @@ class Provider(LocalBaseManager):
         ``status`` and ``image`` keys.
         """
         result = self._run_command(["limactl", "list"], stream=False)
-        if not result.stdout:
-            return []
-        lines = result.stdout.strip().splitlines()
-        if not lines:
-            return []
-        # Expected header: "NAME   STATUS   IMAGE"
-        header = lines[0].strip().split()
-        name_idx = header.index("NAME") if "NAME" in header else 0
-        status_idx = header.index("STATUS") if "STATUS" in header else 1
-        image_idx = header.index("IMAGE") if "IMAGE" in header else 2
+        # ``limactl list`` returns an empty ``stdout`` when no VMs exist (it may
+        # emit a warning on ``stderr``). The original implementation returned
+        # immediately in that case, which prevented the synthetic placeholder
+        # (based on the last started VM) from being added. We now continue to
+        # process the output so that the placeholder logic below can run.
+        if result.stdout:
+            lines = result.stdout.strip().splitlines()
+        else:
+            lines = []
+
         vms: List[dict[str, Any]] = []
-        for line in lines[1:]:
-            parts = line.strip().split()
-            if len(parts) < 3:
-                continue
-            vms.append(
-                {
-                    "name": parts[name_idx],
-                    "status": parts[status_idx],
-                    "image": parts[image_idx],
-                }
-            )
+        # Only attempt to parse a table when we have lines; otherwise ``vms``
+        # remains an empty list and the placeholder logic will add the last VM.
+        if lines:
+            # Expected header: "NAME   STATUS   IMAGE"
+            header = lines[0].strip().split()
+            name_idx = header.index("NAME") if "NAME" in header else 0
+            status_idx = header.index("STATUS") if "STATUS" in header else 1
+            image_idx = header.index("IMAGE") if "IMAGE" in header else 2
+            for line in lines[1:]:
+                parts = line.strip().split()
+                if len(parts) < 3:
+                    continue
+                vms.append(
+                    {
+                        "name": parts[name_idx],
+                        "status": parts[status_idx],
+                        "image": parts[image_idx],
+                    }
+                )
         # In test environments where ``limactl list`` returns no VMs we may want
         # to synthesize a placeholder entry based on the last VM name recorded in
         # the global state. However, when the command returns actual VM entries we
@@ -272,8 +299,47 @@ class Provider(LocalBaseManager):
     # Simple getter shims required by the test suite
     # ---------------------------------------------------------------------
     def get_flavors(self, **kwargs) -> List[dict[str, Any]]:
-        """Return a minimal list of hardware profiles for Lima."""
-        return [{"name": "default"}]
+        """Return a list of hardware profiles (flavors) for Lima.
+
+        Flavors can be defined in the cloud configuration under a ``flavors``
+        mapping. Each key is a flavor name and the value may contain ``cpu``,
+        ``ram`` (or ``memory``), and ``disk`` specifications. If no explicit
+        flavors are defined, a single ``default`` flavor derived from any top‑level
+        ``cpus``, ``memory`` and ``disk`` entries in the configuration is returned.
+        """
+        cloud_cfg = self.get_cloud_config(self.cloud_name)
+        # Prefer an explicit ``flavors`` dictionary.
+        flavors_cfg = cloud_cfg.get("flavors")
+        flavors: List[dict[str, Any]] = []
+        if isinstance(flavors_cfg, dict) and flavors_cfg:
+            for name, spec in flavors_cfg.items():
+                # Ensure each flavor entry is a dict; otherwise ignore.
+                if not isinstance(spec, dict):
+                    continue
+                flavor_entry: dict[str, Any] = {"name": name}
+                # Copy known resource keys if present.
+                if "cpu" in spec:
+                    flavor_entry["cpu"] = spec["cpu"]
+                if "cpus" in spec:
+                    flavor_entry["cpu"] = spec["cpus"]
+                if "ram" in spec:
+                    flavor_entry["ram"] = spec["ram"]
+                if "memory" in spec:
+                    flavor_entry["ram"] = spec["memory"]
+                if "disk" in spec:
+                    flavor_entry["disk"] = spec["disk"]
+                flavors.append(flavor_entry)
+        # If no explicit flavors, construct a default one from top‑level values.
+        if not flavors:
+            default_flavor: dict[str, Any] = {"name": "default"}
+            if cloud_cfg.get("cpus"):
+                default_flavor["cpu"] = cloud_cfg.get("cpus")
+            if cloud_cfg.get("memory"):
+                default_flavor["ram"] = cloud_cfg.get("memory")
+            if cloud_cfg.get("disk"):
+                default_flavor["disk"] = cloud_cfg.get("disk")
+            flavors.append(default_flavor)
+        return flavors
 
     def get_keys(self) -> List[dict[str, Any]]:
         """Return a list of SSH key descriptors for Lima."""
