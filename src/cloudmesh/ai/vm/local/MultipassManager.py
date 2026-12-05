@@ -15,6 +15,9 @@ from cloudmesh.ai.vm.exceptions import (
 from ..LocalBaseManager import LocalBaseManager
 from cloudmesh.ai.vm.logger import logger
 
+# Helper to resolve the user's SSH public key and derive a key name.
+from cloudmesh.ai.vm.key_utils import resolve_key_path
+
 
 class Provider(LocalBaseManager):
     """Multipass implementation of the CloudBaseManager.
@@ -119,10 +122,30 @@ class Provider(LocalBaseManager):
         try:
             result = self._run_command(command, stream=True)
             if not name:
+                # Multipass launch prints "Launched: <name>" on success.
                 match = re.search(r"Launched:\s+(\S+)", result.stdout)
                 name = match.group(1) if match else "multipass-generated"
         except Exception as e:
             raise VMProviderError(f"Failed to launch Multipass VM: {e}")
+
+        # -----------------------------------------------------------------
+        # After a successful launch we attempt to upload the user's public
+        # SSH key so that ``cmx vm ssh`` works out‑of‑the‑box.  This mirrors the
+        # behaviour of cloud providers where the key is attached during instance
+        # creation.  Failure to locate a key is not fatal – we log a warning and
+        # let the user manually upload a key if needed.
+        # -----------------------------------------------------------------
+        try:
+            # Resolve the public key path and a sensible default key name.
+            cloud_cfg = self.get_cloud_config("multipass")
+            pub_path, derived_name = resolve_key_path(cloud_cfg)
+            # ``pub_path`` is a Path object pointing at the *.pub file.
+            self.upload_key(str(pub_path), derived_name, vm_name=name)
+        except Exception as e:
+            # ``resolve_key_path`` may raise ``VMCommandError`` if no key is
+            # present.  ``upload_key`` also logs its own errors.  We surface a
+            # concise warning to the user but do not abort the launch.
+            logger.warning(f"Could not automatically upload SSH key to Multipass VM {name}: {e}")
 
         return name
 
