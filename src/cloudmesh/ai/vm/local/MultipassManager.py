@@ -555,15 +555,12 @@ class Provider(LocalBaseManager):
             return False
 
         try:
-            # Use a portable approach to delete a line containing the key name.
-            # ``sed -i`` behaves differently on macOS (requires an empty string
-            # argument for the backup extension). Instead we rely on ``grep``
-            # which works uniformly across GNU and BSD variants.
+            # Delete a public key from the VM's authorized_keys.
             #
-            # We pass the key name as a separate argument to ``bash -c`` and
-            # reference it via ``$1`` inside the script. ``shlex.quote`` safely
-            # escapes the value for the argument list.
-            escaped_key = shlex.quote(key_name)
+            # The previous implementation used ``shlex.quote`` on the key name,
+            # which introduced literal quote characters and prevented ``grep -vF``
+            # from matching the line. We now pass the raw key name directly.
+            raw_key = key_name
             cmd = [
                 self.CLI,
                 "exec",
@@ -571,15 +568,15 @@ class Provider(LocalBaseManager):
                 "--",
                 "bash",
                 "-c",
-                # Delete lines containing the key name, write to a temporary
-                # file and atomically replace the original authorized_keys.
+                # Delete lines containing the key name, write to a temporary file
+                # and atomically replace the original authorized_keys.
                 (
                     'grep -vF "$1" ~/.ssh/authorized_keys > '
                     "~/.ssh/authorized_keys.tmp && "
                     "mv ~/.ssh/authorized_keys.tmp ~/.ssh/authorized_keys"
                 ),
                 "bash",
-                escaped_key,
+                raw_key,
             ]
             self._run_command(cmd)
             logger.info(f"Successfully deleted key {key_name} from VM {vm_name}")

@@ -225,7 +225,9 @@ def test_delete_key_escaping(provider):
 
     # The implementation now uses a portable grep‑based deletion. The key name
     # is passed as a separate argument to ``bash -c`` and referenced via $1.
-    escaped_key = shlex.quote(key_name)
+    # The key name is passed unquoted because the provider no longer uses
+    # ``shlex.quote``.
+    escaped_key = key_name
 
     expected_cmd = [
         "multipass",

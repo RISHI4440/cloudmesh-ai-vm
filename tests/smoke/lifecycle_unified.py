@@ -54,8 +54,10 @@ def verify_connectivity_ssh_execute(provider, vm_name, priv_key_path, retries=12
     ip = info.get("FloatingIP") or info.get("ip") or info.get("address")
     if not ip:
         return False
-    user = provider.get_cloud_config(provider.cloud_name).get("user", "ubuntu")
 
+    # Retrieve the SSH username (default to ``ubuntu``). This mirrors the original
+    # implementation that attempted a few retries before giving up.
+    user = provider.get_cloud_config(provider.cloud_name).get("user", "ubuntu")
     for attempt in range(retries):
         hostname = provider._execute_ssh_command(
             ip,
@@ -63,14 +65,89 @@ def verify_connectivity_ssh_execute(provider, vm_name, priv_key_path, retries=12
             priv_key_path,
             "hostname",
         )
-
         if "SSH Error" not in hostname:
             return True
-
         if attempt < retries - 1:
             time.sleep(delay)
-
     return False
+
+
+# ---------------------------------------------------------------------
+# Helper to pretty‑print tables of dictionaries (used for images and flavors)
+# ---------------------------------------------------------------------
+def _pretty_print_items(
+    provider_name: str,
+    items: list[dict],
+    title_suffix: str,
+    explicit_columns: list[str] | None = None,
+) -> None:
+    """Render ``items`` (a list of dicts) as a Rich table.
+
+    Parameters
+    ----------
+    provider_name: str
+        Name of the provider (e.g. ``multipass``). Used to build the table title.
+    items: list[dict]
+        The data to display. Each dict represents a row.
+    title_suffix: str
+        Human readable suffix for the title (e.g. ``"Images"`` or ``"Flavors"``).
+    explicit_columns: list[str] | None, optional
+        If supplied, these column titles are used verbatim. The corresponding
+        dict keys are derived by lower‑casing the titles. When ``None`` the
+        function determines the column order automatically: ``name`` first (if
+        present) and the rest alphabetically.
+    """
+    try:
+        from cloudmesh.ai.command._shared.ui import render_table
+
+        if not items:
+            # Preserve original behaviour of a simple print when no results.
+            print(f"No {title_suffix.lower()} returned by provider.get_{title_suffix.lower()}()")
+            return
+
+        if explicit_columns:
+            # Use the provided column order; map displayed titles to dict keys.
+            keys = [col.lower() for col in explicit_columns]
+            columns_display = explicit_columns
+        else:
+            # Determine column order dynamically.
+            all_keys: set[str] = set()
+            for it in items:
+                if isinstance(it, dict):
+                    all_keys.update(it.keys())
+            ordered_keys: list[str] = []
+            if "name" in all_keys:
+                ordered_keys.append("name")
+                all_keys.remove("name")
+            ordered_keys.extend(sorted(all_keys))
+            keys = ordered_keys
+            columns_display = [col.capitalize() for col in ordered_keys]
+
+        # Build rows respecting the chosen column order.
+        rows: list[list] = []
+        for it in items:
+            row = []
+            for key in keys:
+                value = it.get(key, "")
+                # Render list values as a comma‑separated string for readability.
+                if isinstance(value, list):
+                    value = ", ".join(str(v) for v in value)
+                row.append(value)
+            rows.append(row)
+
+        render_table(
+            title=f"{provider_name.capitalize()} Provider {title_suffix}",
+            columns=columns_display,
+            rows=rows,
+        )
+    except Exception as e:
+        # Fallback: raw pprint of the data for debugging.
+        print(f"Error rendering {title_suffix.lower()} table: {e}")
+        # ``pprint`` is imported at the top of the file, so we can use it directly.
+        # This avoids the previous indentation bug where the local alias ``_pprint``
+        # was defined inside the ``except`` block but referenced outside of it,
+        # leading to an ``UnboundLocalError``.
+        pprint(items)
 
 
 def verify_connectivity_multipass_exec(provider, vm_name):
@@ -269,11 +346,22 @@ def run_provider_lifecycle(provider_cfg, tmp_path, ssh_key):
     banner(f"Provider {provider_cfg.name} images")
     with StopWatch.timer(f"{provider_cfg.name}_get_images"):
         images = provider.get_images()
+        _pretty_print_items(
+            provider_name=provider_cfg.name,
+            items=images,
+            title_suffix="Images",
+            explicit_columns=["Name", "Aliases", "OS", "Release", "Version"],
+        )
         assert isinstance(images, list)
 
     banner(f"Provider {provider_cfg.name} flavors")
     with StopWatch.timer(f"{provider_cfg.name}_get_flavors"):
         flavors = provider.get_flavors()
+        _pretty_print_items(
+            provider_name=provider_cfg.name,
+            items=flavors,
+            title_suffix="Flavors",
+        )
         assert isinstance(flavors, list)
         assert len(flavors) > 0
 
