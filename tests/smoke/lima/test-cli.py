@@ -7,17 +7,23 @@ management, security‑group, and ssh‑config steps because those concepts are 
 applicable to Lima.
 """
 
+# ----------------------------------------------------------------------
+# Standard library imports
+# ----------------------------------------------------------------------
 import json
+import os
 import re
 import uuid
 
-import os
-
-os.environ["TERM"] = "dumb"
-
+# ----------------------------------------------------------------------
+# Third‑party imports
+# ----------------------------------------------------------------------
 import pytest
 from click.testing import CliRunner
 
+# ----------------------------------------------------------------------
+# Local project imports
+# ----------------------------------------------------------------------
 from cloudmesh.ai.command import vm
 from tests.smoke.benchmark_helper import (
     create_benchmark_payload,
@@ -25,6 +31,9 @@ from tests.smoke.benchmark_helper import (
     save_benchmark,
 )
 from tests.smoke.cli_helper import cli_step, setup_cli_config
+
+# Set a dumb terminal type for consistent output handling in environments without a TTY.
+os.environ["TERM"] = "dumb"
 
 
 @pytest.fixture
