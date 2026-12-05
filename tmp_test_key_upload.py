@@ -9,8 +9,6 @@ Running this script helps verify that the path normalisation logic added to
 path (preventing the erroneous ``.pub.pub`` construction) without requiring any
 network access to a real Chameleon endpoint.
 """
-
-import os
 import sys
 from pathlib import Path
 
