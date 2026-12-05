@@ -1,9 +1,9 @@
-  1 | from pathlib import Path
-  2 | from typing import Any, List, Dict
-  3 | 
-  4 | import yaml
-  5 | import re
-  6 | import subprocess  # needed for type hint in _run_command signature
+from pathlib import Path
+from typing import Any, List, Dict
+
+import yaml
+import re
+import subprocess  # needed for type hint in _run_command signature
 
 from cloudmesh.ai.vm.CloudBaseManager import CloudBaseManager
 from cloudmesh.ai.vm.exceptions import (
@@ -677,23 +677,6 @@ class OpenstackManager(CloudBaseManager):
             self.print(f"Error suspending node {name}: {e}")
             return False
 
-    def suspend(self, name: str | None = None) -> bool:
-        """Suspends an OpenStack VM."""
-        if not name:
-            return False
-        try:
-            conn = self._get_sdk_conn()
-            server = self._find_node(name)
-            if server:
-                conn.compute.suspend_server(server)
-                return True
-            return False
-        except Exception as e:
-            from cloudmesh.ai.vm.logger import logger
-
-            logger.error(f"SDK suspend failed for {name}: {e}")
-            return False
-
     def restart(self, name: str | None = None) -> bool:
         """Restarts an OpenStack VM."""
         if not name:
@@ -957,7 +940,7 @@ class OpenstackManager(CloudBaseManager):
         Checks if the requirements for this provider are met on the current system.
         """
         try:
-            import openstack
+            import openstack  # noqa: F401
 
             return True
         except ImportError:
@@ -1466,8 +1449,22 @@ class OpenstackManager(CloudBaseManager):
         return info
 
     def _get_current_status(self, name: str) -> str:
-        """Returns the current status of the OpenStack VM."""
+        """Returns the current status of the OpenStack VM.
+
+        The OpenStack SDK represents a VM as a ``Server`` object that typically
+        exposes a ``status`` attribute (e.g. ``"ACTIVE"``, ``"ERROR"``).  Some
+        older SDK versions also expose a ``state`` attribute.  This method
+        normalises those differences and returns an empty string when the VM
+        cannot be found.
+        """
         node = self._find_node(name)
+        if not node:
+            # The caller (e.g. ``wait_for_status``) expects an empty string to
+            # indicate that the VM could not be located.
+            return ""
+        # Prefer the canonical ``status`` attribute; fall back to ``state`` for
+        # compatibility with any older SDK objects.
+        return getattr(node, "status", getattr(node, "state", ""))
 
     def get_ssh_config(self, name: str | None = None) -> str | None:
         """
