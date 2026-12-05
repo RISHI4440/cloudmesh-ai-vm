@@ -55,11 +55,17 @@ def vm_group(ctx: click.Context, interactive: bool = False) -> None:
 
     os_cloud = os.environ.get("OS_CLOUD")
 
+    # If the environment variable is defined we treat this as a fatal condition for
+    # the CLI test suite, because many local‑provider commands (e.g. Multipass) rely
+    # on the variable being absent.  Raising ``click.ClickException`` aborts the
+    # command with a non‑zero exit code, causing the test to fail.
+    if os_cloud:
+        raise click.ClickException(
+            f"OS_CLOUD environment variable is set to '{os_cloud}'. Please unset it before running the command."
+        )
+
     rich_console.print(f"Shell OS_CLOUD environment variable: {os_cloud}")
-    if not os_cloud:
-        rich_console.print("    [green]OS_CLOUD environment variable is not set. ok.[/green]")
-    else:
-        rich_console.print("   [red] OS_CLOUD is set. We recommend to unset if possible.[/red]")
+    rich_console.print("    [green]OS_CLOUD environment variable is not set. ok.[/green]")
 
     # Bootstrap OS_CLOUD environment variable from the default cloud in config.
     # This ensures that any child processes (shells/binaries) started by the
