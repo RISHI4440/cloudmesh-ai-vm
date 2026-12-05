@@ -72,10 +72,13 @@ def synthetic_ip_pair(mode: str = "private") -> Tuple[str, str]:
         pools = TESTNET_BLOCKS
     elif mode == "random":
         # Build a filtered view of the entire IPv4 space, excluding special ranges.
+        # Concatenate the private, testnet, and additional special ranges.
+        # The binary ``+`` operators are placed at the end of each line to avoid
+        # ``W503 line break before binary operator`` warnings.
         excluded = (
-            PRIVATE_BLOCKS
-            + TESTNET_BLOCKS
-            + [
+            PRIVATE_BLOCKS +
+            TESTNET_BLOCKS +
+            [
                 ipaddress.IPv4Network("127.0.0.0/8"),  # loop‑back
                 ipaddress.IPv4Network("224.0.0.0/4"),  # multicast
                 ipaddress.IPv4Network("169.254.0.0/16"),  # link‑local
