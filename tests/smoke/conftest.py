@@ -28,6 +28,7 @@ from .lifecycle_unified import (
 
 # Benchmark helper provides functionality to persist timing information after the suite runs.
 from tests.smoke.benchmark_helper import save_benchmark
+from cloudmesh.ai.common.stopwatch import StopWatch
 
 
 @pytest.fixture(scope="session", autouse=True)
@@ -157,10 +158,12 @@ def provider_obj(provider_cfg: ProviderTestConfig, tmp_path_factory: pytest.Temp
     # Ensure the provider class is registered for the factory.
     factory.register(provider_cfg.name, provider_cfg.provider_class)
     provider = factory.create(provider_cfg.name, state.config)
+    # Ensure a clean stopwatch state before the provider's tests start.
+    StopWatch.clear()
 
     # Yield the provider to the tests. After all tests that depend on this fixture
     # have run (i.e., at the end of the session for this provider), we persist the
-    # benchmark data.
+    # benchmark file.
     yield provider
 
     # Persist benchmark results for the API lifecycle using a tag that reflects the
@@ -171,6 +174,40 @@ def provider_obj(provider_cfg: ProviderTestConfig, tmp_path_factory: pytest.Temp
     except Exception as e:
         # In CI environments we don't want a failure to abort the entire suite – just log.
         print(f"Failed to save benchmark for {provider_cfg.name} API tests: {e}")
+    finally:
+        # Clear the timers after persisting the benchmark for this provider to avoid
+        # leaking timers into the next provider’s benchmark file.
+        StopWatch.clear()
+
+
+# ---------------------------------------------------------------------------
+# Autouse fixture to time each API test individually.
+# This creates a StopWatch timer named "<provider>_<test_name>" for every test
+# located in the ``tests/smoke/api`` package. The timers are stopped after the
+# test finishes, ensuring the benchmark output contains timing information for
+# all API‑style smoke tests.
+# ---------------------------------------------------------------------------
+
+
+@pytest.fixture(autouse=True)
+def _api_test_timer(request, provider_cfg):
+    """Wrap each API test in a timer.
+
+    The fixture is only activated for test functions whose file path contains
+    ``/tests/smoke/api/`` – i.e., the modular API smoke tests. It starts a timer
+    before the test runs and stops it afterward. The timer name includes the
+    provider name to avoid collisions when multiple providers are exercised in
+    the same session.
+    """
+    # Only apply to API tests (skip CLI tests which have their own timers).
+    if "tests/smoke/api" not in str(request.node.fspath):
+        yield
+        return
+
+    timer_name = f"{provider_cfg.name}_{request.node.originalname}"
+    StopWatch.start(timer_name)
+    yield
+    StopWatch.stop(timer_name)
 
 
 @pytest.fixture(scope="module")
