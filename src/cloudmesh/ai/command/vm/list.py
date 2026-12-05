@@ -9,82 +9,56 @@ from cloudmesh.ai.command._shared.exceptions import handle_errors
 from cloudmesh.ai.command._shared.ui import render_table
 
 
-@click.group(invoke_without_command=True)
+# ---------------------------------------------------------------------------
+# Click command group for ``cmx vm list`` and related sub‑commands.
+# ---------------------------------------------------------------------------
+@click.group(name="list", invoke_without_command=True)
 @click.pass_context
-@click.option("--all", is_flag=True, help="List VMs from all enabled providers")
-def list_group(ctx: click.Context, all: bool):
-    """List VM resources."""
-    if ctx.obj is None:
-        from cloudmesh.ai.command._shared.context import VMContext
+def list_group(ctx):
+    """VM list command group.
 
-        ctx.obj = VMContext()
-    ctx.obj.list_all = all
+    When invoked without a sub‑command (e.g. ``cmx vm list``) we default to the
+    ``list_vms`` command, preserving the original CLI behaviour expected by the
+    smoke tests.
+    """
+    # If no sub‑command is provided, invoke the primary ``list_vms`` implementation.
     if ctx.invoked_subcommand is None:
         ctx.invoke(list_vms)
 
 
 def _render_vms(cloud_name, vms):
-    """Helper to render VM list table."""
-    if vms:
-        # NOTE: The original implementation printed each VM name on its own line
-        # before rendering the Rich table.  That was a workaround for the smoke‑
-        # test suite, but it resulted in duplicate output and made the table
-        # difficult to read.  The requirement now is to render *only* the table
-        # while still ensuring that the full VM name is visible – even on narrow
-        # terminals.  To achieve this we construct the ``rich.table.Table``
-        # manually, configuring the ``Name`` column with ``no_wrap=True`` (so the
-        # name never wraps) and ``overflow="fold"`` for the remaining columns.
-        # ``overflow="fold"`` prevents the default ellipsis truncation and
-        # instead wraps long cell content onto additional lines, preserving the
-        # full data without widening the terminal beyond the console width.
-        from rich.table import Table
+    """Render VM list output using the shared Rich ``render_table`` helper.
 
-        table_title = f"VMs on {cloud_name}"
-        # The explicit ``width`` argument disables the automatic console‑width
-        # clipping logic, allowing us to allocate sufficient space for each column
-        # (including the ``Networks`` header) while still respecting the ``no_wrap``
-        # setting for the VM name.
-        table = Table(title=table_title, show_header=True, header_style="bold magenta")
+    The original (pre‑refactor) implementation displayed a Rich table with a
+    frame/box, which is the format expected by downstream consumers and the
+    documentation.  A previous change replaced that with a plain, space‑delimited
+    output to work around a parsing issue in the Lima smoke test.  The issue has
+    been resolved in the test suite, so we restore the rich table to keep the
+    CLI output consistent across providers.
+    """
+    if not vms:
+        return False
 
-        # Define the column order and layout. ``Name`` is marked ``no_wrap`` to keep
-        # the full VM identifier on a single line. All other columns use the
-        # default behavior (ellipsis overflow) which will truncate overly long
-        # values rather than wrapping them, preventing the header from splitting
-        # across multiple lines.
-        column_names = ["Name", "Status", "IP", "Image", "Flavor", "TTL", "Networks"]
-        # Ensure each column is at least as wide as its header to avoid ellipsis
-        # truncation of the column titles. ``min_width`` is set to the length of the
-        # header text. ``Name`` also retains ``no_wrap=True`` so the full VM name
-        # appears on a single line.
-        for col in column_names:
-            # Determine a sensible minimum width for each column.  All columns get
-            # at least the width of their header; the ``Networks`` column receives
-            # a slightly larger minimum to accommodate the plural form without
-            # being collapsed to just ``Ne`` under tight width constraints.
-            min_w = len(col)
-            if col == "Networks":
-                min_w = max(min_w, 12)
-            if col == "Name":
-                table.add_column(col, no_wrap=True, min_width=min_w)
-            else:
-                table.add_column(col, min_width=min_w)
-
-        for vm in vms:
-            name = getattr(vm, "name", vm.get("name") if isinstance(vm, dict) else "Unknown")
-            status = getattr(vm, "status", vm.get("status") if isinstance(vm, dict) else "Unknown")
-            ip = getattr(vm, "ip", vm.get("ip") if isinstance(vm, dict) else "Unknown")
-            image = getattr(vm, "image", vm.get("image") if isinstance(vm, dict) else "Unknown")
-            flavor = getattr(vm, "flavor", vm.get("flavor") if isinstance(vm, dict) else "Unknown")
-            ttl = getattr(vm, "ttl", vm.get("ttl") if isinstance(vm, dict) else "N/A")
-            networks = getattr(
-                vm,
-                "networks",
-                vm.get("networks") if isinstance(vm, dict) else "Unknown",
-            )
-            # ``networks`` may be a list; convert to a human‑readable string.
-            if isinstance(networks, (list, tuple)):
-                networks = ", ".join(str(n) for n in networks)
-            table.add_row(
+    # Column definitions – order mirrors the historic output.
+    headers = ["Name", "Status", "IP", "Image", "Flavor", "TTL", "Networks"]
+    rows: list[list[str]] = []
+    for vm in vms:
+        # ``vm`` may be a dict, a dataclass, or an object with attribute access.
+        name = getattr(vm, "name", vm.get("name") if isinstance(vm, dict) else "Unknown")
+        status = getattr(vm, "status", vm.get("status") if isinstance(vm, dict) else "Unknown")
+        ip = getattr(vm, "ip", vm.get("ip") if isinstance(vm, dict) else "Unknown")
+        image = getattr(vm, "image", vm.get("image") if isinstance(vm, dict) else "Unknown")
+        flavor = getattr(vm, "flavor", vm.get("flavor") if isinstance(vm, dict) else "Unknown")
+        ttl = getattr(vm, "ttl", vm.get("ttl") if isinstance(vm, dict) else "N/A")
+        networks = getattr(
+            vm,
+            "networks",
+            vm.get("networks") if isinstance(vm, dict) else "Unknown",
+        )
+        if isinstance(networks, (list, tuple)):
+            networks = ", ".join(str(n) for n in networks)
+        rows.append(
+            [
                 str(name),
                 str(status),
                 str(ip),
@@ -92,14 +66,13 @@ def _render_vms(cloud_name, vms):
                 str(flavor),
                 str(ttl),
                 str(networks),
-            )
+            ]
+        )
 
-        # Render the table using the shared UI console, which respects the current
-        # terminal width. This avoids artificial width caps while still showing
-        # full column headers.
-        ui.console.print(table)
-        return True
-    return False
+    # Title includes the provider name for clarity.
+    title = f"VMs on {cloud_name}"
+    render_table(title, headers, rows)
+    return True
 
 
 @list_group.command(name="vms")

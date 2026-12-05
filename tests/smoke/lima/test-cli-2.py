@@ -78,15 +78,23 @@ def test_lima_cli_lifecycle_repeat(runner, config):
         result = runner.invoke(vm.vm_group, ["list"], env=env)
         step.debug("Lima list output:", result)
     assert result.exit_code == 0
+    # Convert the ANSI table output to plain text, then locate the VM name.
     plain_output = Text.from_ansi(result.output).plain
+    # Extract the actual VM name from a possibly‑framed table. Border characters
+    # (e.g., "│", "|", "+") are filtered out before searching.
     real_name = None
     for line in plain_output.splitlines():
-        if vm_name[:8] in line:
-            real_name = line.strip().split()[0]
+        tokens = [t for t in line.strip().split() if t not in ("│", "|", "+")]
+        for token in tokens:
+            if vm_name[:8] in token:
+                real_name = token
+                break
+        if real_name:
             break
     if real_name:
         vm_name = real_name
-    assert vm_name[:8] in plain_output
+    # Ensure the exact VM name (original or renamed) is present in the list.
+    assert vm_name in plain_output
 
     # Stop VM
     with cli_step(f"Stopping VM {vm_name} (repeat)", timer_name="stop") as step:

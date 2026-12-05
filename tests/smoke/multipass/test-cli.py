@@ -83,12 +83,29 @@ def test_multipass_cli_lifecycle(runner, config):
                 vm_name = word.strip(".,!")
                 break
 
-    # 4. list
+    # 4. list – verify the new VM appears in the list output.
+    # Import Rich's Text helper to strip any ANSI formatting before searching.
+    from rich.text import Text
+
     with cli_step(f"Checking if VM {vm_name} is in the list...", timer_name="list") as step:
         result = runner.invoke(vm.vm_group, ["list"])
         step.debug("Multipass list output:", result)
     assert result.exit_code == 0
-    assert vm_name[:8] in result.output
+    # Convert the output to plain text and locate the VM name. This also works
+    # when the table includes border characters such as "│".
+    plain_output = Text.from_ansi(result.output).plain
+    real_name = None
+    for line in plain_output.splitlines():
+        tokens = [t for t in line.strip().split() if t not in ("│", "|", "+")]
+        for token in tokens:
+            if vm_name in token:
+                real_name = token
+                break
+        if real_name:
+            break
+    if real_name:
+        vm_name = real_name
+    assert vm_name in plain_output
 
     # 5. stop
     with cli_step(f"Stopping VM {vm_name}...", timer_name="stop") as step:

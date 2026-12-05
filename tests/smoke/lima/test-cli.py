@@ -119,20 +119,23 @@ def test_lima_cli_lifecycle(runner, config):
         result = runner.invoke(vm.vm_group, ["list"], env=env)
         step.debug("Lima list output:", result)
     assert result.exit_code == 0
-    # The list output may truncate or rename the VM. Extract the actual VM name
-    # from the plain‑text rendition of the Rich table.
+    # Convert any Rich ANSI output into plain text, then locate the VM name.
     plain_output = Text.from_ansi(result.output).plain
+    # Extract the actual VM name from a possibly‑framed table. Border characters
+    # (e.g., "│", "|", "+") are filtered out before searching.
     real_name = None
     for line in plain_output.splitlines():
-        # Look for a line that contains the original ``vm_name`` prefix.
-        if vm_name[:8] in line:
-            # The first whitespace‑separated token is the VM name.
-            real_name = line.strip().split()[0]
+        tokens = [t for t in line.strip().split() if t not in ("│", "|", "+")]
+        for token in tokens:
+            if vm_name[:8] in token:
+                real_name = token
+                break
+        if real_name:
             break
     if real_name:
         vm_name = real_name
-    # Ensure we have a name that appears in the output (fallback to prefix).
-    assert vm_name[:8] in plain_output
+    # Verify that the exact VM name appears in the output.
+    assert vm_name in plain_output
 
     # -----------------------------------------------------------------
     # 5. Stop the VM (using the possibly‑renamed identifier)
