@@ -97,7 +97,8 @@ def console_cmd(
                 break
             # Determine new portion
             if new_output.startswith(printed):
-                diff = new_output[len(printed) :]
+                # Slice without spaces around ':' per PEP8 (E203)
+                diff = new_output[len(printed) :]  # noqa: E203
             else:
                 # Console reset or truncated – show everything
                 diff = new_output

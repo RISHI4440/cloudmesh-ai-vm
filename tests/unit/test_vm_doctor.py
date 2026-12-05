@@ -38,11 +38,6 @@ def find_row(rows, label):
     return None
 
 
-def get_rows(mock_render):
-    """Return the rows passed to render_table()."""
-    return mock_render.call_args.args[2]
-
-
 def test_doctor_healthy_provider():
     provider = make_provider()
 

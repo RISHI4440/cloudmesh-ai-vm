@@ -13,7 +13,7 @@ MOCK_CONFIG = {
     "clouds": {
         "aws": {
             "access_key": "test-access",
-            "secret_key": "test-secret",
+            "secret_key": "test-secret",  # pragma: allowlist secret
             "region": "us-east-1",
             "image": "ami-123",
             "size": "t2.micro",
@@ -22,7 +22,7 @@ MOCK_CONFIG = {
             "tenant_id": "test-tenant",
             "subscription_id": "test-sub",
             "client_id": "test-client",
-            "client_secret": "test-secret",
+            "client_secret": "test-secret",  # pragma: allowlist secret
             "image": "ubuntu-22.04",
             "size": "Standard_DS1_v2",
         },
@@ -75,7 +75,7 @@ class TestLibcloudProviders:
         mock_get_driver.assert_called_once()
         mock_driver_class.assert_called_once_with(
             key="test-access",
-            secret="test-secret",
+            secret="test-secret",  # pragma: allowlist secret
             region="us-east-1",
         )
         assert provider.cloud_name == "aws"
@@ -101,7 +101,7 @@ class TestLibcloudProviders:
             tenant_id="test-tenant",
             subscription_id="test-sub",
             key="test-client",
-            secret="test-secret",
+            secret="test-secret",  # pragma: allowlist secret
         )
         assert provider.cloud_name == "azure"
 
@@ -116,6 +116,8 @@ class TestLibcloudProviders:
             project="test-project",
             auth_type="SA",
         )
+        # Verify that the provider correctly set its cloud name.
+        assert provider.cloud_name == "google"
 
     @patch("cloudmesh.ai.vm.azure.AzureManager.AzureDriver")
     def test_azure_factory_initialization(self, mock_driver_class):
@@ -140,7 +142,7 @@ class TestLibcloudProviders:
             tenant_id="test-tenant",
             subscription_id="test-sub",
             key="test-client",
-            secret="test-secret",
+            secret="test-secret",  # pragma: allowlist secret
         )
 
     def test_jetstream_factory_initialization(self):

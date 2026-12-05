@@ -19,6 +19,7 @@ from .base import BaseVMProvider
 # Import the exception raised for unsupported provider features.
 from .exceptions import ProviderFeatureNotSupported
 
+
 class CloudBaseManager(BaseVMProvider, ABC):
     """
     Abstract Base Class for Cloud VM Managers.

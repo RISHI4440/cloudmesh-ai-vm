@@ -11,6 +11,8 @@ import yaml
 from cloudmesh.ai.common.dotdict import DotDict
 from cloudmesh.ai.common.stopwatch import StopWatch
 from cloudmesh.ai.common.io import banner
+from pprint import pprint
+from cloudmesh.ai.common.util import path_expand
 
 from cloudmesh.ai.vm.factory import factory
 from cloudmesh.ai.vm.state_manager import StateManager
@@ -112,10 +114,6 @@ def verify_key_presence(provider, vm_name, pub_key_path, priv_key_path, strategy
 
     return False
 
-
-from pprint import pprint
-
-from cloudmesh.ai.common.util import path_expand
 
 # Open the file normally, then pass it to yaml.load with the Loader argument
 with open(path_expand("~/.config/cloudmesh/clouds.yaml"), "r", encoding="utf-8") as file:

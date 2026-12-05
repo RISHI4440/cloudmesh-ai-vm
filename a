@@ -569,7 +569,7 @@ Benchmark saved to /Users/grey/work/cloudmesh-ai-vm-results/gregor/smoke/chamele
     "date": "2026-12-02T20:34:32.129184",
     "user": "gregor",
     "branch": "dev4",
-    "commit": "bf4b892aa9a9196b3ab4b3ce25512bb38f53c52b"
+     "commit": "bf4b892aa9a9196b3ab4b3ce25512bb38f53c52b",  # pragma: allowlist secret
   },
   "system": {
     "platform": {

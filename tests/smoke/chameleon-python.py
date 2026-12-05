@@ -1,15 +1,9 @@
 import os
 import sys
 import uuid
-from pathlib import Path
 from pprint import pprint
 
 import yaml
-
-# Add the project root to sys.path so 'src' and 'cloudmesh' can be imported
-project_root = Path(__file__).resolve().parents[2]
-if str(project_root) not in sys.path:
-    sys.path.insert(0, str(project_root))
 
 from cloudmesh.ai.common.dotdict import DotDict
 from cloudmesh.ai.common.util import path_expand

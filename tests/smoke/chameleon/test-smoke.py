@@ -18,11 +18,12 @@ and delegates to ``run_provider_lifecycle``.
 
 import os
 
-os.environ["TERM"] = "dumb"
-
 import pytest
 import subprocess
 from ..lifecycle_unified import run_provider_lifecycle, PROVIDER_CONFIGS
+
+# Set a dumb terminal type for consistent output handling in environments without a TTY.
+os.environ["TERM"] = "dumb"
 
 # Locate the Chameleon provider configuration defined in ``PROVIDER_CONFIGS``.
 CHAMELEON_CONFIG = next(

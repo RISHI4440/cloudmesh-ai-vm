@@ -6,6 +6,7 @@ from cloudmesh.ai.command._shared.context import (
     vm_options,
     CONFIG_PATH,
 )
+from cloudmesh.ai.command._shared.ui import render_table
 from cloudmesh.ai.vm.diagnostics.config_validator import run_all_config_checks
 
 # Import the new configuration validation helper

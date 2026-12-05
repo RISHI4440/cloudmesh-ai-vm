@@ -14,7 +14,7 @@ clouds:
     auth:
       auth_url: https://openstack.example.com:5000/v3
       username: "my-user"
-      password: "my-password"
+       password: "my-password"  # pragma: allowlist secret
       project_domain_id: "default"
       project_id: "my-project-id"
     region_name: "RegionOne"

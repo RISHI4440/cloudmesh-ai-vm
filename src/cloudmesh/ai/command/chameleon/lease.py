@@ -34,7 +34,6 @@ from cloudmesh.ai.command._shared.context import (
     vm_options,
     get_active_provider,
     resolve_vm_name,
-    state,
 )
 from cloudmesh.ai.command._shared.exceptions import handle_errors
 from cloudmesh.ai.command._shared.ui import render_table
@@ -256,7 +255,6 @@ def start_cmd(ctx: click.Context, duration: str, **kwargs) -> None:
         # object for the ``resource_properties`` field; otherwise we use an empty
         # list ("[]") to avoid imposing any node‑type constraints.
         # -------------------------------------------------------------------
-        cloud_cfg = state.config.db.get("clouds", {}).get(provider.cloud_name, {})
         # Previously we attempted to pass the ``flavor`` as a requirement in the
         # ``resource_properties`` field.  The ``chi`` library expects node type
         # specifications (e.g. ``{"node_type": "compute_haswell"}``) rather than a
@@ -349,7 +347,8 @@ def delete_cmd(ctx: click.Context, lease_name: str | None = None, **kwargs) -> N
         # Choose the lease with the latest ``created_at`` attribute.
         latest = max(
             leases,
-            key=lambda l: getattr(l, "created_at", datetime.min),
+            # Use a descriptive variable name to avoid ambiguous "l" (E741).
+            key=lambda lease_obj: getattr(lease_obj, "created_at", datetime.min),
         )
         ref = getattr(latest, "id", None) or getattr(latest, "name", None)
 

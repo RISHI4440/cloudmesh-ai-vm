@@ -55,7 +55,6 @@ def config(tmp_path, runner):
     banner("Construct a unique vm_name based on the actual username")
     vm_name = f"{username}-{uuid.uuid4().hex[:4]}"
     print(f"Generated unique VM name for test: {vm_name}")
-    env = {"OS_CLOUD": "jetstream"}
 
     provider_config["vm_name"] = vm_name
 

@@ -88,12 +88,16 @@ def _run_core_logic(provider):
 
     with patch.object(provider, "exists", return_value=True):
         assert provider.exists(vm_id) is True
+    # Verify that the provider correctly lists the running VM instance after start.
+    # The mocked return should reflect the VM ID returned by the start operation.
     with patch.object(
         provider,
         "list_instances",
-        return_value=[{"name": "test-vm", "status": "running"}],
+        # Return a list containing a single instance dictionary matching the vm_id.
+        return_value=[{"name": vm_id, "status": "running"}],
     ):
-        vms = provider.list_instances()
+        # Retrieve the list and inspect the first (and only) instance.
+        info = provider.list_instances()[0]
         assert info["name"] == vm_id
         assert info["status"] == "running"
 

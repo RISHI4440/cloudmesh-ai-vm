@@ -1,8 +1,6 @@
 import re
 import shlex
 import json
-import shutil
-import platform
 
 # Removed builtins import; native list generics are used.
 from typing import Any, List
@@ -128,17 +126,6 @@ class Provider(LocalBaseManager):
 
         return name
 
-    def stop(self, name: str | None = None) -> bool:
-        """Stops a Multipass VM."""
-        if not name or not self.exists(name):
-            raise VMResourceError(f"VM {name} not found in multipass.")
-
-        try:
-            self._run_command([self.CLI, "stop", name])
-            return True
-        except Exception as e:
-            raise VMProviderError(f"Error stopping VM {name}: {e}")
-
     def suspend(self, name: str | None = None) -> bool:
         """Suspends a Multipass VM.
 
@@ -158,154 +145,9 @@ class Provider(LocalBaseManager):
         except Exception as e:
             raise VMProviderError(f"Error suspending VM {name}: {e}")
 
-    def resume(self, name: str | None = None) -> bool:
-        """Resumes a suspended Multipass VM.
-
-        This method explicitly starts an existing VM without attempting to
-        launch a new instance. It mirrors the behaviour of ``multipass start``
-        but raises an error if the VM does not exist, providing clearer
-        semantics for a *resume* operation.
-        """
-        if not name:
-            name = self._get_default_vm(self.cloud_name)
-        if not name or not self.exists(name):
-            raise VMResourceError(f"VM {name} not found in multipass.")
-        try:
-            self._run_command([self.CLI, "start", name])
-            return True
-        except Exception as e:
-            raise VMProviderError(f"Error resuming VM {name}: {e}")
-
     # ---------------------------------------------------------------------
     # Snapshot Management
     # ---------------------------------------------------------------------
-    def snapshot(self, name: str | None = None, snapshot_name: str | None = None) -> bool:
-        """Creates a snapshot of a Multipass VM.
-
-        Parameters
-        ----------
-        name: str | None
-            The name of the VM to snapshot. If omitted the provider will
-            attempt to resolve the default VM name via ``_get_default_vm``.
-        snapshot_name: str | None
-            The desired name for the snapshot. This argument is required – a
-            snapshot cannot be created without an identifier.
-
-        Returns
-        -------
-        bool
-            ``True`` if the snapshot command succeeded.
-
-        Raises
-        ------
-        VMResourceError
-            If the target VM does not exist.
-        VMProviderError
-            If the underlying ``multipass snapshot`` command fails.
-        """
-        if not name:
-            name = self._get_default_vm(self.cloud_name)
-        if not name or not self.exists(name):
-            raise VMResourceError(f"VM {name} not found in multipass.")
-        if not snapshot_name:
-            raise ValueError("snapshot_name must be provided to create a snapshot")
-        try:
-            # ``multipass snapshot <instance> <snapshot-name>`` creates a snapshot.
-            self._run_command([self.CLI, "snapshot", name, snapshot_name])
-            return True
-        except Exception as e:
-            raise VMProviderError(f"Error creating snapshot for VM {name}: {e}")
-
-    def restore_snapshot(self, name: str | None = None, snapshot_name: str | None = None) -> bool:
-        """Restores a previously created snapshot for a Multipass VM.
-
-        Parameters
-        ----------
-        name: str | None
-            The name of the VM to restore. If omitted the default VM is used.
-        snapshot_name: str | None
-            The name of the snapshot to restore. Must be supplied.
-
-        Returns
-        -------
-        bool
-            ``True`` on successful restoration.
-
-        Raises
-        ------
-        VMResourceError
-            If the VM does not exist.
-        VMProviderError
-            If the ``multipass restore`` command fails.
-        """
-        if not name:
-            name = self._get_default_vm(self.cloud_name)
-        if not name or not self.exists(name):
-            raise VMResourceError(f"VM {name} not found in multipass.")
-        if not snapshot_name:
-            raise ValueError("snapshot_name must be provided to restore a snapshot")
-        try:
-            # The command ``multipass restore <instance> <snapshot-name>``
-            # restores the VM to the state captured in the snapshot.
-            self._run_command([self.CLI, "restore", name, snapshot_name])
-            return True
-        except Exception as e:
-            raise VMProviderError(f"Error restoring snapshot for VM {name}: {e}")
-
-    def list_snapshots(self, name: str | None = None) -> list[dict[str, Any]]:
-        """Lists snapshots associated with a Multipass VM.
-
-        The implementation first attempts to extract the ``snapshots`` field from
-        the structured result of :meth:`info`, which returns JSON when possible.
-        If that key is absent (e.g., on older Multipass versions without JSON
-        support), the method falls back to parsing the plain‑text output of the
-        ``multipass snapshots <instance>`` command.
-
-        Returns a list of dictionaries – each representing a snapshot. The exact
-        keys depend on the output format; at a minimum ``name`` is included.
-        """
-        if not name:
-            name = self._get_default_vm(self.cloud_name)
-        if not name or not self.exists(name):
-            raise VMResourceError(f"VM {name} not found in multipass.")
-        try:
-            # Prefer JSON via info() which includes a ``snapshots`` dict if
-            # Multipass provides it.
-            info = self.info(name)
-            snapshots = info.get("snapshots")
-            if isinstance(snapshots, dict):
-                # Convert mapping of snapshot name -> metadata dict to a list.
-                snap_list: builtins.list[dict[str, Any]] = []
-                for snap_name, snap_meta in snapshots.items():
-                    entry: dict[str, Any] = {"name": snap_name}
-                    if isinstance(snap_meta, dict):
-                        entry.update(snap_meta)
-                    snap_list.append(entry)
-                return snap_list
-            # -----------------------------------------------------------------
-            # Fallback: parse the plain‑text ``multipass snapshots`` output.
-            # -----------------------------------------------------------------
-            result = self._run_command([self.CLI, "snapshots", name], stream=False)
-            lines = result.stdout.splitlines()
-            snap_list: builtins.list[dict[str, Any]] = []
-            for line in lines:
-                # Skip header lines that contain column titles or separators.
-                if not line.strip() or line.lower().startswith("name") or line.startswith("---"):
-                    continue
-                # The CLI typically separates columns by whitespace.
-                parts = line.split()
-                if not parts:
-                    continue
-                # The first column is the snapshot name.
-                snap_name = parts[0]
-                entry = {"name": snap_name}
-                # Preserve any additional columns as generic key/value pairs.
-                if len(parts) > 1:
-                    entry["details"] = " ".join(parts[1:])
-                snap_list.append(entry)
-            return snap_list
-        except Exception as e:
-            raise VMProviderError(f"Error listing snapshots for VM {name}: {e}")
 
     def delete(self, name: str | None = None) -> bool:
         """Deletes a Multipass VM."""
@@ -317,22 +159,6 @@ class Provider(LocalBaseManager):
             return True
         except Exception as e:
             raise VMProviderError(f"Error deleting VM {name}: {e}")
-
-    def restart(self, name: str | None = None) -> bool:
-        """Restarts a Multipass VM."""
-        if not name or not self.exists(name):
-            return False
-        try:
-            # Stop the VM
-            self.stop(name)
-
-            # Start the VM using multipass start (instead of launch)
-            command = [self.CLI, "start", name]
-            self._run_command(command)
-            return True
-        except Exception as e:
-            logger.error(f"Error restarting VM {name}: {e}")
-            return False
 
     def reset(self, name: str | None = None) -> bool:
         """
@@ -460,34 +286,6 @@ class Provider(LocalBaseManager):
         """
         return [{"name": "default", "description": "Default security group"}]
 
-    def list_instances(self) -> List[dict[str, Any]]:
-        """Lists all Multipass VMs using the JSON output format.
-
-        The ``multipass list --format json`` command returns a JSON structure
-        with a top‑level ``list`` key.  Each entry contains fields such as ``name``,
-        ``state``, ``release``, and ``ipv4``.  This method normalises those
-        entries into a list of dictionaries with ``name``, ``status``, ``image``
-        and ``ip`` keys.
-        """
-        try:
-            import json
-
-            result = self._run_command([self.CLI, "list", "--format", "json"], stream=False)
-            data = json.loads(result.stdout)
-            vms: List[dict[str, Any]] = []
-            for item in data.get("list", []):
-                vms.append(
-                    {
-                        "name": item.get("name"),
-                        "status": item.get("state"),
-                        "image": item.get("release") or "",
-                        "ip": item.get("ipv4")[0] if item.get("ipv4") else "",
-                    }
-                )
-            return vms
-        except Exception as e:
-            raise VMProviderError(f"Error listing Multipass VMs: {e}")
-
     def info(self, name: str | None = None, kind: str = "vm") -> dict[str, Any]:
         """Gets detailed information about a Multipass VM.
 
@@ -598,7 +396,7 @@ class Provider(LocalBaseManager):
             return images
         except Exception as e:
             logger.error(f"Error listing Multipass images: {e}")
-            return []
+        return []
 
     def check_requirements(self) -> bool:
         """Checks if the requirements for this provider are met on the current system."""
@@ -795,52 +593,70 @@ class Provider(LocalBaseManager):
     # ---------------------------------------------------------------------
 
     def list_instances(self) -> List[dict[str, Any]]:
-        """Return the raw list of Multipass VMs.
+        """Return a list of Multipass VMs formatted for the Cloudmesh CLI.
 
-        The ``multipass list --format json`` command yields a JSON object with a
-        ``list`` key containing an array of VM dictionaries.  This method parses
-        that output and returns the list, or an empty list on error.
+        The ``multipass list --format json`` command returns a JSON payload with a
+        ``list`` key that contains a list of VM dictionaries.  The raw payload
+        uses keys such as ``state`` (VM status) and ``ipv4`` (a list of IPs).
+        The Cloudmesh ``cmx vm list`` command expects a flatter dictionary with
+        keys ``name``, ``status``, ``ip``, ``image``, ``flavor``, ``ttl`` and
+        ``networks``.  This method translates the raw Multipass output into that
+        shape, providing sensible defaults when the information is not
+        available (e.g. ``flavor`` is not applicable to Multipass, ``ttl`` is set
+        to ``"N/A"``).
         """
         try:
             result = self._run_command([self.CLI, "list", "--format", "json"], stream=False)
             data = json.loads(result.stdout)
-            return data.get("list", [])
+            raw_vms: List[dict[str, Any]] = data.get("list", [])
+
+            formatted: List[dict[str, Any]] = []
+            for vm in raw_vms:
+                # Basic properties – always present in the Multipass JSON output.
+                name = vm.get("name")
+                status = vm.get("state") or ""
+
+                # ``ipv4`` can be a list of addresses or an empty list.
+                ipv4 = vm.get("ipv4")
+                if isinstance(ipv4, list) and ipv4:
+                    ip = ipv4[0]
+                elif isinstance(ipv4, str):
+                    ip = ipv4
+                else:
+                    ip = ""
+
+                # ``release`` contains the human‑readable image name (e.g. "Ubuntu 22.04 LTS").
+                image = vm.get("release") or vm.get("image_hash") or ""
+
+                # Multipass does not expose flavors; we keep ``None`` to indicate
+                # the lack of a meaningful value.  The CLI will render this as
+                # ``Unknown`` if the key is missing, but we include it explicitly
+                # for completeness.
+                flavor = vm.get("flavor") if "flavor" in vm else ""
+
+                # TTL is not applicable to local Multipass instances.
+                ttl = "N/A"
+
+                # Networks information is not part of the ``list`` output.  Users
+                # can retrieve it via ``multipass info`` if needed; we expose the
+                # ``mounts`` field as a proxy for network‑related information.
+                networks = vm.get("mounts") if "mounts" in vm else ""
+
+                formatted.append(
+                    {
+                        "name": name,
+                        "status": status,
+                        "ip": ip,
+                        "image": image,
+                        "flavor": flavor,
+                        "ttl": ttl,
+                        "networks": networks,
+                    }
+                )
+            return formatted
         except Exception as e:
             logger.error(f"Error listing Multipass VMs: {e}")
             return []
-
-    def list(self) -> List[dict[str, Any]]:
-        """Return a curated list of VMs with common fields.
-
-        The base ``list`` shim (in :class:`BaseVMProvider`) forwards to this
-        method via ``list_instances``.  Here we translate the raw Multipass output
-        into a more convenient structure expected by the test suite:
-
-        * ``name`` – VM name (string)
-        * ``status`` – capitalised state (e.g., ``Running``)
-        * ``ip`` – first IP address from ``ipv4`` or empty string
-        * ``image`` – the ``release`` field or empty string when missing
-        """
-        vms = self.list_instances()
-        formatted: List[dict[str, Any]] = []
-        for vm in vms:
-            name = vm.get("name") or vm.get("Name")
-            status = vm.get("state") or vm.get("State")
-            # Ensure status is capitalised (tests compare capitalised strings)
-            if isinstance(status, str):
-                status = status.capitalize()
-            ipv4 = vm.get("ipv4", []) or []
-            ip = ipv4[0] if ipv4 else ""
-            image = vm.get("release", "") or ""
-            formatted.append(
-                {
-                    "name": name,
-                    "status": status,
-                    "ip": ip,
-                    "image": image,
-                }
-            )
-        return formatted
 
     def stop(self, name: str | None = None) -> bool:
         """Stop a Multipass VM.
@@ -943,93 +759,6 @@ class Provider(LocalBaseManager):
             logger.error(f"Error listing snapshots for {vm_name}: {e}")
             return []
 
-    def reset(self, name: str | None = None) -> bool:
-        """Reset the Multipass service on Linux hosts.
 
-        Multipass does not have a native ``reset`` command.  On Linux we fallback
-        to restarting the ``snap.multipass.multipassd.service`` using ``systemctl``.
-        The method returns ``True`` on success and ``False`` on failure.
-        """
-        if platform.system() != "Linux":
-            raise ProviderFeatureNotSupported(self.cloud_name, "reset")
-        try:
-            self._run_command(["systemctl", "restart", "snap.multipass.multipassd.service"])
-            return True
-        except Exception as e:
-            logger.error(f"Error resetting Multipass service: {e}")
-            return False
-
-    def get_images(self) -> List[dict[str, Any]]:
-        """Retrieve available Multipass images.
-
-        Uses ``multipass find --format json`` and returns a list of dictionaries
-        each containing ``name`` (the key in the JSON), ``aliases``, ``os``, ``release``
-        and ``version``.
-        """
-        try:
-            result = self._run_command([self.CLI, "find", "--format", "json"], stream=False)
-            data = json.loads(result.stdout)
-            images = []
-            for name, attrs in data.get("images", {}).items():
-                entry = {"name": name}
-                entry.update(attrs)
-                images.append(entry)
-            return images
-        except Exception as e:
-            logger.error(f"Error retrieving images: {e}")
-            return []
-
-    def check_requirements(self) -> bool:
-        """Verify that the ``multipass`` binary is available on the host.
-
-        Returns ``True`` if ``shutil.which('multipass')`` finds an executable.
-        """
-        return shutil.which(self.CLI) is not None
-
-    def info(self, name: str | None = None) -> dict[str, Any]:
-        """Retrieve detailed information about a VM.
-
-        Attempts JSON output first; on failure falls back to parsing the human‑readable
-        text output.  The returned dictionary contains the original keys (lower‑cased)
-        plus convenient ``name`` and ``State``/``status`` aliases as required by the
-        test suite.
-        """
-        vm_name = self._get_default_vm(name)
-        if not self.exists(vm_name):
-            raise VMResourceError(f"VM {vm_name} does not exist.")
-        # Try JSON format first
-        try:
-            result = self._run_command([self.CLI, "info", vm_name, "--format", "json"], stream=False)
-            data = json.loads(result.stdout)
-            vm_info = data.get("info", {}).get(vm_name, {})
-        except Exception:
-            # Fallback to text parsing
-            result = self._run_command([self.CLI, "info", vm_name], stream=False)
-            vm_info = {}
-            for line in result.stdout.splitlines():
-                if ":" not in line:
-                    continue
-                key, value = line.split(":", 1)
-                key = key.strip().lower()
-                value = value.strip()
-                if key == "ipv4":
-                    ips = value.split()
-                    vm_info["ipv4"] = ips
-                    vm_info["ip"] = ips[0] if ips else ""
-                else:
-                    vm_info[key] = value
-        # Ensure common alias fields
-        vm_info["name"] = vm_name
-        # ``state`` may be present; provide ``status`` and capitalised ``State``
-        state = vm_info.get("state") or vm_info.get("status")
-        if state:
-            vm_info["status"] = state
-            vm_info["State"] = state
-        # Populate ``ip`` if missing but ``ipv4`` exists
-        if "ip" not in vm_info and isinstance(vm_info.get("ipv4"), list):
-            vm_info["ip"] = vm_info["ipv4"][0] if vm_info["ipv4"] else ""
-        return vm_info
-
-
-# Compatibility alias for matrix tests and external imports.
+# Compatibility alias: expose the provider class under its historic name.
 MultipassManager = Provider

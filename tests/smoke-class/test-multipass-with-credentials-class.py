@@ -6,9 +6,9 @@ import yaml
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "../../src")))
 
-from cloudmesh.ai.vm.factory import factory
-from cloudmesh.ai.vm.local.MultipassManager import Provider as MultipassProvider
-from cloudmesh.ai.vm.state_manager import StateManager
+from cloudmesh.ai.vm.factory import factory  # noqa: E402
+from cloudmesh.ai.vm.local.MultipassManager import Provider as MultipassProvider  # noqa: E402
+from cloudmesh.ai.vm.state_manager import StateManager  # noqa: E402
 
 # register the Multipass provider
 factory.register("multipass", MultipassProvider)

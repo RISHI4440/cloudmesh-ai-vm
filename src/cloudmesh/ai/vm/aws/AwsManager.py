@@ -1,7 +1,4 @@
 import logging
-
-logger = logging.getLogger("cloudmesh.ai.vm")
-
 import subprocess
 from types import SimpleNamespace
 from typing import Any
@@ -14,6 +11,8 @@ from cloudmesh.ai.vm.exceptions import (
 
 from libcloud.compute.providers import get_driver
 from libcloud.compute.types import Provider as LibcloudProvider
+
+logger = logging.getLogger("cloudmesh.ai.vm")
 
 
 class Provider(LibcloudManager):

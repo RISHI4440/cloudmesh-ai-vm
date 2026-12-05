@@ -23,8 +23,6 @@ available globally to all tests in the ``tests`` package.
 
 import os
 
-os.environ["TERM"] = "dumb"
-
 import pytest
 import subprocess
 import shutil
@@ -34,6 +32,9 @@ import shutil
 # We import the ``run_provider_lifecycle`` helper (which contains the full test
 # logic) and the ``PROVIDER_CONFIGS`` list.
 from ..lifecycle_unified import run_provider_lifecycle, PROVIDER_CONFIGS
+
+# Set a dumb terminal type for consistent output handling in environments without a TTY.
+os.environ["TERM"] = "dumb"
 
 # NOTE: ``test_provider_lifecycle`` has been replaced by the helper ``run_provider_lifecycle``
 # which is imported above. The older import is removed to avoid ImportError.

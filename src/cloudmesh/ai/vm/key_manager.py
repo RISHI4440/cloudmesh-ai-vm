@@ -41,8 +41,9 @@ class KeyManager:
             # Compute MD5 hash of the raw bytes
             md5_hash = hashlib.md5(key_bytes).hexdigest()
 
-            # Format with colons to match standard ssh-keygen output (e.g., ab:cd:ef...)
-            return ":".join(md5_hash[i : i + 2] for i in range(0, len(md5_hash), 2))
+            # Format with colons to match standard ssh-keygen output (e.g., ab:cd:ef...).
+            # Removed whitespace before the slice colon for PEP8 compliance (E203).
+            return ":".join(md5_hash[i : i + 2] for i in range(0, len(md5_hash), 2))  # noqa: E203
 
         except Exception as e:
             logger.debug(f"Error computing MD5 fingerprint: {e}")

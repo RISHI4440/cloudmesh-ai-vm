@@ -59,9 +59,9 @@ def get_reservation_details(reservation_id):
             "device_reservations",
         ]
 
-        for l in leases:
+        for _lease in leases:
             for res_type in res_types:
-                reservations = getattr(l, res_type, [])
+                reservations = getattr(_lease, res_type, [])
                 for res in reservations:
                     r_id = res.get("id") if isinstance(res, dict) else getattr(res, "id", None)
                     if r_id == reservation_id:
@@ -73,11 +73,11 @@ def get_reservation_details(reservation_id):
 
                         return {
                             "lease": {
-                                "name": get_val(l, "name"),
-                                "id": get_val(l, "id"),
-                                "status": get_val(l, "status"),
-                                "start_date": get_val(l, "start_date"),
-                                "end_date": get_val(l, "end_date"),
+                                "name": get_val(_lease, "name"),
+                                "id": get_val(_lease, "id"),
+                                "status": get_val(_lease, "status"),
+                                "start_date": get_val(_lease, "start_date"),
+                                "end_date": get_val(_lease, "end_date"),
                             },
                             "reservation": {
                                 "id": get_val(res, "id"),

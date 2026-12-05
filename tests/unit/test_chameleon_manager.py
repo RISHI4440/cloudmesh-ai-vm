@@ -16,7 +16,7 @@ def mock_config():
                 "project_name": "test-project",
                 "auth_url": "https://api.tacc.chameleoncloud.org/v3",
                 "username": "test-user",
-                "password": "test-password",
+                "password": "test-password",  # pragma: allowlist secret
                 "domain_name": "Default",
             }
         }

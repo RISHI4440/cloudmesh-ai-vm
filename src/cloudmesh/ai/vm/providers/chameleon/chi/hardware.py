@@ -293,13 +293,13 @@ def get_nodes(
             cpu_filter = min_number_cpu is None or node.architecture.get("smt_size", 0) >= min_number_cpu
 
             free_and_reservable = node.uid not in reserved_now and node.reservable
-            if (
-                gpu_filter
-                and cpu_filter
-                and (not filter_reserved or free_and_reservable)
-                and (node_type is None or node.type == node_type)
-            ):
-                nodes.append(node)
+        if (
+            gpu_filter
+            and cpu_filter
+            and (not filter_reserved or free_and_reservable)
+            and (node_type is None or node.type == node_type)
+        ):
+            nodes.append(node)
 
     if node_type is not None and node_type not in node_types:
         if all_sites:

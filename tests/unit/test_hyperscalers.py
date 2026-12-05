@@ -11,14 +11,14 @@ MOCK_CONFIG = {
     "clouds": {
         "aws": {
             "access_key": "test-access",
-            "secret_key": "test-secret",
+            "secret_key": "test-secret",  # pragma: allowlist secret
             "region": "us-east-1",
         },
         "azure": {
             "tenant_id": "test-tenant",
             "subscription_id": "test-sub",
             "client_id": "test-client",
-            "client_secret": "test-secret",
+            "client_secret": "test-secret",  # pragma: allowlist secret
         },
         "google": {
             "project_id": "test-project",

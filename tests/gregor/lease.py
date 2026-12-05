@@ -39,13 +39,13 @@ def inspect_reservation_details(reservation_id):
         "device_reservations",
     ]
 
-    for l in leases:
+    for _lease in leases:
         for res_type in res_types:
-            reservations = getattr(l, res_type, [])
+            reservations = getattr(_lease, res_type, [])
             for res in reservations:
                 res_id = res.get("id") if isinstance(res, dict) else getattr(res, "id", None)
                 if res_id == reservation_id:
-                    target_lease = l
+                    target_lease = _lease
                     target_reservation = res
                     break
             if target_reservation:

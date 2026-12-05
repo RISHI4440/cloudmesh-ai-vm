@@ -4,8 +4,11 @@ import re
 from dataclasses import dataclass
 
 import click
+from cloudmesh.ai.command._shared.ui import console
 
 from cloudmesh.ai.vm.state_manager import StateManager
+
+# Rich console for pretty output in CLI commands.
 
 
 @dataclass
@@ -154,11 +157,6 @@ def vm_options(f):
         help="Enable verbose output",
     )(f)
     return f
-
-
-from rich.console import Console
-
-console = Console()
 
 
 def _parse_range(range_str: str) -> list[int]:

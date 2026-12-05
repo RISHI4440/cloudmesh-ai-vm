@@ -4,8 +4,11 @@ import re
 from dataclasses import dataclass
 
 import click
+from cloudmesh.ai.command._shared.ui import console
 
 from cloudmesh.ai.vm.state_manager import StateManager
+
+# Rich console for pretty output in CLI commands.
 
 
 @dataclass
@@ -81,11 +84,7 @@ def get_active_provider(ctx: click.Context):
 
     register_providers()
 
-    default_cloud = "multipass"
-    if state.config:
-        # Use StateManager.db.get for the default_cloud value
-        default_cloud = state.config.db.get("default_cloud", "multipass") or "multipass"
-
+    # Determine the cloud to use, considering overrides and environment.
     cloud = ctx.obj.cloud_override if ctx.obj else None
     if not cloud:
         # Priority: Environment variable > Config > Default
@@ -147,11 +146,6 @@ def vm_options(f):
         help="Enable verbose output",
     )(f)
     return f
-
-
-from rich.console import Console
-
-console = Console()
 
 
 def _parse_range(range_str: str) -> list[int]:

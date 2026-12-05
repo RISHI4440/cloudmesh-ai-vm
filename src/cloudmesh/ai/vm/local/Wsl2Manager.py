@@ -6,6 +6,7 @@ from cloudmesh.ai.vm.exceptions import (
     VMProviderError,
     VMResourceError,
     ProviderFeatureNotSupported,
+    ConfigError,
 )
 
 from ..LocalBaseManager import LocalBaseManager

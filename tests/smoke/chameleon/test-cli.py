@@ -5,8 +5,6 @@ import pytest
 from click.testing import CliRunner
 import os
 
-os.environ["TERM"] = "dumb"
-
 
 from cloudmesh.ai.command import vm
 from tests.smoke.benchmark_helper import (
@@ -14,7 +12,11 @@ from tests.smoke.benchmark_helper import (
     get_results_username,
     save_benchmark,
 )
+
 from tests.smoke.cli_helper import cli_step, setup_cli_config
+
+# Set a dumb terminal type for consistent output handling in environments without a TTY.
+os.environ["TERM"] = "dumb"
 
 
 @pytest.fixture
@@ -157,6 +159,7 @@ def test_chameleon_cli_lifecycle(runner, config):
     #    pytest.skip("Chameleon key list --all failed")
 
     # 11. keys upload
+
     with cli_step("Uploading SSH key to Chameleon...", timer_name="key_upload") as step:
         # Resolve the public key path using the provider configuration's key_path.
         # The ``config`` fixture guarantees that ``key_path`` points to the private key.

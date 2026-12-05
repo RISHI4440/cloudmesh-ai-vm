@@ -16,6 +16,7 @@ from cloudmesh.ai.command._shared.context import (
     state,
 )
 from cloudmesh.ai.command._shared.providers_utils import register_providers
+from cloudmesh.ai.command._shared.utils import load_commands_recursively
 
 # Re-export the top‑level CLI entry point so that tests can import ``cmx``
 # directly from ``cloudmesh.ai.command.vm``.
@@ -23,8 +24,6 @@ from cloudmesh.ai.command import cmx  # noqa: F401
 
 # Register providers immediately so they are available to all commands
 register_providers()
-
-from cloudmesh.ai.command._shared.utils import load_commands_recursively
 
 
 @click.group()
