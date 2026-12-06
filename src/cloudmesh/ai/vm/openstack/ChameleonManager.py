@@ -173,12 +173,21 @@ class Provider(CloudBaseManager):
         except Exception as e:
             return {"error": f"Could not fetch security groups: {e}"}
 
+    # Module‑level flag to avoid printing the authentication banner more than once
+    # in a single CLI invocation, even when multiple ``ChameleonManager`` instances
+    # are created (e.g., during ``resolve_vm_name`` and the main ``ssh`` command).
+    _auth_printed = False
+
     def _setup_chi_context(self):
         """Initializes the CHI context and authenticates if necessary.
 
-        The heavy ``chi`` import is performed lazily to avoid importing the
-        library during module load, which speeds up unit tests that monkey‑patch
-        ``chi`` with a ``MagicMock``.
+        The heavy ``chi`` import is performed lazily to avoid importing the library
+        during module load, which speeds up unit tests that monkey‑patch ``chi`` with
+        a ``MagicMock``. In addition to the original behaviour, we now guard the
+        ``Authentication at site KVM@TACC...`` banner so it is displayed only once
+        per process, preventing duplicate messages when separate provider instances
+        are created (as happens in ``resolve_vm_name`` followed by the actual SSH
+        command).
         """
         if self._chi_initialized:
             return
@@ -194,10 +203,10 @@ class Provider(CloudBaseManager):
         # interface expected by the rest of the codebase and the existing unit
         # tests.
         #
-        # To maintain compatibility with both environments we attempt to import
-        # the bundled version first.  If it is unavailable we fall back to the
-        # external library.  This ensures that when the external ``chi`` lacks the
-        # required attributes the provider still works using the internal shim.
+        # To maintain compatibility with both environments we attempt to import the
+        # bundled version first.  If it is unavailable we fall back to the external
+        # library.  This ensures that when the external ``chi`` lacks the required
+        # attributes the provider still works using the internal shim.
         global chi
         if chi is None:
             try:
@@ -231,7 +240,10 @@ class Provider(CloudBaseManager):
                         pass
 
         CLOUD_NAME = os.getenv("OS_CLOUD", "chameleon")
-        self.print("Authentication at site KVM@TACC...")
+        # Print the banner only once per process.
+        if not Provider._auth_printed:
+            self.print("Authentication at site KVM@TACC...")
+            Provider._auth_printed = True
 
         try:
             authenticate_chi_from_cloud(CLOUD_NAME)
