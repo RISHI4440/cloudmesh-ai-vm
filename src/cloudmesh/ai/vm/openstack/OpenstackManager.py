@@ -1042,20 +1042,67 @@ class OpenstackManager(CloudBaseManager):
         except ImportError:
             return False
 
+    def _update_vm_ssh_key(self, vm_name, pub_key, remove=False):
+        """Add or remove a public key inside a running VM."""
+        import os
+        import shlex
+
+        config = self.get_cloud_config(self.cloud_name)
+        user = config.get("user", "ubuntu")
+        key_path = os.path.expanduser(config["key_path"])
+        ip = self._get_floating_ip(vm_name)
+
+        if not ip:
+            return False
+
+        # Protect the primary key used to access the VM.
+        if remove:
+            from pathlib import Path
+            primary = Path(key_path + ".pub")
+            if not primary.is_file():
+                return False
+            if primary.read_text().split()[:2] == pub_key.split()[:2]:
+                return False
+
+        key = shlex.quote(pub_key)
+
+        if remove:
+            command = (
+                "set -e; "
+                "test -f ~/.ssh/authorized_keys; "
+                "tmp=$(mktemp ~/.ssh/authorized_keys.XXXXXX); "
+                f"grep -Fxv -- {key} ~/.ssh/authorized_keys "
+                '> "$tmp" || [ "$?" -eq 1 ]; '
+                'chmod 600 "$tmp"; '
+                'mv "$tmp" ~/.ssh/authorized_keys; '
+                "echo CLOUDMESH_KEY_OK"
+            )
+        else:
+            command = (
+                "set -e; "
+                "umask 077; mkdir -p ~/.ssh; "
+                "chmod 700 ~/.ssh; "
+                "touch ~/.ssh/authorized_keys; "
+                "chmod 600 ~/.ssh/authorized_keys; "
+                f"if ! grep -Fxq -- {key} ~/.ssh/authorized_keys; "
+                f"then printf '\\n%s\\n' {key} >> ~/.ssh/authorized_keys; fi; "
+                "echo CLOUDMESH_KEY_OK"
+            )
+
+        result = self._execute_ssh_command(ip, user, key_path, command)
+        return result.strip() == "CLOUDMESH_KEY_OK"
+
     def upload_key(
         self, key_path: str, key_name: str, vm_name: str | None = None
     ) -> bool:
-        """
-        Uploads a public key to OpenStack using the SDK.
-        """
+        """Register a public key and optionally install it in a VM."""
         try:
             import os
 
             key_path = os.path.expanduser(key_path)
-            if not os.path.exists(key_path):
+            if not os.path.isfile(key_path):
                 return False
 
-            # If key_name is not provided, use a default name based on the file path
             if not key_name:
                 key_name = os.path.basename(key_path).replace(".pub", "")
 
@@ -1063,31 +1110,54 @@ class OpenstackManager(CloudBaseManager):
                 pub_key = f.read().strip()
 
             conn = self._get_sdk_conn()
+
+            if vm_name:
+                existing = conn.compute.find_keypair(key_name)
+                if existing:
+                    if existing.public_key.split()[:2] != pub_key.split()[:2]:
+                        return False
+                else:
+                    conn.compute.create_keypair(
+                        name=key_name, public_key=pub_key
+                    )
+                return self._update_vm_ssh_key(vm_name, pub_key)
+
             try:
-                conn.compute.create_keypair(name=key_name, public_key=pub_key)
+                conn.compute.create_keypair(
+                    name=key_name, public_key=pub_key
+                )
             except Exception as e:
-                # If the key already exists, we consider it a success (idempotency)
                 if "already exists" in str(e).lower():
                     return True
-                raise e
+                raise
+
             return True
+
         except Exception as e:
             from cloudmesh.ai.vm.logger import logger
-
             logger.error(f"Error uploading key {key_name}: {e}")
             return False
 
     def delete_key(self, key_name: str, vm_name: str | None = None) -> bool:
-        """
-        Deletes a public key from OpenStack using the SDK.
-        """
+        """Remove a registered key and optionally remove it from a VM."""
         try:
             conn = self._get_sdk_conn()
+
+            if vm_name:
+                keypair = conn.compute.find_keypair(key_name)
+                if not keypair or not keypair.public_key:
+                    return False
+
+                if not self._update_vm_ssh_key(
+                    vm_name, keypair.public_key.strip(), remove=True
+                ):
+                    return False
+
             conn.compute.delete_keypair(key_name)
             return True
+
         except Exception as e:
             from cloudmesh.ai.vm.logger import logger
-
             logger.error(f"Error deleting key {key_name}: {e}")
             return False
 
