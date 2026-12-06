@@ -310,7 +310,15 @@ class OpenstackManager(CloudBaseManager):
                     allocated_fip = None
 
             # Find image and flavor objects
-            img = conn.compute.find_image(image_name)
+            logger.info(
+                f"VM creation parameters: image={image_name!r}, "
+                f"flavor={flavor_name!r}"
+            )
+            if not image_name:
+                raise VMResourceError("No image configured for VM creation")
+            if not flavor_name:
+                raise VMResourceError("No flavor configured for VM creation")
+            img = conn.image.find_image(image_name)
             if not img:
                 raise VMResourceError(
                     f"Could not find image {image_name} in {self.cloud_name}"
@@ -443,7 +451,7 @@ class OpenstackManager(CloudBaseManager):
             # If we reach here the VM is up (with or without IP)
             return server.name
         except Exception as e:
-            logger.error(
+            logger.exception(
                 f"SDK start failed for {self.cloud_name} with key_name '{key_name}': {e}"
             )
             # Cleanup any pre‑flight floating IP reservation if the VM creation failed
