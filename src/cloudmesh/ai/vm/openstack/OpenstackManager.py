@@ -1556,8 +1556,12 @@ class OpenstackManager(CloudBaseManager):
         return info
 
     def _get_current_status(self, name: str) -> str:
-        """Returns the current status of the OpenStack VM."""
+        """Return the current status of the OpenStack VM."""
         node = self._find_node(name)
+        if node is None:
+            return ""
+        status = getattr(node, "status", None)
+        return status or getattr(node, "state", "") or ""
 
     def get_ssh_config(self, name: str | None = None) -> str | None:
         """
@@ -1591,12 +1595,15 @@ class OpenstackManager(CloudBaseManager):
             logger.error(f"Error generating SSH config for {name}: {e}")
             return None
 
-        return getattr(node, "state", "") if node else ""
+
 
     def _normalize_status(self, status: str) -> str:
         """Normalizes status, treating 'active' as 'running'."""
         normalized = super()._normalize_status(status)
-        return "running" if normalized == "active" else normalized
+        return {
+            "active": "running",
+            "shutoff": "stopped",
+        }.get(normalized, normalized)
 
     # ---------------------------------------------------------------------
     # Console handling
