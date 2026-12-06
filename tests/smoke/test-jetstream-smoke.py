@@ -21,14 +21,19 @@ def temp_config(tmp_path):
     config_dir.mkdir(parents=True)
     config_file = config_dir / "clouds.yaml"
 
+    from pathlib import Path
+
+    actual_config = yaml.safe_load(
+        (Path.home() / ".config/cloudmesh/clouds.yaml").read_text()
+    )
+
+    jetstream_config = dict(actual_config["clouds"]["jetstream"])
+    jetstream_config["username"] = actual_config["username"]
+
     config_data = {
-        "username": "smoke_test_user",
-        "clouds": {
-            "jetstream": {
-                "image": "ubuntu-22.04",
-                "flavor": "m1.small",
-            }
-        },
+        "username": actual_config["username"],
+        "default_cloud": "jetstream",
+        "clouds": {"jetstream": jetstream_config},
     }
 
     with open(config_file, "w") as f:
@@ -57,7 +62,15 @@ def test_jetstream_smoke(temp_config, ssh_key):
     Smoke test for Jetstream provider:
     Requirements -> Images -> Flavors -> Info -> Start -> Key Mgmt -> List -> Stop -> Delete
     """
-    priv_key_path, pub_key_path = ssh_key
+    from pathlib import Path
+    _, pub_key_path = ssh_key
+
+    actual_config = yaml.safe_load(
+        (Path.home() / ".config/cloudmesh/clouds.yaml").read_text()
+    )
+    priv_key_path = str(Path(
+        actual_config["clouds"]["jetstream"]["key_path"]
+    ).expanduser())
     state = StateManager(temp_config)
     provider = factory.create("jetstream", state.config)
 
@@ -102,7 +115,7 @@ def test_jetstream_smoke(temp_config, ssh_key):
         # Verify it actually reaches Running state
         with StopWatch.timer("jetstream_wait_running"):
             print(f"Waiting for VM {vm_name} to reach Running state...")
-            assert provider.wait_for_status(vm_name, "active", timeout=600) is True
+            assert provider.wait_for_status(vm_name, "active", timeout=120) is True
 
         # Connectivity check
         with StopWatch.timer("jetstream_assign_fip"):
@@ -125,7 +138,7 @@ def test_jetstream_smoke(temp_config, ssh_key):
         # SSH Key Management
         with StopWatch.timer("jetstream_upload_key"):
             print(f"Uploading SSH key from {pub_key_path}...")
-            assert provider.upload_key(pub_key_path, "smoke-key", vm_name) is True
+            assert provider.upload_key(pub_key_path, f"{vm_name}-key", vm_name) is True
 
         with StopWatch.timer("jetstream_verify_key"):
             print("Verifying SSH key in VM...")
@@ -142,7 +155,7 @@ def test_jetstream_smoke(temp_config, ssh_key):
 
         with StopWatch.timer("jetstream_delete_key"):
             print("Deleting uploaded SSH key...")
-            assert provider.delete_key("smoke-key", vm_name) is True
+            assert provider.delete_key(f"{vm_name}-key", vm_name) is True
 
         with StopWatch.timer("jetstream_verify_key_deleted"):
             print("Verifying SSH key is removed...")
@@ -176,7 +189,7 @@ def test_jetstream_smoke(temp_config, ssh_key):
         # Verify it actually reaches Stopped state
         with StopWatch.timer("jetstream_wait_stopped"):
             print(f"Waiting for VM {vm_name} to reach Stopped state...")
-            assert provider.wait_for_status(vm_name, "stopped", timeout=600) is True
+            assert provider.wait_for_status(vm_name, "stopped", timeout=120) is True
 
         # 4. Delete VM
         with StopWatch.timer("jetstream_delete"):
@@ -186,8 +199,16 @@ def test_jetstream_smoke(temp_config, ssh_key):
         # 5. Verify VM is gone
         with StopWatch.timer("jetstream_verify_deleted"):
             print("Verifying VM is deleted...")
-            vms = provider.list()
-            vm_exists = any(vm.get("name") == vm_name for vm in vms)
+            import time
+
+            deadline = time.monotonic() + 60
+            while True:
+                vms = provider.list()
+                vm_exists = any(vm.get("name") == vm_name for vm in vms)
+                if not vm_exists or time.monotonic() >= deadline:
+                    break
+                time.sleep(3)
+
             assert not vm_exists, f"VM {vm_name} should be gone from the list"
 
         print("\nSmoke test passed successfully!")
