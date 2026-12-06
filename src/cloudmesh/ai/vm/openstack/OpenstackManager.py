@@ -559,21 +559,64 @@ class OpenstackManager(CloudBaseManager):
             return f"Error executing command: {e}"
 
     def _find_node(self, identifier: str):
-        """Helper to find a server by name or ID using the SDK."""
+        """Helper to find a server by name or ID using the SDK.
+
+        The OpenStack SDK's ``find_server`` can return ``None`` when a server is
+        looked up by name, even if the server exists (e.g., due to ambiguous
+        results in multi‑project environments).  As a safety net we fall back to
+        iterating over ``list_instances`` – the same source the CLI uses for
+        display – and match the ``name`` field directly.  If a match is found we
+        retrieve the full server object via its ID.
+        """
         try:
             conn = self._get_sdk_conn()
-            return conn.compute.find_server(identifier)
+            server = conn.compute.find_server(identifier)
+            if server:
+                return server
         except Exception as e:
             from cloudmesh.ai.vm.logger import logger
 
             logger.debug(f"Error finding server {identifier} via SDK: {e}")
-            return None
+
+        # Fallback: scan the list of instances for a matching name.
+        try:
+            for vm in self.list_instances():
+                if vm.get("name") == identifier:
+                    conn = self._get_sdk_conn()
+                    return conn.compute.find_server(vm.get("id"))
+        except Exception:
+            # Suppress any errors – the caller will handle a ``None`` result.
+            pass
+        return None
 
     def exists(self, name: str) -> bool:
+        """Checks if a VM exists in OpenStack.
+
+        The original implementation relied on ``_find_node`` which uses the
+        OpenStack SDK ``find_server`` method.  In practice ``find_server`` can
+        raise ``NotFound`` or return ``None`` for valid VMs when the lookup is
+        performed by *name* (especially when multiple projects are involved or
+        when the SDK's internal caching interferes).  This resulted in the CLI
+        reporting "VM <name> not found" even though the VM was listed by
+        ``list_instances``.
+
+        To make the existence check robust we now base it on the same data
+        source used by the ``list`` command – ``list_instances`` – and perform a
+        direct name comparison (case‑sensitive to match the provider's naming
+        convention).  Any unexpected error is logged at debug level and the
+        method conservatively returns ``False`` to avoid noisy stack traces in
+        higher‑level commands.
         """
-        Checks if a VM exists in OpenStack.
-        """
-        return self._find_node(name) is not None
+        try:
+            vms = self.list_instances()
+            if not vms:
+                return False
+            return any(str(vm.get("name")) == name for vm in vms if isinstance(vm, dict))
+        except Exception as e:
+            # Log debug information; the caller can decide how to handle the
+            # missing VM (the delete command will emit a user‑friendly warning).
+            logger.debug(f"Error checking existence of VM {name}: {e}")
+            return False
 
     def stop(self, name: str | None = None) -> bool:
         """Stops an OpenStack VM."""
@@ -645,8 +688,18 @@ class OpenstackManager(CloudBaseManager):
             logger.error(f"VM {name} not found in {self.cloud_name}")
             return False
         try:
-            # Release floating IP before deleting the VM
-            self.release_floating_ip(name)
+            # Release floating IP before deleting the VM.  Not all OpenStack
+            # providers (e.g., Jetstream) implement ``release_floating_ip`` – the
+            # base implementation raises ``ProviderFeatureNotSupported``.  We
+            # therefore attempt the release and ignore the specific "not
+            # supported" exception, logging other errors at debug level.
+            try:
+                self.release_floating_ip(name)
+            except ProviderFeatureNotSupported:
+                # Floating IP release is optional; continue with deletion.
+                pass
+            except Exception as fip_err:
+                logger.debug(f"Floating IP release for {name} failed (non‑critical): {fip_err}")
 
             conn = self._get_sdk_conn()
             server = self._find_node(name)
