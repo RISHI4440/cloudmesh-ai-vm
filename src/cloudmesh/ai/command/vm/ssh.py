@@ -28,7 +28,12 @@ def ssh(ctx: click.Context, name: str | None = None, **kwargs) -> None:
     if not vm_name:
         raise VMCommandError("No VM specified and no last-used VM found in context.")
 
-    # Try to get VM info to find the IP
+    # Try to get VM info to find the IP address.
+    # ``provider.info`` returns a dictionary whose structure varies between
+    # providers.  Most OpenStack‑based providers (Jetstream, etc.) expose the
+    # address under ``ip`` / ``public_ip`` / ``address``.  The Chameleon provider
+    # historically stores the floating IP under the key ``FloatingIP``.  We check
+    # all known variants before falling back to a provider‑specific helper.
     info = provider.info(vm_name)
     if not info:
         raise VMCommandError(f"Could not find information for VM {vm_name}.")
@@ -36,16 +41,27 @@ def ssh(ctx: click.Context, name: str | None = None, **kwargs) -> None:
     # Extract IP address (handles different provider formats)
     ip = None
     if isinstance(info, dict):
-        ip = info.get("ip") or info.get("public_ip") or info.get("address")
+        ip = (
+            info.get("ip")
+            or info.get("public_ip")
+            or info.get("address")
+            or info.get("FloatingIP")
+            or info.get("floating_ip")
+        )
+        # Normalise list/dict forms that may be returned by some providers.
         if isinstance(ip, list) and len(ip) > 0:
             ip = ip[0]
         elif isinstance(ip, dict):
             ip = ip.get("ip") or ip.get("address")
 
+    # Fallback: try provider‑specific methods for floating IPs.
     if not ip:
-        # Fallback: try to get floating IP if it's an OpenStack-like provider
+        # ``OpenstackManager`` implements ``get_floating_ip``.
         if hasattr(provider, "get_floating_ip"):
             ip = provider.get_floating_ip(vm_name)
+        # ``ChameleonManager`` implements ``get_floating_ip_from_vm``.
+        elif hasattr(provider, "get_floating_ip_from_vm"):
+            ip = provider.get_floating_ip_from_vm(vm_name)
 
     if not ip:
         raise VMCommandError(f"Could not resolve IP address for VM {vm_name}.")
@@ -59,7 +75,6 @@ def ssh(ctx: click.Context, name: str | None = None, **kwargs) -> None:
     # For SSH we need the *private* key, so we strip a trailing ``.pub`` if present.
     from cloudmesh.ai.command._shared.context import state
     from cloudmesh.ai.vm.key_utils import resolve_key_path
-    from cloudmesh.ai.command._shared.exceptions import VMCommandError
 
     cloud_config = state.config.get_cloud_config(provider.cloud_name) or {}
     try:
@@ -79,7 +94,23 @@ def ssh(ctx: click.Context, name: str | None = None, **kwargs) -> None:
         if key_path.endswith(".pub"):
             key_path = key_path[:-4]
 
-    user = cloud_config.get("user", "ubuntu")
+    # The cloud configuration historically used the key "username" for the SSH user.
+    # Some older configs may still have "user".  Fall back to "ubuntu" if neither is set.
+    # Determine the SSH login user.  The configuration historically used the key
+    # ``user`` for the remote username (e.g. ``cc`` for Chameleon).  Some older
+    # configurations contain a ``username`` field that stores an internal
+    # identifier (e.g. ``gregor-chameleon-tacc``) and *should not* be used for
+    # SSH.  We therefore prefer ``user`` if present; otherwise we fall back to
+    # a sensible per‑provider default: ``cc`` for Chameleon, ``ubuntu`` for
+    # generic OpenStack clouds.
+    if "user" in cloud_config:
+        user = cloud_config["user"]
+    else:
+        # ``username`` may exist but is not a login name – ignore it.
+        if provider.cloud_name == "chameleon":
+            user = "cc"
+        else:
+            user = "ubuntu"
 
     # Build the SSH command
     # -t forces pseudo-terminal allocation which is needed for interactive shells
