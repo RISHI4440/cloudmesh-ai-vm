@@ -26,6 +26,7 @@ from .lifecycle_unified import (
     verify_connectivity_multipass_exec,
     verify_connectivity_ssh_execute,
     verify_connectivity_run_command,
+    config as global_config,
 )
 
 # Benchmark helper provides functionality to persist timing information after the suite runs.
@@ -128,27 +129,31 @@ def ssh_key():
     yield str(priv_key), str(pub_key)
 
 
-@pytest.fixture(
-    scope="session",
-    # NOTE:
-    # Historically the fixture filtered out providers that did not have a
-    # corresponding binary in $PATH (e.g. ``shutil.which("jetstream")``).  This
-    # caused the Jetstream provider to be omitted from the parametrisation unless
-    # a dummy executable was placed on the system.  For the purposes of the
-    # smoke‑API tests the provider can be exercised purely via the OpenStack SDK;
-    # a binary is not required.  Therefore we drop the explicit binary check and
-    # only respect ``skip_condition`` (which still ensures that the OpenStack CLI
-    # is present for Jetstream).
-    params=[cfg for cfg in PROVIDER_CONFIGS if cfg.skip_condition is None or not cfg.skip_condition()],
-    ids=lambda cfg: cfg.name,
-)
+# Determine the default cloud (if any) from the environment or the global config.
+# If a default cloud is set we restrict the parametrisation to that provider only.
+default_cloud = os.getenv("OS_CLOUD")
+if not default_cloud:
+    # ``global_config`` is imported from ``lifecycle_unified`` and contains the parsed
+    # ``clouds.yaml`` as a DotDict. It may have ``default_cloud`` or the legacy
+    # ``active_cloud`` key.
+    default_cloud = getattr(global_config, "default_cloud", None) or getattr(global_config, "active_cloud", None)
+if default_cloud:
+    filtered_cfgs = [
+        cfg
+        for cfg in PROVIDER_CONFIGS
+        if cfg.name == default_cloud and (cfg.skip_condition is None or not cfg.skip_condition())
+    ]
+else:
+    filtered_cfgs = [cfg for cfg in PROVIDER_CONFIGS if cfg.skip_condition is None or not cfg.skip_condition()]
+
+
+@pytest.fixture(scope="session", params=filtered_cfgs, ids=lambda cfg: cfg.name)
 def provider_cfg(request: pytest.FixtureRequest) -> ProviderTestConfig:
     """Yield a :class:`ProviderTestConfig` for the current parametrisation.
 
     Scoped to ``session`` so that ``provider_obj`` (which is also session scoped)
     can safely depend on it without a ``ScopeMismatch`` error.
     """
-    return request.param
     return request.param
 
 
@@ -280,7 +285,14 @@ def running_vm(provider_obj, provider_cfg: ProviderTestConfig, ssh_key):
     # Fall back to the temporary config used for the provider instance.
     # ---------------------------------------------------------------------
     # Prepare the username string that will be embedded in the VM name.
-    username = raw_username.replace("_", "-")
+    if raw_username:
+        username = raw_username.replace("_", "-")
+    else:
+        # Fallback: use the provider's configuration (or a generic default).
+        # ``provider_obj`` is the instantiated provider for the current ``provider_cfg``.
+        temp_cfg = provider_obj.get_cloud_config(provider_cfg.name) or {}
+        raw_username = temp_cfg.get("username", "user")
+        username = raw_username.replace("_", "-")
     # ---------------------------------------------------------------------
     # 1️⃣  Determine a deterministic VM name that can be reused across runs.
     # ---------------------------------------------------------------------

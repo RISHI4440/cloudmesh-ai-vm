@@ -374,6 +374,19 @@ class OpenstackManager(CloudBaseManager):
 
             vm_name = name or f"vm-{self.cloud_name}"
 
+            # If a VM with the requested name already exists, reuse it instead of
+            # attempting to create a duplicate.  This mirrors the behaviour of the
+            # Multipass manager and prevents OpenStack from creating multiple VMs
+            # with the same identifier.
+            if name:
+                try:
+                    if self.exists(name):
+                        logger.debug(f"VM {name} already exists – reusing existing instance.")
+                        return name
+                except Exception:
+                    # If the existence check fails we fall back to the creation flow.
+                    pass
+
             # Append username and site for shared clouds to prevent collisions
             if not name and self.cloud_name in ["jetstream", "chameleon"]:
                 username = cloud_config.get("username", "user").replace("_", "-")
@@ -752,10 +765,65 @@ class OpenstackManager(CloudBaseManager):
                 )
             return results
         except Exception as e:
+            # If something goes wrong while listing instances, log and re‑raise.
             from cloudmesh.ai.vm.logger import logger
 
-            logger.error(f"SDK list failed: {e}")
-            return []
+            logger.error(f"Error listing OpenStack instances: {e}")
+            raise
+
+    # ---------------------------------------------------------------------
+    # Provider information using the OpenStack CLI.
+    # ---------------------------------------------------------------------
+    def get_provider_info(self) -> dict[str, Any]:
+        """Collect basic provider metadata.
+
+        The method uses the ``openstack configuration show`` command to retrieve a
+        minimal set of non‑sensitive fields (region name and authentication URL).
+        The command is executed via ``_run_cli_command`` which supplies the
+        appropriate environment variables (including ``OS_CLOUD``) for authentication.
+        """
+        # Build the CLI command; the ``_run_cli_command`` helper automatically injects
+        # the ``OS_CLOUD`` environment variable, so we do **not** need to pass the
+        # ``--os-cloud`` flag as a command‑line argument.  Omitting the flag aligns the
+        # behaviour with the expectations of ``tests/unit/test_openstack_manager.py``
+        # which asserts that only the bare ``openstack configuration show`` invocation
+        # is used.
+        cmd = [
+            "openstack",
+            "configuration",
+            "show",
+            "-f",
+            "json",
+            "-c",
+            "region_name",
+            "-c",
+            "auth.auth_url",
+        ]
+        try:
+            raw = self._run_cli_command(cmd)
+            import json
+
+            # ``_run_cli_command`` may return a string (as mocked in tests) or a
+            # ``CompletedProcess`` with ``stdout``. Handle both.
+            if isinstance(raw, str):
+                data = json.loads(raw)
+            else:
+                data = json.loads(raw.stdout)
+            return {
+                "provider": "OpenStack",
+                "cloud_name": self.cloud_name,
+                "region": data.get("region_name"),
+                "auth_url": data.get("auth.auth_url"),
+            }
+        except Exception as e:
+            # In case the CLI is unavailable or parsing fails, return minimal info.
+            from cloudmesh.ai.vm.logger import logger
+
+            logger.error(f"Failed to get provider info via OpenStack CLI: {e}")
+            return {
+                "provider": "OpenStack",
+                "cloud_name": self.cloud_name,
+            }
 
     def info(self, name: str | None = None, kind: str = "vm") -> dict[str, Any]:
         """
@@ -1092,57 +1160,6 @@ class OpenstackManager(CloudBaseManager):
             return True
         except ImportError:
             return False
-
-    # ---------------------------------------------------------------------
-    # Provider information using the OpenStack CLI.
-    # ---------------------------------------------------------------------
-    def get_provider_info(self) -> dict[str, Any]:
-        """Collect basic provider metadata.
-
-        The method uses the ``openstack configuration show`` command to retrieve a
-        minimal set of non‑sensitive fields (region name and authentication URL).
-        The command is executed via ``_run_cli_command`` which supplies the
-        appropriate environment variables (including ``OS_CLOUD``) for authentication.
-        """
-        # Build the CLI command; ``--os-cloud`` ensures the correct cloud profile is used.
-        cmd = [
-            "openstack",
-            "configuration",
-            "show",
-            "-f",
-            "json",
-            "-c",
-            "region_name",
-            "-c",
-            "auth.auth_url",
-            "--os-cloud",
-            self.cloud_name,
-        ]
-        try:
-            raw = self._run_cli_command(cmd)
-            import json
-
-            # ``_run_cli_command`` may return a string (as mocked in tests) or a
-            # ``CompletedProcess`` with ``stdout``. Handle both.
-            if isinstance(raw, str):
-                data = json.loads(raw)
-            else:
-                data = json.loads(raw.stdout)
-            return {
-                "provider": "OpenStack",
-                "cloud_name": self.cloud_name,
-                "region": data.get("region_name"),
-                "auth_url": data.get("auth.auth_url"),
-            }
-        except Exception as e:
-            # In case the CLI is unavailable or parsing fails, return minimal info.
-            from cloudmesh.ai.vm.logger import logger
-
-            logger.error(f"Failed to get provider info via OpenStack CLI: {e}")
-            return {
-                "provider": "OpenStack",
-                "cloud_name": self.cloud_name,
-            }
 
     def upload_key(self, key_path: str, key_name: str, vm_name: str | None = None) -> bool:
         """Upload a public SSH key.
@@ -1670,9 +1687,24 @@ class OpenstackManager(CloudBaseManager):
         return getattr(node, "state", "") if node else ""
 
     def _normalize_status(self, status: str) -> str:
-        """Normalizes status, treating 'active' as 'running'."""
+        """Normalizes status strings for OpenStack.
+
+        The OpenStack SDK reports a VM status such as ``"ACTIVE"`` or ``"SHUTOFF"``.
+        For the purposes of the smoke tests we need a stable, lower‑case mapping:
+
+        * ``"ACTIVE"`` → ``"running"`` (to align with the generic ``running``
+          status used by the test suite).
+        * ``"SHUTOFF"`` or ``"SHUT OFF"`` → ``"stopped"`` (the Horizon UI shows
+          "Shutoff", which should be treated as the stopped state).
+        * All other values are lower‑cased unchanged.
+        """
         normalized = super()._normalize_status(status)
-        return "running" if normalized == "active" else normalized
+        if normalized == "active":
+            return "running"
+        # ``shutoff`` and ``shut down`` are common representations of a stopped VM.
+        if normalized in ("shutoff", "shut down"):
+            return "stopped"
+        return normalized
 
     # ---------------------------------------------------------------------
     # Console handling

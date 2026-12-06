@@ -16,8 +16,11 @@ def setup_logger(name: str, level=logging.INFO):
 
     if not logger.handlers:
         handler = logging.StreamHandler(sys.stdout)
+        # Include filename and line number in log messages for better traceability.
+        # %(filename)s provides the base name of the source file where the logging call was made.
+        # %(lineno)d provides the line number within that file.
         formatter = logging.Formatter(
-            "%(asctime)s - %(name)s - %(levelname)s - %(message)s",
+            "%(asctime)s - %(name)s - %(levelname)s - %(filename)s:%(lineno)d - %(message)s",
             datefmt="%Y-%m-%d %H:%M:%S",
         )
         handler.setFormatter(formatter)

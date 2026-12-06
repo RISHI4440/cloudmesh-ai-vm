@@ -725,8 +725,14 @@ class Provider(CloudBaseManager):
 
             return vm_name
         except Exception as e:
-            from cloudmesh.ai.vm.logger import logger
-
+            # The module-level ``logger`` is already imported at the top of the file.
+            # Importing it again inside the function creates a local ``logger``
+            # variable, which causes Python to treat ``logger`` as a local name for
+            # the entire function scope.  Since ``logger`` is referenced earlier in
+            # this method (e.g., ``logger.warning`` for unsupported duration units),
+            # the local import leads to an ``UnboundLocalError`` – the logger is
+            # accessed before it is assigned.  We therefore remove the inner import
+            # and use the globally imported ``logger`` directly.
             tb = traceback.format_exc()
             logger.error(f"CHI start failed for {self.cloud_name}: {e}\n{tb}")
             raise VMProviderError(f"CHI start failed for {self.cloud_name}: {e}\n{tb}") from e
@@ -1181,8 +1187,12 @@ class Provider(CloudBaseManager):
 
                 return results
         except Exception as e:
-            from cloudmesh.ai.vm.logger import logger
-
+            # Use the globally imported ``logger``. Importing it locally would make
+            # ``logger`` a local variable for the entire function, causing an
+            # ``UnboundLocalError`` when ``logger`` is referenced earlier (e.g.,
+            # ``logger.debug`` calls while processing leases). The module-level
+            # import at the top of the file provides the appropriate logger
+            # instance.
             logger.warning(f"CHI list failed: {e}")
             return []
 
