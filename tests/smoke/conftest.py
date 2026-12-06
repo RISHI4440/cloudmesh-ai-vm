@@ -5,6 +5,9 @@ import uuid
 import shutil
 from pathlib import Path
 
+import sys as _sys
+import site as _site
+
 import pytest
 
 from cloudmesh.ai.vm.factory import factory
@@ -77,7 +80,16 @@ def smoke_cleanup():
             pass
 
 
-# (Import block removed – will be inserted near the top of the file)
+# ---------------------------------------------------------------------------
+# Ensure that user site‑packages are on the import path.
+# The test environment may run with ``PYTHONNOUSERSITE`` or otherwise omit the
+# user site directory, causing optional dependencies like ``yamldb`` – which is
+# installed in the user site directory – to be missing at import time. Adding the
+# path explicitly makes the imports robust without affecting normal operation.
+# ---------------------------------------------------------------------------
+_user_site = _site.getusersitepackages()
+if _user_site and _user_site not in _sys.path:
+    _sys.path.append(_user_site)
 
 
 @pytest.fixture(scope="session")

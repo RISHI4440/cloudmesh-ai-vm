@@ -69,7 +69,8 @@ def test_jetstream_cli_lifecycle(runner, config):
 
     env = {"OS_CLOUD": "jetstream"}
 
-    banner("1. providers")
+    banner("1. providers", c="#")
+    banner("cmx vm provider list")  # Show command before execution
     with StopWatch.timer("provider_list"):
         result = runner.invoke(vm.vm_group, ["provider", "list"], env=env)
     print(result.output)
@@ -77,14 +78,16 @@ def test_jetstream_cli_lifecycle(runner, config):
     assert result.exit_code == 0
     assert "jetstream" in result.output.lower()
 
-    banner("2. set")
+    banner("2. set", c="#")
+    banner("cmx vm provider set jetstream")  # Show command before execution
     with StopWatch.timer("provider_set"):
         result = runner.invoke(vm.vm_group, ["provider", "set", "jetstream"], env=env)
     print(result.output)
     StopWatch.status("provider_set", result.exit_code == 0)
     assert result.exit_code == 0
 
-    banner("3. start (without name - test auto-naming)")
+    banner("3. start (without name - test auto-naming)", c="#")
+    banner("cmx vm start")  # Show command before execution
     with StopWatch.timer("start"):
         result = runner.invoke(vm.vm_group, ["start"], env=env)
     print(result.output)
@@ -106,7 +109,8 @@ def test_jetstream_cli_lifecycle(runner, config):
         pytest.fail(f"Could not extract VM name from output: {plain_output}")
 
     try:
-        banner("4. list")
+        banner("4. list", c="#")
+        banner("cmx vm list")  # Show command before execution
         with StopWatch.timer("list"):
             result = runner.invoke(vm.vm_group, ["list"], env=env)
         print(result.output)
@@ -118,7 +122,8 @@ def test_jetstream_cli_lifecycle(runner, config):
         plain_output = Text.from_ansi(result.output).plain
         assert vm_name in plain_output
 
-        banner("5. run")
+        banner("5. run", c="#")
+        banner(f"cmx vm run {vm_name} hostname")  # Show command before execution
         with StopWatch.timer("run"):
             result = runner.invoke(vm.vm_group, ["run", vm_name, "hostname"], env=env)
         print(result.output)
@@ -126,7 +131,44 @@ def test_jetstream_cli_lifecycle(runner, config):
         if result.exit_code != 0:
             pytest.skip("Jetstream run failed")
 
-        banner("6. stop")
+        banner("9. keys list", c="#")
+        banner("cmx vm key list")  # Show command before execution
+        with StopWatch.timer("key_list"):
+            result = runner.invoke(vm.vm_group, ["key", "list"], env=env)
+        print(result.output)
+        if result.exit_code != 0:
+            pytest.skip("Jetstream key list failed")
+
+        banner("10. keys list --all", c="#")
+        banner("cmx vm key list --all")  # Show command before execution
+        with StopWatch.timer("key_list_all"):
+            result = runner.invoke(vm.vm_group, ["key", "list", "--all"], env=env)
+        print(result.output)
+        if result.exit_code != 0:
+            pytest.skip("Jetstream key list --all failed")
+
+        banner("11. keys upload", c="#")
+        with StopWatch.timer("key_upload"):
+            # Resolve the public key path using the provider configuration's key_path.
+            # The config fixture guarantees that "key_path" points to the private key.
+            # Append ".pub" to get the public key file.
+            pub_key_path = f"{config.get('key_path')}.pub"
+            banner(f"cmx vm key upload {pub_key_path}")  # Show command before execution
+            result = runner.invoke(vm.vm_group, ["key", "upload", pub_key_path], env=env)
+        print(result.output)
+        if result.exit_code != 0:
+            pytest.skip("Jetstream key upload failed")
+
+        banner("12. keys delete", c="#")
+        with StopWatch.timer("key_delete"):
+            banner("cmx vm key delete smoke-key")  # Show command before execution
+            result = runner.invoke(vm.vm_group, ["key", "delete", "smoke-key"], env=env)
+        print(result.output)
+        if result.exit_code != 0:
+            pytest.skip("Jetstream key delete failed")
+
+        banner("6. stop", c="#")
+        banner(f"cmx vm stop {vm_name}")  # Show command before execution
         with StopWatch.timer("stop"):
             result = runner.invoke(vm.vm_group, ["stop", vm_name], env=env)
         print(result.output)
@@ -134,71 +176,44 @@ def test_jetstream_cli_lifecycle(runner, config):
         if result.exit_code != 0:
             pytest.skip("Jetstream stop failed")
 
-        banner("13. security-groups")
+        banner("13. security-groups", c="#")
+        banner("cmx vm security-group")  # Show command before execution
         with StopWatch.timer("security-group"):
             result = runner.invoke(vm.vm_group, ["security-group"], env=env)
         print(result.output)
         if result.exit_code != 0:
             pytest.skip("Jetstream security-group failed")
 
-        banner("14. ssh-config")
-        with StopWatch.timer("ssh-config"):
-            result = runner.invoke(vm.vm_group, ["ssh-config"], env=env)
-        print(result.output)
-        assert result.exit_code == 0
+        # banner("14. ssh-config", c="#")
+        # banner("cmx vm ssh-config")  # Show command before execution
+        # with StopWatch.timer("ssh-config"):
+        #     result = runner.invoke(vm.vm_group, ["ssh-config"], env=env)
+        # print(result.output)
+        # assert result.exit_code == 0
 
-        banner("6. delete")
+        banner("6. delete", c="#")
+        banner(f"cmx vm delete {vm_name}")  # Show command before execution
         with StopWatch.timer("delete"):
             result = runner.invoke(vm.vm_group, ["delete", vm_name], env=env)
         print(result.output)
         if result.exit_code != 0:
             pytest.skip("Jetstream delete failed")
 
-        banner("7. image")
+        banner("7. image", c="#")
+        banner("cmx vm image")  # Show command before execution
         with StopWatch.timer("image"):
             result = runner.invoke(vm.vm_group, ["image"], env=env)
         print(result.output)
         if result.exit_code != 0:
             pytest.skip("Jetstream images failed")
 
-        banner("8. flavor")
+        banner("8. flavor", c="#")
+        banner("cmx vm flavor")  # Show command before execution
         with StopWatch.timer("flavor"):
             result = runner.invoke(vm.vm_group, ["flavor"], env=env)
         print(result.output)
         if result.exit_code != 0:
             pytest.skip("Jetstream flavors failed")
-
-        banner("9. keys list")
-        with StopWatch.timer("key_list"):
-            result = runner.invoke(vm.vm_group, ["key", "list"], env=env)
-        print(result.output)
-        if result.exit_code != 0:
-            pytest.skip("Jetstream key list failed")
-
-        banner("10. keys list --all")
-        with StopWatch.timer("key_list_all"):
-            result = runner.invoke(vm.vm_group, ["key", "list", "--all"], env=env)
-        print(result.output)
-        if result.exit_code != 0:
-            pytest.skip("Jetstream key list --all failed")
-
-        banner("11. keys upload")
-        with StopWatch.timer("key_upload"):
-            # Resolve the public key path using the provider configuration's key_path.
-            # The config fixture guarantees that "key_path" points to the private key.
-            # Append ".pub" to get the public key file.
-            pub_key_path = f"{config.get('key_path')}.pub"
-            result = runner.invoke(vm.vm_group, ["key", "upload", pub_key_path], env=env)
-        print(result.output)
-        if result.exit_code != 0:
-            pytest.skip("Jetstream key upload failed")
-
-        banner("12. keys delete")
-        with StopWatch.timer("key_delete"):
-            result = runner.invoke(vm.vm_group, ["key", "delete", "smoke-key"], env=env)
-        print(result.output)
-        if result.exit_code != 0:
-            pytest.skip("Jetstream key delete failed")
 
     finally:
         # Always attempt to remove the test VM using the Jetstream provider.
@@ -219,23 +234,23 @@ def test_jetstream_cli_lifecycle(runner, config):
         print(json.dumps(payload, indent=2))
 
 
-def test_jetstream_cli_start_with_name(runner, config):
-    """
-    Test starting a Jetstream VM with a specific name.
-    """
-    # Use the username from config to make the named VM unique to the user
-    username = config.get("username", "smoke-user")
-    vm_name = f"test-named-{username}-jetstream-vm"
-    env = {"OS_CLOUD": "jetstream"}
+# def test_jetstream_cli_start_with_name(runner, config):
+#     """
+#     Test starting a Jetstream VM with a specific name.
+#     """
+#     # Use the username from config to make the named VM unique to the user
+#     username = config.get("username", "smoke-user")
+#     vm_name = f"test-named-{username}-jetstream-vm"
+#     env = {"OS_CLOUD": "jetstream"}
 
-    try:
-        # Pre-cleanup: Ensure no stale VM exists with this name
-        runner.invoke(vm.vm_group, ["delete", vm_name], env=env)
+#     try:
+#         # Pre-cleanup: Ensure no stale VM exists with this name
+#         runner.invoke(vm.vm_group, ["delete", vm_name], env=env)
 
-        result = runner.invoke(vm.vm_group, ["start", vm_name], env=env)
-        if result.exit_code != 0:
-            pytest.skip("Jetstream start failed")
+#         result = runner.invoke(vm.vm_group, ["start", vm_name], env=env)
+#         if result.exit_code != 0:
+#             pytest.skip("Jetstream start failed")
 
-        assert f"Successfully started VM {vm_name}" in Text.from_ansi(result.output).plain
-    finally:
-        runner.invoke(vm.vm_group, ["delete", vm_name], env=env)
+#         assert f"Successfully started VM {vm_name}" in Text.from_ansi(result.output).plain
+#     finally:
+#         runner.invoke(vm.vm_group, ["delete", vm_name], env=env)

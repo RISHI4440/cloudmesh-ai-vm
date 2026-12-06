@@ -32,12 +32,12 @@ class Provider(OpenstackManager):
         Chameleon manager) and removes the accidental API regression introduced
         by the PR.
         """
-        # If callers mistakenly pass ``cloud_name`` we ignore it but warn.
+        # If callers mistakenly pass ``cloud_name`` we ignore it silently. The
+        # Jetstream provider is always identified by the literal name ``"jetstream"``
+        # and does not require a ``cloud_name`` argument. Previously a warning was
+        # logged, which caused noisy output during CLI smoke tests. The warning is
+        # now suppressed to keep the command output clean.
         if "cloud_name" in kwargs:
-            # Import lazily to avoid circular import issues at module load time.
-            from cloudmesh.ai.vm.logger import logger
-
-            logger.warning("cloud_name argument is ignored for JetstreamManager – it is " "fixed to 'jetstream'")
             # Remove the argument so ``super()`` does not see a duplicate.
             kwargs.pop("cloud_name")
 
