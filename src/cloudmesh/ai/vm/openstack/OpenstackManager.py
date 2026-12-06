@@ -1254,9 +1254,15 @@ class OpenstackManager(CloudBaseManager):
                 logger.error(f"VM {name} not found.")
                 return None
 
+            existing_ip = self._get_floating_ip(name)
+            if existing_ip:
+                logger.info(f"VM {name} already has floating IP {existing_ip}.")
+                return existing_ip
+
             # Ensure the VM is active and network is ready
             if not self.wait_for_active(name):
                 logger.error(f"VM {name} failed to become active. Skipping FIP assignment.")
+                return None
             # -----------------------------------------------------------------
             # Determine a reliable Cloudmesh username for the floating IP description.
             # The logic combines the best aspects of the two diverging branches:
