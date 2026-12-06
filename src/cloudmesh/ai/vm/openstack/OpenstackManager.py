@@ -621,13 +621,15 @@ class OpenstackManager(CloudBaseManager):
         higher‑level commands.
         """
         try:
-            vms = self.list_instances()
-            if not vms:
+            node = self._find_node(name)
+            if not node:
                 return False
-            return any(str(vm.get("name")) == name for vm in vms if isinstance(vm, dict))
+            # A VM in the 'DELETING' state is effectively gone.
+            if getattr(node, "status", "").upper() == "DELETING":
+                return False
+            return True
         except Exception as e:
-            # Log debug information; the caller can decide how to handle the
-            # missing VM (the delete command will emit a user‑friendly warning).
+            # Log error at debug level and conservatively return False.
             logger.debug(f"Error checking existence of VM {name}: {e}")
             return False
 
