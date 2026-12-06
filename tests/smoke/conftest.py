@@ -2,7 +2,6 @@ import os
 import re
 import subprocess
 import uuid
-import shutil
 from pathlib import Path
 
 import sys as _sys
@@ -135,12 +134,16 @@ def ssh_key(tmp_path_factory: pytest.TempPathFactory):
 
 @pytest.fixture(
     scope="session",
-    params=[
-        cfg
-        for cfg in PROVIDER_CONFIGS
-        if (cfg.skip_condition is None or not cfg.skip_condition())
-        and (shutil.which(cfg.name) is not None or shutil.which(f"{cfg.name}ctl") is not None)
-    ],
+    # NOTE:
+    # Historically the fixture filtered out providers that did not have a
+    # corresponding binary in $PATH (e.g. ``shutil.which("jetstream")``).  This
+    # caused the Jetstream provider to be omitted from the parametrisation unless
+    # a dummy executable was placed on the system.  For the purposes of the
+    # smoke‑API tests the provider can be exercised purely via the OpenStack SDK;
+    # a binary is not required.  Therefore we drop the explicit binary check and
+    # only respect ``skip_condition`` (which still ensures that the OpenStack CLI
+    # is present for Jetstream).
+    params=[cfg for cfg in PROVIDER_CONFIGS if cfg.skip_condition is None or not cfg.skip_condition()],
     ids=lambda cfg: cfg.name,
 )
 def provider_cfg(request: pytest.FixtureRequest) -> ProviderTestConfig:

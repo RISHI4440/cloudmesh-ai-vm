@@ -13,6 +13,9 @@ from cloudmesh.ai.vm.exceptions import (
     ProviderFeatureNotSupported,
 )
 
+# Logger for unified message handling and secret masking
+from cloudmesh.ai.vm.logger import logger
+
 # Helper to resolve SSH key location and name in a unified way.
 from cloudmesh.ai.vm.key_utils import resolve_key_path
 from cloudmesh.ai.command._shared.exceptions import VMCommandError
@@ -947,31 +950,73 @@ class OpenstackManager(CloudBaseManager):
             return False
 
     def upload_key(self, key_path: str, key_name: str, vm_name: str | None = None) -> bool:
-        """
-        Uploads a public key to OpenStack using the SDK.
+        """Upload a public SSH key.
+
+        For OpenStack we need to perform two distinct actions:
+
+        1. **Create (or ensure the existence of) a keypair** in the OpenStack
+           project.  This is required so that the key can be referenced when
+           launching new VMs.  The SDK call is idempotent – if the key already
+           exists we treat the operation as successful.
+        2. **Inject the key into an already‑running VM** when ``vm_name`` is
+           provided.  The original implementation only performed step 1, which
+           meant the key never appeared in ``~/.ssh/authorized_keys`` on the VM.
+           The smoke‑test suite verifies the presence of the key by grepping for
+           the comment ``# <key_name>``.  We therefore append the public key plus
+           the comment to the remote ``authorized_keys`` file via SSH.
+
+        The method returns ``True`` if both actions succeed (or if only the
+        key‑pair creation is required).  Any error is logged and ``False`` is
+        returned.
         """
         try:
             import os
 
             key_path = os.path.expanduser(key_path)
             if not os.path.exists(key_path):
+                logger.error(f"Public key file not found: {key_path}")
                 return False
 
-            # If key_name is not provided, use a default name based on the file path
+            # Derive a default name from the file if none is supplied.
             if not key_name:
                 key_name = os.path.basename(key_path).replace(".pub", "")
 
+            # Read the public key material.
             with open(key_path, "r") as f:
                 pub_key = f.read().strip()
 
+            # -----------------------------------------------------------------
+            # 1. Ensure the keypair exists in OpenStack.
+            # -----------------------------------------------------------------
             conn = self._get_sdk_conn()
             try:
                 conn.compute.create_keypair(name=key_name, public_key=pub_key)
             except Exception as e:
-                # If the key already exists, we consider it a success (idempotency)
+                # ``already exists`` indicates the keypair is present – treat as success.
                 if "already exists" in str(e).lower():
-                    return True
-                raise e
+                    logger.debug(f"Keypair {key_name} already exists – skipping creation.")
+                else:
+                    raise e
+
+            # -----------------------------------------------------------------
+            # 2. If a VM name is supplied, inject the key into the VM's authorized_keys.
+            # -----------------------------------------------------------------
+            if vm_name:
+                # Escape single quotes for safe embedding inside a single‑quoted string.
+                escaped_pub_key = pub_key.replace("'", "'\\'''")
+                # Build a remote command that creates ~/.ssh (if necessary), appends the
+                # key with a comment, and sets appropriate permissions.
+                remote_cmd = (
+                    "mkdir -p ~/.ssh && chmod 700 ~/.ssh && "
+                    f"printf '%s # {key_name}\n' '{escaped_pub_key}' >> ~/.ssh/authorized_keys && "
+                    "chmod 600 ~/.ssh/authorized_keys"
+                )
+                result = self.run_command(vm_name, remote_cmd)
+                if result.startswith("Error") or result.startswith("SSH Error"):
+                    logger.error(f"Failed to inject SSH key into VM {vm_name}: {result}")
+                    return False
+
+            logger.info(f"Successfully uploaded key {key_name}{' to VM ' + vm_name if vm_name else ''}")
             return True
         except Exception as e:
             from cloudmesh.ai.vm.logger import logger
@@ -980,18 +1025,37 @@ class OpenstackManager(CloudBaseManager):
             return False
 
     def delete_key(self, key_name: str, vm_name: str | None = None) -> bool:
-        """
-        Deletes a public key from OpenStack using the SDK.
+        """Delete a public SSH key.
+
+        The keypair is removed from OpenStack via the SDK.  If ``vm_name`` is
+        supplied we also remove the corresponding line (identified by the comment
+        ``# <key_name>``) from the VM's ``~/.ssh/authorized_keys`` file.
         """
         try:
             conn = self._get_sdk_conn()
             conn.compute.delete_keypair(key_name)
-            return True
         except Exception as e:
             from cloudmesh.ai.vm.logger import logger
 
-            logger.error(f"Error deleting key {key_name}: {e}")
+            logger.error(f"Error deleting keypair {key_name} from OpenStack: {e}")
             return False
+
+        # -----------------------------------------------------------------
+        # Remove the key from the VM if a VM name was provided.
+        # -----------------------------------------------------------------
+        if vm_name:
+            # Use ``sed`` to delete any line containing the comment marker.
+            remote_cmd = f"sed -i '/# {key_name}/d' ~/.ssh/authorized_keys"
+            result = self.run_command(vm_name, remote_cmd)
+            if result.startswith("Error") or result.startswith("SSH Error"):
+                # Log the failure but do not treat it as a fatal error – the keypair
+                # has already been removed from OpenStack.
+                from cloudmesh.ai.vm.logger import logger
+
+                logger.error(f"Failed to remove key comment from VM {vm_name}: {result}")
+                # Continue returning True because the primary operation succeeded.
+        logger.info(f"Deleted keypair {key_name}{' from VM ' + vm_name if vm_name else ''}")
+        return True
 
     def _get_default_network(self) -> str | None:
         """Return an appropriate network identifier for server creation.

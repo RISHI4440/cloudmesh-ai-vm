@@ -3,14 +3,20 @@
 ######################################################################
 
 # Variables
-PYTHON       := python
-PIP          := $(PYTHON) -m pip
-PACKAGE_NAME := $(shell basename $(CURDIR))
-COMMAND_NAME := cmc
-TWINE        := $(PYTHON) -m twine
-VERSION_FILE := VERSION
-GIT          := git
-PYENVVERSION := $(shell pyenv version-name)
+# ---------------------------------------------------------------------------
+# Use the virtual‑environment created by the repository's setup script.
+# This ensures that all commands (including pytest) run against the same
+# isolated Python interpreter and package set.
+VENV_BIN      := /Users/grey/work/cloudmesh-ai-vm/.venv/bin
+PYTHON        := $(VENV_BIN)/python
+PIP           := $(PYTHON) -m pip
+PYTEST        := $(VENV_BIN)/pytest
+PACKAGE_NAME  := $(shell basename $(CURDIR))
+COMMAND_NAME  := cmc
+TWINE         := $(PYTHON) -m twine
+VERSION_FILE  := VERSION
+GIT           := git
+PYENVVERSION  := $(shell pyenv version-name)
 
 # Repository information for API calls (override if needed)
 GITHUB_REPO   := cloudmesh-ai/cloudmesh-ai-vm
@@ -48,17 +54,17 @@ install:
 requirements:
 	# Regenerate the pinned requirements file after updating pyproject.toml
 	ENVX/bin/pip-compile --output-file=requirements.txt pyproject.toml
-
 test:
-	$(PYTHON) -m pytest -v tests/
-	for d in ../cloudmesh-ai-*; do echo "--- \$$d ---"; git -C \$$d status -s; done
+	$(PYTEST) -v tests/
+	for d in ../cloudmesh-ai-*; do echo "--- $$d ---"; git -C $$d status -s; done
 
 test-html:
-	$(PYTHON) -m pytest -v --html=.report.html tests/
+	$(PYTEST) -v --html=.report.html tests/
 	open .report.html
 
 test-cov:
-	pytest --cov=cloudmesh.ai.command.vm --cov-report=term-missing tests/
+	$(PYTEST) --cov=cloudmesh.ai.command.vm --cov-report=term-missing tests/
+61 | 	$(PYTEST) --cov=cloudmesh.ai.command.vm --cov-report=term-missing tests/
 
 setup-test:
 	$(PIP) install pytest pytest-mock pytest-cov pytest-html
