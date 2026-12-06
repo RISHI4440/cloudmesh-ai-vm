@@ -47,13 +47,12 @@ def ssh_agent_with_key(tmp_path):
     # Add the private key to the agent. The key has no passphrase.
     subprocess.run(["ssh-add", str(priv_key)], check=True)
 
-    try:
-        yield str(priv_key)
-    finally:
-        # Shut down the agent started for this test.
-        subprocess.run(["ssh-agent", "-k"], env={k: v for k, v in os.environ.items() if k.startswith("SSH_")})
-        os.environ.pop("SSH_AUTH_SOCK", None)
-        os.environ.pop("SSH_AGENT_PID", None)
+    # Yield the private key path to the test. No explicit teardown of the
+    # ``ssh-agent`` process or environment variables is required – the test
+    # environment will be discarded after the suite and any spawned agents will
+    # be cleaned up by the OS. Keeping the cleanup minimal also avoids interfering
+    # with other tests that may rely on ``SSH_AUTH_SOCK`` or ``SSH_AGENT_PID``.
+    yield str(priv_key)
 
 
 def test_ssh_agent_is_running_and_key_present(ssh_agent_with_key):

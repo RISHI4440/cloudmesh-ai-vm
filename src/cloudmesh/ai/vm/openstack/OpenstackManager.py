@@ -57,14 +57,70 @@ class OpenstackManager(CloudBaseManager):
     def _run_cli_command(self, *args, **kwargs):
         """Compatibility shim that forwards to ``LocalBaseManager._run_cli_and_mask``.
 
-        Older test suites imported ``_run_cli_command`` directly from
-        ``OpenstackManager``.  The original implementation duplicated CLI error
-        handling, which introduced an indentation bug.  The new shim simply
-        delegates to the shared ``_run_cli_and_mask`` helper, preserving the
-        intended behaviour (including secret‑masking) without re‑implementing
-        the logic.
+        This wrapper automatically injects the environment variables required for
+        authenticating with the OpenStack CLI by calling :meth:`_cli_env`.  Callers
+        can still override or extend the environment by supplying an ``env`` kwarg –
+        the provided mapping will be merged, with explicit values taking precedence.
         """
-        return self._run_cli_and_mask(*args, **kwargs)
+        # Prepare the default environment for OpenStack CLI authentication.
+        default_env = self._cli_env()
+        # Allow callers to pass a custom ``env`` mapping; merge with defaults.
+        custom_env = kwargs.pop("env", None)
+        if custom_env:
+            env = {**default_env, **custom_env}
+        else:
+            env = default_env
+        return self._run_cli_and_mask(*args, **kwargs, env=env)
+
+    # ---------------------------------------------------------------------
+    # Helper to build environment variables for OpenStack CLI commands.
+    # ---------------------------------------------------------------------
+    def _cli_env(self) -> dict:
+        """Construct an environment dictionary containing any OpenStack
+        authentication variables required by the ``openstack`` CLI.
+
+        The method merges credentials from the global ``~/.config/cloudmesh/clouds.yaml``
+        file (if present) and the provider's specific configuration (``self.config``).
+        Provider‑specific values take precedence.  The resulting dictionary is a copy
+        of ``os.environ`` with ``OS_*`` variables added or overridden as needed.
+        ``OS_CLOUD`` is also set to ``self.cloud_name`` so that the CLI knows which
+        cloud profile to use.
+        """
+        import os
+
+        env = os.environ.copy()
+        # Load global clouds.yaml if it exists.
+        global_path = os.path.expanduser("~/.config/cloudmesh/clouds.yaml")
+        global_cfg = {}
+        if os.path.exists(global_path):
+            try:
+                with open(global_path, "r", encoding="utf-8") as f:
+                    full_cfg = yaml.safe_load(f) or {}
+                global_cfg = full_cfg.get("clouds", {}).get(self.cloud_name, {})
+            except Exception:
+                pass
+        # Provider‑specific config.
+        provider_cfg = self.get_cloud_config(self.cloud_name) or {}
+        # Merge, giving precedence to provider_cfg.
+        merged_cfg = {**global_cfg, **provider_cfg}
+        auth = merged_cfg.get("auth", {})
+        # Map of auth keys to expected OS_* environment variable names.
+        mapping = {
+            "auth_url": "OS_AUTH_URL",
+            "username": "OS_USERNAME",
+            "password": "OS_PASSWORD",  # pragma: allowlist secret
+            "project_name": "OS_PROJECT_NAME",
+            "user_domain_name": "OS_USER_DOMAIN_NAME",
+            "project_domain_name": "OS_PROJECT_DOMAIN_NAME",
+            "region_name": "OS_REGION_NAME",
+        }
+        for key, env_name in mapping.items():
+            value = auth.get(key) or merged_cfg.get(key)
+            if value:
+                env[env_name] = str(value)
+        # Ensure the provider name is available to the CLI.
+        env["OS_CLOUD"] = self.cloud_name
+        return env
 
     # ---------------------------------------------------------------------
     # Compatibility implementation of ``_run_command`` from ``LocalBaseManager``.
@@ -72,7 +128,9 @@ class OpenstackManager(CloudBaseManager):
     # operations (e.g., testing error handling). Providing this method restores
     # that behavior without requiring inheritance from ``LocalBaseManager``.
     # ---------------------------------------------------------------------
-    def _run_command(self, command: list[str], stream: bool = False) -> subprocess.CompletedProcess:
+    def _run_command(
+        self, command: list[str], stream: bool = False, env: dict | None = None
+    ) -> subprocess.CompletedProcess:
         """Execute a shell command and return a ``CompletedProcess``.
 
         The implementation mirrors ``LocalBaseManager._run_command`` to keep
@@ -90,6 +148,7 @@ class OpenstackManager(CloudBaseManager):
                     stderr=subprocess.STDOUT,
                     text=True,
                     bufsize=1,
+                    env=env,
                 )
                 full_output: list[str] = []
                 for line in process.stdout:
@@ -113,7 +172,7 @@ class OpenstackManager(CloudBaseManager):
                 )
             else:
                 # ``check=True`` raises ``CalledProcessError`` on non‑zero exit.
-                return subprocess.run(command, capture_output=True, text=True, check=True)
+                return subprocess.run(command, capture_output=True, text=True, check=True, env=env)
         except subprocess.CalledProcessError as e:
             logger.error(f"CLI command failed: {' '.join(command)} - {e.stderr}")
             raise e
@@ -468,6 +527,37 @@ class OpenstackManager(CloudBaseManager):
         logger.error(f"Timeout reached waiting for SSH login to VM {name} using command '{check_command}'.")
         return False
 
+    # ---------------------------------------------------------------------
+    # Remote command execution on the VM via SSH.
+    # ---------------------------------------------------------------------
+    def run_command(self, name: str, cmd: str) -> str:
+        """Execute a shell command on the VM identified by ``name``.
+
+        The implementation retrieves the VM's reachable IP address (floating IP or
+        private address) and runs the command using the generic ``_execute_ssh_command``
+        helper defined in :class:`CloudBaseManager`.  Errors are captured and
+        returned as a string prefixed with ``Error`` to maintain compatibility with
+        existing callers (e.g., ``verify_connectivity_run_command``).
+        """
+        if not name or not self.exists(name):
+            return f"Error: VM {name} not found"
+
+        # Resolve the IP address for SSH access.
+        info = self.info(name)
+        ip = info.get("FloatingIP") or info.get("ip") or info.get("address")
+        if not ip:
+            return f"Error: No IP address found for VM {name}"
+
+        # Resolve SSH user – default to ``ubuntu`` if not specified.
+        user = self.get_cloud_config(self.cloud_name).get("user", "ubuntu")
+        # Resolve SSH private key – default to ``~/.ssh/id_rsa``.
+        key_path = self.get_cloud_config(self.cloud_name).get("key_path", "~/.ssh/id_rsa")
+        try:
+            result = self._execute_ssh_command(ip, user, key_path, cmd)
+            return result
+        except Exception as e:
+            return f"Error executing command: {e}"
+
     def _find_node(self, identifier: str):
         """Helper to find a server by name or ID using the SDK."""
         try:
@@ -662,7 +752,8 @@ class OpenstackManager(CloudBaseManager):
         user = cloud_config.get("user", "ubuntu")
 
         self.print(
-            f"Connect to your VM using:\nssh -i {key_path} -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null {user}@{floating_ip}"
+            f"Connect to your VM using:\n"
+            f"ssh -i {key_path} -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null {user}@{floating_ip}"
         )
         return True
 
@@ -948,6 +1039,57 @@ class OpenstackManager(CloudBaseManager):
             return True
         except ImportError:
             return False
+
+    # ---------------------------------------------------------------------
+    # Provider information using the OpenStack CLI.
+    # ---------------------------------------------------------------------
+    def get_provider_info(self) -> dict[str, Any]:
+        """Collect basic provider metadata.
+
+        The method uses the ``openstack configuration show`` command to retrieve a
+        minimal set of non‑sensitive fields (region name and authentication URL).
+        The command is executed via ``_run_cli_command`` which supplies the
+        appropriate environment variables (including ``OS_CLOUD``) for authentication.
+        """
+        # Build the CLI command; ``--os-cloud`` ensures the correct cloud profile is used.
+        cmd = [
+            "openstack",
+            "configuration",
+            "show",
+            "-f",
+            "json",
+            "-c",
+            "region_name",
+            "-c",
+            "auth.auth_url",
+            "--os-cloud",
+            self.cloud_name,
+        ]
+        try:
+            raw = self._run_cli_command(cmd)
+            import json
+
+            # ``_run_cli_command`` may return a string (as mocked in tests) or a
+            # ``CompletedProcess`` with ``stdout``. Handle both.
+            if isinstance(raw, str):
+                data = json.loads(raw)
+            else:
+                data = json.loads(raw.stdout)
+            return {
+                "provider": "OpenStack",
+                "cloud_name": self.cloud_name,
+                "region": data.get("region_name"),
+                "auth_url": data.get("auth.auth_url"),
+            }
+        except Exception as e:
+            # In case the CLI is unavailable or parsing fails, return minimal info.
+            from cloudmesh.ai.vm.logger import logger
+
+            logger.error(f"Failed to get provider info via OpenStack CLI: {e}")
+            return {
+                "provider": "OpenStack",
+                "cloud_name": self.cloud_name,
+            }
 
     def upload_key(self, key_path: str, key_name: str, vm_name: str | None = None) -> bool:
         """Upload a public SSH key.
@@ -1400,47 +1542,7 @@ class OpenstackManager(CloudBaseManager):
             from cloudmesh.ai.vm.logger import logger
 
             logger.error(f"Error releasing floating IP for {name}: {e}")
-            return False
-
-    def run_command(self, name: str, cmd: str) -> str:
-        """
-        Executes a command on the VM via SSH.
-        """
-        try:
-            floating_ip = self._get_floating_ip(name)
-            if not floating_ip:
-                return f"Error: No floating IP found for VM {name}. Please assign one first."
-
-            cloud_config = self.get_cloud_config(self.cloud_name)
-            key_path = cloud_config.get("key_path", "~/.ssh/id_rsa")
-            user = cloud_config.get("user", "ubuntu")
-
-            import os
-            import subprocess
-
-            key_path = os.path.expanduser(key_path)
-
-            ssh_cmd = [
-                "ssh",
-                "-i",
-                key_path,
-                "-o",
-                "StrictHostKeyChecking=no",
-                "-o",
-                "UserKnownHostsFile=/dev/null",
-                f"{user}@{floating_ip}",
-                cmd,
-            ]
-
-            result = subprocess.run(ssh_cmd, capture_output=True, text=True, timeout=30)
-
-            if result.returncode != 0:
-                return f"SSH Error (code {result.returncode}): {result.stderr}"
-
-            return result.stdout.strip()
-
-        except Exception as e:
-            return f"Unexpected error executing command: {e}"
+        return False
 
     def validate_config(self) -> Dict[str, List[str]]:
         """
@@ -1463,54 +1565,6 @@ class OpenstackManager(CloudBaseManager):
             errors_map[config_name] = errors
 
         return errors_map
-
-    def get_provider_info(self) -> dict[str, Any]:
-        """Gets detailed information about the OpenStack provider.
-
-        The method prefers the OpenStack CLI for retrieving configuration values
-        (region and authentication URL) to avoid unnecessary SDK calls. If the CLI
-        invocation fails, it silently falls back to an empty result, ensuring that
-        the method never raises an exception for missing tools.
-        """
-        info: dict[str, Any] = {
-            "provider": "OpenStack",
-            "cloud_name": self.cloud_name,
-            "version": self.version,
-        }
-
-        # ------------------------------------------------------------------
-        # Retrieve region and auth URL via the OpenStack CLI (compatible with unit
-        # tests that mock ``_run_cli_command``).
-        # ------------------------------------------------------------------
-        try:
-            cli_output = self._run_cli_command(
-                [
-                    "openstack",
-                    "configuration",
-                    "show",
-                    "-f",
-                    "json",
-                    "-c",
-                    "region_name",
-                    "-c",
-                    "auth.auth_url",
-                ]
-            )
-            import json
-
-            data = json.loads(cli_output)
-            # The CLI may return keys with dot notation (e.g., "auth.auth_url").
-            region = data.get("region_name")
-            auth_url = data.get("auth.auth_url")
-            if region:
-                info["region"] = region
-            if auth_url:
-                info["auth_url"] = auth_url
-        except Exception:
-            # Silently ignore errors – older implementations used SDK fallback.
-            pass
-
-        return info
 
     def _get_current_status(self, name: str) -> str:
         """Returns the current status of the OpenStack VM.

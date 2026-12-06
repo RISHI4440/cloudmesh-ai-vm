@@ -157,3 +157,53 @@ def test_get_provider_info_uses_supported_configuration_fields(provider, mock_dr
     assert info["cloud_name"] == "test-openstack"
     assert info["region"] == "IU"
     assert info["auth_url"] == "https://example.invalid/v3/"
+
+
+def test_start_uses_key_name_from_config_with_path(provider, mock_driver, tmp_path):
+    """When both ``key_path`` and ``key_name`` are set in the provider config,
+    OpenstackManager.start should use the explicit ``key_name`` for server creation.
+    """
+    # Create a dummy public key file.
+    key_file = tmp_path / "mykey.pub"
+    key_file.write_text("ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQD... user@example.com")
+
+    # Update provider config with key_path and key_name.
+    provider.config["clouds"]["test-openstack"]["key_path"] = str(key_file)
+    provider.config["clouds"]["test-openstack"]["key_name"] = "config-key"
+
+    image = MagicMock()
+    image.id = "image-123"
+    image.name = "test-image"
+    mock_driver.find_image.return_value = image
+
+    flavor = MagicMock()
+    flavor.id = "flavor-123"
+    flavor.name = "test-flavor"
+    mock_driver.find_flavor.return_value = flavor
+
+    security_group = MagicMock()
+    security_group.id = "sg-123"
+    security_group.name = "ssh-access"
+    mock_driver.find_security_group.return_value = security_group
+
+    node = MagicMock()
+    node.id = "vm-123"
+    node.name = "test-vm"
+    mock_driver.create_server.return_value = node
+
+    with (
+        patch.object(provider, "wait_for_active", return_value=True),
+        patch.object(provider, "assign_floating_ip", return_value="1.2.3.4"),
+        patch.object(provider, "wait_for_login", return_value=True),
+    ):
+        result = provider.start(name="test-vm")
+
+    assert result == "test-vm"
+    mock_driver.create_server.assert_called_once_with(
+        name="test-vm",
+        image_id=image.id,
+        flavor_id=flavor.id,
+        key_name="config-key",
+        security_groups=[{"name": "ssh-access"}],
+        networks=[{"uuid": "test-network"}],
+    )

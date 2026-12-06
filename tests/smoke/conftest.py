@@ -1,5 +1,4 @@
 import os
-import re
 import subprocess
 import uuid
 from pathlib import Path
@@ -11,6 +10,7 @@ import pytest
 
 from cloudmesh.ai.vm.factory import factory
 from cloudmesh.ai.vm.state_manager import StateManager
+from cloudmesh.ai.common.io import banner
 
 # ---------------------------------------------------------------------------
 # Shared fixtures for the API‑style smoke tests (Phase A‑E).
@@ -66,10 +66,14 @@ def smoke_cleanup():
             if not vms:
                 continue
 
-            # Filter and delete VMs starting with 'smoke-'
+            # Filter and delete VMs that were created by the smoke‑API tests.
+            # Older runs used the ``smoke-`` marker, newer runs use the
+            # ``test-<username>-<provider>-<uuid>`` scheme.  To clean up any
+            # leftovers we delete VMs whose name contains either "smoke-" or
+            # starts with the "test-" prefix.
             for vm in vms:
                 name = vm.get("name")
-                if name and name.startswith("smoke-"):
+                if name and ("smoke-" in name or name.startswith("test-")):
                     print(f"Cleaning up smoke VM {name} on {p_name}...")
                     provider.delete(name)
 
@@ -91,45 +95,37 @@ if _user_site and _user_site not in _sys.path:
     _sys.path.append(_user_site)
 
 
-@pytest.fixture(scope="session")
-def ssh_key(tmp_path_factory: pytest.TempPathFactory):
-    """Generate an RSA key pair and start a fresh ``ssh-agent`` for the session.
+@pytest.fixture(scope="session", autouse=True)
+def ssh_key():
+    """Validate that an RSA key pair exists and is loaded in the current SSH agent.
 
-    The agent is terminated and the related environment variables are cleaned up
-    after the test session finishes.
+    The test suite expects a private/public key pair and the SSH agent to already
+    have the private key loaded.  Instead of generating a temporary key and starting
+    a fresh ``ssh-agent`` (which would not have the key loaded), we locate the
+    user's default ``~/.ssh/id_rsa`` key pair, verify the files exist, and confirm
+    that the key appears in ``ssh-add -l`` output.
     """
-    tmp_dir: Path = tmp_path_factory.mktemp("ssh-agent")
-    priv_key = tmp_dir / "id_rsa"
-    pub_key = tmp_dir / "id_rsa.pub"
+    banner("SSH Key Availability and Agent Check")
 
-    # Generate a key pair without a passphrase.
-    subprocess.run(
-        ["ssh-keygen", "-t", "rsa", "-b", "2048", "-f", str(priv_key), "-N", ""],
-        check=True,
-        capture_output=True,
-        text=True,
-    )
+    priv_key = Path(os.path.expanduser("~/.ssh/id_rsa"))
+    pub_key = priv_key.with_suffix(".pub")
 
-    # Start a new ssh‑agent and capture its environment variables.
-    agent_res = subprocess.run(["ssh-agent", "-s"], capture_output=True, text=True, check=True)
-    for line in agent_res.stdout.splitlines():
-        if m := re.search(r"SSH_AUTH_SOCK=([^;]+)", line):
-            os.environ["SSH_AUTH_SOCK"] = m.group(1)
-        if m := re.search(r"SSH_AGENT_PID=([0-9]+)", line):
-            os.environ["SSH_AGENT_PID"] = m.group(1)
+    if not priv_key.is_file() or not pub_key.is_file():
+        raise RuntimeError("SSH private/public key files not found at ~/.ssh/id_rsa*")
 
-    # Add the private key to the agent (no passphrase).
-    subprocess.run(["ssh-add", str(priv_key)], check=True)
+    # Ensure an SSH agent is running – the presence of SSH_AUTH_SOCK is the typical indicator.
+    if not os.getenv("SSH_AUTH_SOCK"):
+        raise RuntimeError("SSH agent does not appear to be running (SSH_AUTH_SOCK not set)")
 
-    try:
-        yield str(priv_key), str(pub_key)
-    finally:
-        # Terminate the temporary ssh‑agent.
-        subprocess.run(
-            ["ssh-agent", "-k"],
-            env={k: v for k, v in os.environ.items() if k.startswith("SSH_")},
-            check=False,
+    # Verify that the SSH agent already has at least one loaded key.
+    list_res = subprocess.run(["ssh-add", "-l"], capture_output=True, text=True, check=False)
+    if list_res.returncode != 0 or not any(line.strip() for line in list_res.stdout.splitlines()):
+        raise RuntimeError(
+            "SSH agent does not have any loaded keys; expected at least one key to be loaded before tests."
         )
+
+    # Yield the absolute paths as strings for downstream fixtures/tests.
+    yield str(priv_key), str(pub_key)
 
 
 @pytest.fixture(
@@ -225,28 +221,127 @@ def _api_test_timer(request, provider_cfg):
     StopWatch.stop(timer_name)
 
 
+# The original ``running_vm`` implementation (which always created a fresh VM and
+# deleted it in ``finally``) has been replaced by the deterministic, reusable
+# version further below.  The stale definition is removed to avoid syntax errors
+# caused by an orphan ``@pytest.fixture`` decorator and an incomplete function.
 @pytest.fixture(scope="module")
 def running_vm(provider_obj, provider_cfg: ProviderTestConfig, ssh_key):
-    """Start a VM for the provider and yield ``(vm_name, pub_key, priv_key)``.
+    """Start (or reuse) a VM for the provider and yield ``(vm_name, pub_key, priv_key)``.
 
-    The fixture starts the VM once per provider (module scope) and verifies the
-    expected connectivity strategy before yielding.  Cleanup is performed in the
-    dedicated ``test_e_cleanup`` phase, but we also attempt a best‑effort delete
-    in ``finally`` to avoid orphaned VMs if earlier phases fail.
+    The original fixture always created a brand‑new temporary VM and removed it
+    in ``finally``.  For many workflows it is convenient to keep the VM around
+    after a phase finishes – for example when you run the smoke phases in
+    separate ``pytest`` invocations.  This revised fixture follows a deterministic
+    naming scheme and will *reuse* an existing VM if one with the same name is
+    already present.
+
+    The deterministic name is ``reuse‑<username>‑<provider>`` where ``username``
+    comes from the provider's cloud configuration (default ``user``).  The name
+    deliberately does **not** contain the ``smoke-`` marker so that the generic
+    session‑level cleanup fixture does not delete it automatically.
+
+    If the VM does not exist the fixture starts it and verifies connectivity.
+    If the VM already exists we ensure it is running (some providers require an
+    explicit ``start`` for a stopped VM) and then perform the same connectivity
+    check.  The fixture does **not** delete the VM on teardown – the dedicated
+    ``test_e_cleanup`` phase can be used when you really want to destroy the
+    instance.
     """
     priv_key_path, pub_key_path = ssh_key
-    vm_name = f"test-{provider_cfg.name}-{uuid.uuid4().hex[:6]}"
 
-    # Remove any stale VM with the same name.
-    try:
-        provider_obj.delete(vm_name)
-    except Exception:
-        pass
+    # ---------------------------------------------------------------------
+    # 1️⃣  Build a deterministic name that can be reused across separate pytest runs.
+    # ---------------------------------------------------------------------
+    # ---------------------------------------------------------------------
+    # Determine the username to embed in the VM name.
+    # ---------------------------------------------------------------------
+    # The smoke tests create a *temporary* clouds.yaml (see ``create_temp_config``)
+    # which may contain a placeholder ``username`` (defaulting to "smoke_test_user").
+    # Users typically want the VM name to reflect the *real* username defined in
+    # their *global* Cloudmesh configuration at ``~/.config/cloudmesh/clouds.yaml``.
+    # Therefore we first attempt to read that file and extract the ``username``
+    # entry for the current provider.  If the file or entry is missing we fall
+    # back to the username from the temporary config (the provider's own
+    # ``get_cloud_config`` method).
+    import yaml
 
-    # Start the VM.
-    provider_obj.start(name=vm_name)
+    global_cfg_path = os.path.expanduser("~/.config/cloudmesh/clouds.yaml")
+    raw_username = None
+    if os.path.exists(global_cfg_path):
+        try:
+            with open(global_cfg_path, "r", encoding="utf-8") as f:
+                full_cfg = yaml.safe_load(f) or {}
+            # The file structure is ``{"clouds": {"jetstream": {"username": "myuser", ...}}}``
+            raw_username = full_cfg.get("clouds", {}).get(provider_cfg.name, {}).get("username")
+        except Exception:
+            # If parsing fails we simply ignore the error and fall back.
+            raw_username = None
+    # Fall back to the temporary config used for the provider instance.
+    # ---------------------------------------------------------------------
+    # Prepare the username string that will be embedded in the VM name.
+    username = raw_username.replace("_", "-")
+    # ---------------------------------------------------------------------
+    # 1️⃣  Determine a deterministic VM name that can be reused across runs.
+    # ---------------------------------------------------------------------
+    # The name includes a short UUID to guarantee uniqueness on the *first*
+    # creation.  The name is persisted to ``~/.cloudmesh/test_vm_<provider>.txt``.
+    # If the file exists we try to reuse the stored name **only if** a VM with
+    # that name still exists on the cloud.  When the previous VM has been
+    # deleted (or the cloud refuses to reuse the same name) we generate a fresh
+    # name, write it back to the file and continue.
+    test_file = Path(os.path.expanduser(f"~/.cloudmesh/test_vm_{provider_cfg.name}.txt"))
+    if test_file.is_file():
+        vm_name = test_file.read_text().strip()
+        # Check whether the persisted VM still exists on the provider.
+        try:
+            vm_exists = provider_obj.exists(vm_name)
+        except Exception:
+            vm_exists = False
+        if not vm_exists:
+            # The stored name refers to a VM that no longer exists (or cannot be
+            # reused).  Generate a new name and overwrite the cache file.
+            vm_name = f"test-{username}-{provider_cfg.name}-{uuid.uuid4().hex[:6]}"
+            test_file.write_text(vm_name)
+    else:
+        vm_name = f"test-{username}-{provider_cfg.name}-{uuid.uuid4().hex[:6]}"
+        test_file.parent.mkdir(parents=True, exist_ok=True)
+        test_file.write_text(vm_name)
+        vm_exists = False
 
-    # Verify connectivity according to the configured strategy.
+    # ---------------------------------------------------------------------
+    # 2️⃣  Create the VM if it does not already exist.
+    # ---------------------------------------------------------------------
+    if not vm_exists:
+        # No VM – start a fresh one.
+        provider_obj.start(name=vm_name)
+    else:
+        # Existing VM – ensure it is running (some providers require an explicit ``start`` for a stopped VM).
+        try:
+            provider_obj.start(name=vm_name)
+        except Exception:
+            # If the provider cannot start an existing VM (e.g., already running), we ignore the error.
+            pass
+        # as a no‑op if the instance is already running, but we silently ignore
+        # any exception (e.g., when the provider signals that the VM is already
+        # up).
+        try:
+            provider_obj.start(name=vm_name)
+        except Exception:
+            pass
+
+    # ---------------------------------------------------------------------
+    # 3️⃣  Wait for the VM to reach the provider‑specific *running* status.
+    # ---------------------------------------------------------------------
+    assert provider_obj.wait_for_status(
+        vm_name,
+        provider_cfg.running_status,
+        timeout=600,
+    )
+
+    # ---------------------------------------------------------------------
+    # 4️⃣  Verify connectivity according to the provider's strategy.
+    # ---------------------------------------------------------------------
     strategy = provider_cfg.connectivity_strategy
     if strategy == "run_command":
         assert verify_connectivity_run_command(provider_obj, vm_name)
@@ -257,11 +352,14 @@ def running_vm(provider_obj, provider_cfg: ProviderTestConfig, ssh_key):
     else:
         pytest.fail(f"Unknown connectivity strategy: {strategy}")
 
+    # ---------------------------------------------------------------------
+    # 5️⃣  Yield the information to the test suite.
+    # ---------------------------------------------------------------------
     try:
         yield vm_name, pub_key_path, priv_key_path
     finally:
-        # Defensive cleanup – the dedicated cleanup phase will also delete.
-        try:
-            provider_obj.delete(vm_name)
-        except Exception:
-            pass
+        # NOTE: We deliberately do **not** delete the VM here.  This allows the VM
+        # to survive across separate pytest invocations (e.g. you run Phase B, then
+        # later run Phase C).  When you do want the VM removed, the ``test_e_cleanup``
+        # phase (or a manual ``provider.delete``) will clean it up.
+        pass

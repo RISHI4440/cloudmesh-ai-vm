@@ -5,6 +5,11 @@ security groups and basic provider information. They run quickly because no VM
 is started.
 """
 
+from pprint import pprint
+
+from cloudmesh.ai.common.io import banner
+import pytest
+
 
 def test_provider_requirements(provider_obj):
     """If the provider implements ``check_requirements`` ensure it returns True.
@@ -13,6 +18,7 @@ def test_provider_requirements(provider_obj):
     implementation which always returns ``True``).  The test therefore guards
     the call with ``hasattr`` to avoid ``AttributeError``.
     """
+    banner("Provider Requirements Check")
     if hasattr(provider_obj, "check_requirements"):
         assert provider_obj.check_requirements() is True
 
@@ -25,7 +31,7 @@ def test_provider_images(provider_obj):
     that provider – this mirrors the behaviour of the original suite where the
     failure was considered acceptable for providers without image support.
     """
-    import pytest
+    banner("Provider Images Check")
 
     try:
         images = provider_obj.get_images()
@@ -57,6 +63,7 @@ def test_provider_flavors(provider_obj):
     render the list as a Rich table using the shared ``_pretty_print_items``
     helper, mirroring the behaviour of the CLI tests.
     """
+    banner("Provider Flavors Check")
     flavors = provider_obj.get_flavors()
     assert isinstance(flavors, list) and len(flavors) > 0
     assert "name" in flavors[0]
@@ -77,6 +84,7 @@ def test_provider_security_groups(provider_obj):
     The function returns a list of dictionaries; we render it as a table when
     the list is non‑empty for consistency with the other API tests.
     """
+    banner("Provider Security Groups Check")
     sgs = provider_obj.get_security_groups()
     assert isinstance(sgs, list)
     if sgs:
@@ -90,7 +98,9 @@ def test_provider_security_groups(provider_obj):
 
 
 def test_provider_info(provider_obj):
+    banner("Provider Info Check")
     info = provider_obj.get_provider_info()
+    pprint(info)
     assert isinstance(info, dict)
     # ``provider`` key is part of the expected schema.
     assert info.get("provider")
