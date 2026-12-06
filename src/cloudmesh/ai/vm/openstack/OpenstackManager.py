@@ -1231,8 +1231,6 @@ class OpenstackManager(CloudBaseManager):
             logger.info(f"Successfully uploaded key {key_name}{' to VM ' + vm_name if vm_name else ''}")
             return True
         except Exception as e:
-            from cloudmesh.ai.vm.logger import logger
-
             logger.error(f"Error uploading key {key_name}: {e}")
             return False
 
@@ -1247,8 +1245,6 @@ class OpenstackManager(CloudBaseManager):
             conn = self._get_sdk_conn()
             conn.compute.delete_keypair(key_name)
         except Exception as e:
-            from cloudmesh.ai.vm.logger import logger
-
             logger.error(f"Error deleting keypair {key_name} from OpenStack: {e}")
             return False
 
@@ -1262,8 +1258,6 @@ class OpenstackManager(CloudBaseManager):
             if result.startswith("Error") or result.startswith("SSH Error"):
                 # Log the failure but do not treat it as a fatal error – the keypair
                 # has already been removed from OpenStack.
-                from cloudmesh.ai.vm.logger import logger
-
                 logger.error(f"Failed to remove key comment from VM {vm_name}: {result}")
                 # Continue returning True because the primary operation succeeded.
         logger.info(f"Deleted keypair {key_name}{' from VM ' + vm_name if vm_name else ''}")
