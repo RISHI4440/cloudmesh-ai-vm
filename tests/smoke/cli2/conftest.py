@@ -7,6 +7,7 @@ contains only the minimal configuration for the provider being exercised.
 
 import os
 import pytest
+import yaml
 from click.testing import CliRunner
 
 from .cli_step_helper import setup_cli_config
@@ -46,6 +47,14 @@ def cli_cfg(tmp_path_factory, provider):
     tests for a particular provider.
     """
     cfg = PROVIDER_DEFAULTS[provider].copy()
+
+    config_path = os.path.expanduser("~/.config/cloudmesh/clouds.yaml")
+    with open(config_path, encoding="utf-8") as f:
+        actual_config = yaml.safe_load(f) or {}
+
+    cfg.update(actual_config.get("clouds", {}).get(provider, {}))
+    cfg.setdefault("username", actual_config.get("username", "smoke_test_user"))
+
     yaml_cfg = {k: v for k, v in cfg.items() if not k.startswith("has_")}
     temp_dir = tmp_path_factory.mktemp(f"cli2_{provider}")
     return setup_cli_config(temp_dir, provider, yaml_cfg)
