@@ -280,23 +280,16 @@ def start_cmd(ctx: click.Context, duration: str, **kwargs) -> None:
         console.print("[bold]Lease reservation defaults derived from clouds.yaml:[/bold]")
         console.print(json.dumps(default_reservations, indent=2))
 
-        # In mock mode (used by unit tests and CI) we do not have a real Chameleon
-        # backend. The ``chi`` library would still try to validate the reservation
-        # against available resources, which results in a "not enough resources"
-        # error even though the command is expected to succeed. To make the CLI
-        # usable without a live cloud, we short‑circuit the lease creation when the
-        # ``CLOUDMESH_CHAMELEON_MOCK`` environment variable is set to ``1``.
-        if os.getenv("CLOUDMESH_CHAMELEON_MOCK") == "1":
-            # Simulate a successful lease creation by returning a minimal dict.
-            lease = {"id": "mock-lease-id", "name": lease_name}
-            console.print(f"[yellow]Mock mode: Skipping real lease creation for '{lease_name}'.[/yellow]")
-        else:
-            lease = create_lease(
-                lease_name=lease_name,
-                reservations=default_reservations,
-                start_date=start_date,
-                end_date=end_date,
-            )
+        # Create the lease using the real ``chi`` client. The command no longer
+        # supports a mock mode via the ``CLOUDMESH_CHAMELEON_MOCK`` environment
+        # variable – unit‑test suites should mock the provider functions directly
+        # rather than rely on this legacy shortcut.
+        lease = create_lease(
+            lease_name=lease_name,
+            reservations=default_reservations,
+            start_date=start_date,
+            end_date=end_date,
+        )
     except Exception as exc:
         console.print(f"[red]Failed to create lease: {exc}[/red]")
         ctx.exit(1)
