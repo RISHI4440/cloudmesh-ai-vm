@@ -16,6 +16,10 @@ def test_ssh_config(provider):
         pytest.skip("VM not started; ssh‑config phase requires prior start")
 
     with cli_step("Fetch ssh-config", timer_name="ssh_config") as step:
-        result = run_cli(cfg, runner, "ssh-config")
+        vm_name = shared_state.state["vm_name"]
+        result = run_cli(cfg, runner, "ssh-config", vm_name)
         step.debug("ssh-config output:", result)
-    assert result.exit_code == 0
+    assert result.exit_code == 0, result.output
+    assert "Error:" not in result.output
+    assert "HostName" in result.output
+    assert vm_name in result.output
