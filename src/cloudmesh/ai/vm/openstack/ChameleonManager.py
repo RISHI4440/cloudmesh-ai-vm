@@ -1391,11 +1391,6 @@ class Provider(CloudBaseManager):
         except Exception as e:
             logger.debug(f"Could not fetch flavor map: {e}")
 
-        # The original implementation printed the number of raw server objects
-        # returned by ``chi.server.list_servers()`` before any filtering.  This
-        # could be misleading when some servers are omitted later (e.g., missing
-        # IP information).  We now defer the message until after the results are
-        # assembled so the count reflects the actual VMs that will be displayed.
         results = []
         try:
             for s in servers:
@@ -1464,9 +1459,6 @@ class Provider(CloudBaseManager):
                     }
                 )
 
-                # At this point ``results`` contains only the VMs that will be shown
-                # to the user, so the count is accurate.
-                print(f"Found {len(results)} servers.")
                 return results
         except Exception as e:
             # Use the globally imported ``logger``. Importing it locally would make
@@ -1627,56 +1619,6 @@ class Provider(CloudBaseManager):
         )
         return True
 
-    def run_command(self, name: str, cmd: str) -> str:
-        """Execute a shell command on the Chameleon VM via SSH.
-
-        This method mirrors the behaviour of the ``run_command`` implementation
-        in :class:`OpenstackManager`. It resolves the VM's floating IP address,
-        determines the appropriate SSH user (handling the special ``CC-`` image
-        case), and then invokes the generic SSH executor provided by
-        :meth:`CloudBaseManager._execute_ssh_command`.
-
-        Returns the command's stdout on success or an ``Error`` prefixed string
-        on failure, preserving the contract expected by callers (e.g., the
-        ``cmx vm run`` command and the smoke tests).
-        """
-        # Validate VM existence – ``exists`` checks via ``list_instances``.
-        if not name or not self.exists(name):
-            return f"Error: VM {name} not found"
-
-        # Ensure the CHI context is initialised (required for IP lookup).
-        self._setup_chi_context()
-
-        # Resolve the floating IP.  ``_get_floating_ip`` encapsulates the logic
-        # used by other methods (e.g., ``login``) for extracting the floating IP
-        # from the server's address dictionary.
-        ip = self._get_floating_ip(name)
-        if not ip:
-            # Fall back to any IP reported by ``info`` for backward compatibility.
-            info = self.info(name)
-            ip = info.get("FloatingIP") or info.get("ip") or info.get("address")
-        if not ip:
-            return f"Error: No IP address found for VM {name}"
-
-        # Determine the SSH user.  The login method contains special handling for
-        # Chameleon images that start with ``CC-`` – those use the ``cc`` user.
-        cloud_config = self.get_cloud_config(self.cloud_name)
-        default_user = cloud_config.get("username", "ubuntu")
-        try:
-            server = chi.server.get_server(name)
-            image_name = getattr(server, "image_name", None)
-            user = "cc" if image_name and isinstance(image_name, str) and image_name.startswith("CC-") else default_user
-        except Exception:
-            user = default_user
-
-        # Resolve the SSH private key path.
-        key_path = cloud_config.get("key_path", "~/.ssh/id_rsa")
-
-        try:
-            return self._execute_ssh_command(ip, user, key_path, cmd)
-        except Exception as e:
-            return f"Error executing command: {e}"
-
     def _get_floating_ip(self, name: str) -> str | None:
         """Internal helper to retrieve the floating IP address of a VM."""
         self._setup_chi_context()
@@ -1699,6 +1641,52 @@ class Provider(CloudBaseManager):
 
             logger.debug(f"Error getting floating IP for VM {name}: {e}")
             return None
+
+    def run_command(self, name: str, cmd: str) -> str:
+        """Execute a shell command on the VM identified by ``name`` via SSH.
+
+        This mirrors the behaviour of ``run_command`` in the OpenStack provider,
+        using the Chameleon‑specific helpers to locate the floating IP and
+        determine the appropriate SSH user (including the ``CC-`` image case).
+        Errors are returned as strings prefixed with ``Error`` to maintain
+        compatibility with callers that expect a string result.
+        """
+        # Validate the VM's existence using the generic ``exists`` helper.
+        if not name or not self.exists(name):
+            return f"Error: VM {name} not found"
+
+        # Ensure the CHI context is initialised (required for IP lookup).
+        self._setup_chi_context()
+
+        # Resolve the floating IP address.  ``_get_floating_ip`` encapsulates the
+        # logic used by other methods (e.g., ``login``) for extracting the
+        # floating IP from the server's address dictionary.
+        ip = self._get_floating_ip(name)
+        if not ip:
+            # Fall back to any IP reported by ``info`` for backward compatibility.
+            info = self.info(name)
+            ip = info.get("FloatingIP") or info.get("ip") or info.get("address")
+        if not ip:
+            return f"Error: No IP address found for VM {name}"
+
+        # Determine the SSH user.  The ``login`` method contains special handling
+        # for Chameleon images that start with ``CC-`` – those use the ``cc`` user.
+        cloud_config = self.get_cloud_config(self.cloud_name)
+        default_user = cloud_config.get("username", "ubuntu")
+        try:
+            server = chi.server.get_server(name)
+            image_name = getattr(server, "image_name", None)
+            user = "cc" if image_name and isinstance(image_name, str) and image_name.startswith("CC-") else default_user
+        except Exception:
+            user = default_user
+
+        # Resolve the SSH private key path (default to typical location).
+        key_path = cloud_config.get("key_path", "~/.ssh/id_rsa")
+
+        try:
+            return self._execute_ssh_command(ip, user, key_path, cmd)
+        except Exception as e:
+            return f"Error executing command: {e}"
 
     def _resolve_sg_id(self, sg_name: str) -> str:
         """
