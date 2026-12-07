@@ -156,3 +156,84 @@ def _api2_test_timer(request, provider_cfg):
     StopWatch.start(timer_name)
     yield
     StopWatch.stop(timer_name)
+
+
+# ---------------------------------------------------------------------
+# Fixture for provider‑only tests (Phase‑A) that does **not** create a VM.
+# This is used by ``tests/smoke/api2/test_a_provider.py`` to avoid side‑effects
+# and to keep the VM lifecycle tests (Phase‑B to Phase‑E) separate.
+# ---------------------------------------------------------------------
+
+
+@pytest.fixture(scope="session")
+def simple_vm_no_start(provider_cfg, ssh_key, tmp_path_factory):
+    """Return a :class:`SimpleVM` *without* starting a VM.
+
+    The fixture mirrors the ``simple_vm`` implementation up to the point where a
+    VM would be created. It provides a ``SimpleVM`` instance that can be used for
+    provider‑metadata queries (e.g., images, flavors, security groups) without
+    incurring the cost of provisioning a VM. Later tests that require a running
+    VM continue to use the original ``simple_vm`` fixture.
+    """
+    priv_key, pub_key = ssh_key
+
+    # ---------------------------------------------------------------------
+    # 1️⃣ Build a temporary clouds.yaml configuration for the provider.
+    # ---------------------------------------------------------------------
+    config_root = tmp_path_factory.mktemp("config")
+    from ..lifecycle_unified import create_temp_config
+
+    config_file = create_temp_config(config_root, provider_cfg)
+    state = StateManager(str(config_file))
+
+    # ---------------------------------------------------------------------
+    # 2️⃣ Instantiate the provider.
+    # ---------------------------------------------------------------------
+    factory.register(provider_cfg.name, provider_cfg.provider_class)
+    provider = factory.create(provider_cfg.name, state.config)
+
+    # ---------------------------------------------------------------------
+    # 3️⃣ Determine a deterministic, unique VM name (same logic as ``simple_vm``).
+    # ---------------------------------------------------------------------
+    import yaml
+
+    global_cfg_path = os.path.expanduser("~/.config/cloudmesh/clouds.yaml")
+    raw_username = None
+    if os.path.exists(global_cfg_path):
+        try:
+            with open(global_cfg_path, "r", encoding="utf-8") as f:
+                full_cfg = yaml.safe_load(f) or {}
+            raw_username = full_cfg.get("clouds", {}).get(provider_cfg.name, {}).get("username")
+        except Exception:
+            raw_username = None
+    if not raw_username:
+        # Fallback to the temporary provider config used for the test run.
+        temp_cfg = provider.get_cloud_config(provider_cfg.name) or {}
+        raw_username = temp_cfg.get("username", "user")
+    username = raw_username.replace("_", "-")
+
+    from pathlib import Path
+    import uuid
+
+    test_file = Path(os.path.expanduser(f"~/.cloudmesh/api2_vm_{provider_cfg.name}.txt"))
+    if test_file.is_file():
+        vm_name = test_file.read_text().strip()
+        # Verify the VM still exists – if not, generate a fresh name.
+        try:
+            vm_exists = provider.exists(vm_name)
+        except Exception:
+            vm_exists = False
+        if not vm_exists:
+            vm_name = f"api2-{username}-{provider_cfg.name}-{uuid.uuid4().hex[:6]}"
+            test_file.write_text(vm_name)
+    else:
+        vm_name = f"api2-{username}-{provider_cfg.name}-{uuid.uuid4().hex[:6]}"
+        test_file.parent.mkdir(parents=True, exist_ok=True)
+        test_file.write_text(vm_name)
+        vm_exists = False
+
+    # ``simple_vm_no_start`` does not attempt to start or wait for the VM.
+    # It simply returns the helper for provider‑metadata operations.
+    from .simple_vm import SimpleVM
+
+    return SimpleVM(provider, provider_cfg, pub_key, priv_key, vm_name)

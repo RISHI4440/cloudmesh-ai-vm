@@ -17,7 +17,7 @@ PYTHONPATH=. pytest -q -vv -s tests/smoke/cli2
 Or execute the driver module that imports the numbered phases in the correct order:
 
 ```bash
-PYTHONPATH=. pytest -q -vv -s tests/smoke/cli2/10_test_full_cli.py
+PYTHONPATH=. pytest -q -vv -s tests/smoke/cli2/test_10_full_cli.py
 ```
 
 ## Prerequisites
@@ -30,34 +30,34 @@ PYTHONPATH=. pytest -q -vv -s tests/smoke/cli2/10_test_full_cli.py
 ## Overview of Test Phases
 | Phase | File | Description |
 |-------|------|-------------|
-| **A** | `01_test_a_provider.py` | Verify `provider list` and `provider set`. |
-| **B** | `02_test_b_start.py` | Start a VM, capture its name, and ensure it appears in `list`. |
-| **C** | `05_test_c_key_mgmt.py` | Upload and delete an SSH key (if `has_key`). |
-| **D** | `03_test_f_images.py` | List available images for the provider. |
-| **E** | `04_test_g_flavors.py` | List available hardware flavors. |
-| **F** | `06_test_h_security_group.py` | List security groups (if `has_security_groups`). |
-| **G** | `07_test_i_ssh_config.py` | Generate the SSH config for the provider. |
-| **H** | `08_test_d_shelve.py` | Shelve and unshelve the VM (if `has_shelve`). |
-| **I** | `09_test_e_cleanup.py` | Stop and delete the VM, then write benchmark data. |
+| **A** | `test_01_a_provider.py` | Verify `provider list` and `provider set`. |
+| **B** | `test_02_b_start.py` | Start a VM, capture its name, and ensure it appears in `list`. |
+| **C** | `test_05_c_key_mgmt.py` | Upload and delete an SSH key (if `has_key`). |
+| **D** | `test_03_f_images.py` | List available images for the provider. |
+| **E** | `test_04_g_flavors.py` | List available hardware flavors. |
+| **F** | `test_06_h_security_group.py` | List security groups (if `has_security_groups`). |
+| **G** | `test_07_i_ssh_config.py` | Generate the SSH config for the provider. |
+| **H** | `test_08_d_shelve.py` | Shelve and unshelve the VM (if `has_shelve`). |
+| **I** | `test_09_e_cleanup.py` | Stop and delete the VM, then write benchmark data. |
 | **J** | `test_zz_benchmark.py` | Persist the final benchmark payload. |
-| **Driver** | `10_test_full_cli.py` | Imports the modules above in order; running this file executes the full lifecycle for each provider. |
+ | **Driver** | `test_10_full_cli.py` | Imports the modules above in order; running this file executes the full lifecycle for each provider. |
 
 ## Running Individual Phases
 Target a single phase file:
 
 ```bash
 # Phase A – provider handling
-pytest -q -vv -s tests/smoke/cli2/01_test_a_provider.py
+pytest -q -vv -s tests/smoke/cli2/test_01_a_provider.py
 
 # Phase B – start VM
-pytest -q -vv -s tests/smoke/cli2/02_test_b_start.py
+pytest -q -vv -s tests/smoke/cli2/test_02_b_start.py
 ```
 
 Or a specific test function (many tests are parametrised by provider):
 
 ```bash
 # Run the “start” test for the `multipass` provider only
-pytest -q -vv -s tests/smoke/cli2/02_test_b_start.py::test_vm_start_and_list[multipass]
+ pytest -q -vv -s tests/smoke/cli2/test_02_b_start.py::test_vm_start_and_list[multipass]
 ```
 
 Filter by name pattern with `-k`:
