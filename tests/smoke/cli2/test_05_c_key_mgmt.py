@@ -1,5 +1,7 @@
 import pytest
-import os
+import tempfile
+import subprocess
+from pathlib import Path
 
 from tests.smoke.cli2.cli_step_helper import cli_step, run_cli
 from tests.smoke.cli2.banner_signature import banner_signature
@@ -16,26 +18,28 @@ def test_key_upload_and_delete(provider, provider_info):
     if not cfg or not runner:
         pytest.skip("VM not started; key‑management phase requires prior start")
 
-    # Retrieve key_path from provider defaults.
-    key_path = provider_info.get("key_path")
-    if not key_path:
-        pytest.skip(f"{provider} does not define a key_path – skipping key mgmt")
+    if not provider_info.get("has_key", False):
+        pytest.skip(f"{provider} does not support key management")
 
-    pub_key = f"{key_path}.pub"
-    pub_key_path = os.path.expanduser(pub_key)
-    if not os.path.exists(pub_key_path):
-        pytest.skip(f"Public key {pub_key} not found – skipping key mgmt")
+    vm_name = shared_state.state["vm_name"]
+    key_name = f"{vm_name}-key"
 
-    # Upload the key.
-    with cli_step("Upload SSH key", timer_name="key_upload") as step:
-        result = run_cli(cfg, runner, "key", "upload", pub_key, "--name", "smoke-key")
-        step.debug("upload output:", result)
-    if result.exit_code != 0:
-        pytest.skip(f"{provider} key upload failed")
-    assert result.exit_code == 0
+    with tempfile.TemporaryDirectory() as tmp:
+        private_key = Path(tmp) / "test_key"
+        subprocess.run(
+            ["ssh-keygen", "-t", "ed25519", "-f",
+             str(private_key), "-N", "", "-C", key_name],
+            check=True,
+        )
+        pub_key = str(private_key) + ".pub"
 
-    # Delete the key.
-    with cli_step("Delete SSH key", timer_name="key_delete") as step:
-        result = run_cli(cfg, runner, "key", "delete", "smoke-key")
-        step.debug("delete output:", result)
-    assert result.exit_code == 0
+        with cli_step("Upload SSH key", timer_name="key_upload") as step:
+            result = run_cli(cfg, runner, "key", "upload",
+                             pub_key, "--name", key_name)
+            step.debug("upload output:", result)
+        assert result.exit_code == 0, result.output
+
+        with cli_step("Delete SSH key", timer_name="key_delete") as step:
+            result = run_cli(cfg, runner, "key", "delete", key_name)
+            step.debug("delete output:", result)
+        assert result.exit_code == 0, result.output
