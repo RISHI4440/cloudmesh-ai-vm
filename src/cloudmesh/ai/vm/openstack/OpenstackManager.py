@@ -1688,7 +1688,7 @@ class OpenstackManager(CloudBaseManager):
             if not node:
                 return f"Error: VM {name} not found."
 
-            floating_ip = getattr(node, "public_ips", [None])[0]
+            floating_ip = self._get_floating_ip(name)
             if not floating_ip:
                 return f"Error: No floating IP found for VM {name}."
 
