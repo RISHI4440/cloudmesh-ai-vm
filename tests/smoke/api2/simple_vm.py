@@ -73,12 +73,31 @@ class SimpleVM:
             # preserves idempotence.
             pass
         # Wait for the VM to reach the running status.
-        return self.provider.wait_for_status(self.vm_name, self.cfg.running_status, timeout=600)
+        return self.provider.wait_for_status(self.vm_name, self.cfg.running_status, timeout=120 if self.cfg.name == "jetstream" else 600)
 
     # ---------------------------------------------------------------------
     # Phase‑C – SSH‑key management
     # ---------------------------------------------------------------------
     def upload_key(self, name="smoke-key"):
+        from pathlib import Path
+        import subprocess
+
+        if self.cfg.name == "jetstream":
+            key_dir = Path.home() / ".cloudmesh" / "api2-keys"
+            key_dir.mkdir(mode=0o700, parents=True, exist_ok=True)
+            private_key = key_dir / self.vm_name
+            public_key = private_key.with_suffix(".pub")
+
+            if not public_key.exists():
+                subprocess.run(
+                    ["ssh-keygen", "-t", "ed25519", "-f",
+                     str(private_key), "-N", "", "-C", self.vm_name],
+                    check=True,
+                )
+            return self.provider.upload_key(
+                str(public_key), name, self.vm_name
+            )
+
         return self.provider.upload_key(self.pub_key, name, self.vm_name)
 
     def verify_key(self, name="smoke-key"):
