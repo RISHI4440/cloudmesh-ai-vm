@@ -99,11 +99,10 @@ def simple_vm(provider_cfg, ssh_key, tmp_path_factory, request):
         banner(f"Reusing existing VM {vm_name}")
         # Ensure it is running – some providers require an explicit ``start``
         # for a stopped instance.
-        try:
-            provider.start(name=vm_name)
-        except Exception:
-            # ``start`` may raise if the VM is already running; ignore.
-            pass
+        if not provider.wait_for_status(
+            vm_name, provider_cfg.running_status, timeout=30
+        ):
+            pytest.fail(f"Existing VM {vm_name} is not running")
     else:
         banner(f"Creating VM {vm_name}")
         provider.start(name=vm_name)
@@ -112,7 +111,7 @@ def simple_vm(provider_cfg, ssh_key, tmp_path_factory, request):
     # 4️⃣  Wait until the VM reaches the provider‑specific running state.
     # ---------------------------------------------------------------------
     assert provider.wait_for_status(
-        vm_name, provider_cfg.running_status, timeout=600
+        vm_name, provider_cfg.running_status, timeout=120 if provider_cfg.name == "jetstream" else 600
     ), f"{vm_name} never reached running status"
 
     # ---------------------------------------------------------------------
