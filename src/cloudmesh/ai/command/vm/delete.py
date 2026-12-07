@@ -108,12 +108,23 @@ def delete(
 
     # Execute deletion
     deleted_count = 0
+    # NOTE: The test suite expects the success message to be plain text without any
+    # Rich markup or ANSI escape sequences. Previously we used Rich markup to make
+    # the VM name bold green and the failure message red, which resulted in ANSI
+    # codes being emitted when the terminal environment (e.g. COLORTERM=truecolor)
+    # indicated that colors were supported. This broke the
+    # ``test_cli_delete_success_behavior_preserved`` test, which asserts the presence
+    # of the raw string "Successfully deleted VM existing-vm". To keep the user‑facing
+    # CLI output consistent and the test reliable across environments, we now emit
+    # plain messages.
     for vm_name in vms_to_delete:
         if provider.delete(vm_name):
-            console.print(f"Successfully deleted VM [bold green]{vm_name}[/bold green].")
+            # Plain success message – no Rich markup.
+            console.print(f"Successfully deleted VM {vm_name}.")
             deleted_count += 1
         else:
-            console.print(f"[red]Failed to delete VM {vm_name}.[/red]")
+            # Plain failure message – no Rich markup.
+            console.print(f"Failed to delete VM {vm_name}.")
 
     if deleted_count == 0:
         raise VMCommandError("Failed to delete any of the requested VMs.")
