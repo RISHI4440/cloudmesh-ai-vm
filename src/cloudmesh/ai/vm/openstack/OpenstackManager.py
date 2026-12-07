@@ -654,6 +654,12 @@ class OpenstackManager(CloudBaseManager):
                 raise VMProviderError(f"VM {name} is in ERROR state and cannot be stopped.")
 
             conn.compute.stop_server(server)
+            conn.compute.wait_for_server(
+                server,
+                status="SHUTOFF",
+                wait=120,
+                interval=5,
+            )
             return True
         except Exception as e:
             from cloudmesh.ai.vm.logger import logger
@@ -670,6 +676,12 @@ class OpenstackManager(CloudBaseManager):
             server = self._find_node(name)
             if server:
                 conn.compute.shelve_server(server)
+                conn.compute.wait_for_server(
+                    server,
+                    status="SHELVED_OFFLOADED",
+                    wait=300,
+                    interval=5,
+                )
                 return True
             return False
         except Exception as e:
@@ -687,6 +699,12 @@ class OpenstackManager(CloudBaseManager):
             server = self._find_node(name)
             if server:
                 conn.compute.unshelve_server(server)
+                conn.compute.wait_for_server(
+                    server,
+                    status="ACTIVE",
+                    wait=300,
+                    interval=5,
+                )
                 return True
             return False
         except Exception as e:
@@ -720,6 +738,11 @@ class OpenstackManager(CloudBaseManager):
             server = self._find_node(name)
             if server:
                 conn.compute.delete_server(server)
+                conn.compute.wait_for_delete(
+                    server,
+                    wait=120,
+                    interval=5,
+                )
                 return True
             return False
         except Exception as e:
