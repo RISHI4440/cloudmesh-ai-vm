@@ -44,6 +44,10 @@ def simple_vm(provider_cfg, ssh_key, tmp_path_factory, request):
     # fall back to the provider’s own configuration (or a generic "user").
     import yaml
 
+    # Resolve the username for the VM name.  Prefer the per‑provider ``username``
+    # entry in the global ``clouds.yaml``.  If absent, fall back to the temporary
+    # provider configuration used for this test run.  If still missing, raise a
+    # clear error instead of silently using a generic placeholder.
     global_cfg_path = os.path.expanduser("~/.config/cloudmesh/clouds.yaml")
     raw_username = None
     if os.path.exists(global_cfg_path):
@@ -51,12 +55,23 @@ def simple_vm(provider_cfg, ssh_key, tmp_path_factory, request):
             with open(global_cfg_path, "r", encoding="utf-8") as f:
                 full_cfg = yaml.safe_load(f) or {}
             raw_username = full_cfg.get("clouds", {}).get(provider_cfg.name, {}).get("username")
+            # If the provider-specific ``username`` is not present, fall back to a
+            # top‑level ``username`` entry that applies globally.
+            if not raw_username:
+                raw_username = full_cfg.get("username")
         except Exception:
             raw_username = None
     if not raw_username:
-        # Fallback to the temporary provider config used for the test run.
+        # Provider‑specific temporary config may contain a username (e.g., from a
+        # default in the test fixtures).  Use it if available.
         temp_cfg = provider.get_cloud_config(provider_cfg.name) or {}
-        raw_username = temp_cfg.get("username", "user")
+        raw_username = temp_cfg.get("username")
+    if not raw_username:
+        raise RuntimeError(
+            f"Username not found for provider '{provider_cfg.name}'. "
+            f"Add a `username:` entry in your global clouds.yaml ({global_cfg_path}) "
+            f"or ensure the provider configuration includes a `username` field."
+        )
     username = raw_username.replace("_", "-")
 
     # ---------------------------------------------------------------------
@@ -197,6 +212,10 @@ def simple_vm_no_start(provider_cfg, ssh_key, tmp_path_factory):
     # ---------------------------------------------------------------------
     import yaml
 
+    # Resolve the username for the VM name.  Prefer the per‑provider ``username``
+    # entry in the global clouds.yaml.  If not present, fall back to the temporary
+    # provider configuration used for the test run.  If still missing, raise an
+    # explicit error – we no longer default to a generic "user".
     global_cfg_path = os.path.expanduser("~/.config/cloudmesh/clouds.yaml")
     raw_username = None
     if os.path.exists(global_cfg_path):
@@ -204,12 +223,20 @@ def simple_vm_no_start(provider_cfg, ssh_key, tmp_path_factory):
             with open(global_cfg_path, "r", encoding="utf-8") as f:
                 full_cfg = yaml.safe_load(f) or {}
             raw_username = full_cfg.get("clouds", {}).get(provider_cfg.name, {}).get("username")
+            # Fallback to a global username if the provider does not define one.
+            if not raw_username:
+                raw_username = full_cfg.get("username")
         except Exception:
             raw_username = None
     if not raw_username:
-        # Fallback to the temporary provider config used for the test run.
         temp_cfg = provider.get_cloud_config(provider_cfg.name) or {}
-        raw_username = temp_cfg.get("username", "user")
+        raw_username = temp_cfg.get("username")
+    if not raw_username:
+        raise RuntimeError(
+            f"Username not found for provider '{provider_cfg.name}'. "
+            f"Add a `username:` entry in your global clouds.yaml ({global_cfg_path}) "
+            f"or ensure the provider configuration includes a `username` field."
+        )
     username = raw_username.replace("_", "-")
 
     from pathlib import Path
