@@ -1,3 +1,4 @@
+# flake8: noqa
 """Mocked CLI regression tests for ``cmx vm delete`` failure handling.
 
 Part of the safety verification for issue #123: requesting deletion of a VM

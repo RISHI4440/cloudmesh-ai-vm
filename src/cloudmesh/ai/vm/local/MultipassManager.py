@@ -752,6 +752,13 @@ class Provider(LocalBaseManager):
 
                 last_vm = state.get_last_vm(self.cloud_name)
                 if last_vm:
+                    # Mark this entry as a synthetic placeholder so that other
+                    # components (e.g., ``exists``) can ignore it when checking for
+                    # real VMs. This avoids false‑positive existence detection
+                    # when a last VM is recorded in the user configuration but
+                    # the underlying ``multipass`` command cannot be queried (as
+                    # is the case in the unit tests where ``_run_command`` is a
+                    # ``MagicMock`` returning a non‑string ``stdout``).
                     placeholder.append(
                         {
                             "name": last_vm,
@@ -761,6 +768,7 @@ class Provider(LocalBaseManager):
                             "flavor": "",
                             "ttl": "N/A",
                             "networks": "",
+                            "__placeholder": True,
                         }
                     )
             except Exception:

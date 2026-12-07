@@ -97,6 +97,11 @@ class LocalBaseManager(CloudBaseManager, ABC):
 
         # Local providers might use 'Name' or 'name' as the key
         for vm in vms:
+            # Synthetic placeholder entries added by providers (e.g., Multipass)
+            # include a ``__placeholder`` flag. They should not be considered when
+            # checking for actual VM existence.
+            if vm.get("__placeholder"):
+                continue
             if vm.get("Name") == name or vm.get("name") == name:
                 return True
         return False
