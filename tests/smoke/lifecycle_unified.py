@@ -232,7 +232,7 @@ with open(path_expand("~/.config/cloudmesh/clouds.yaml"), "r", encoding="utf-8")
     data = yaml.load(file, Loader=yaml.FullLoader)
 
 # Now 'data' is a standard Python dictionary
-pprint(data)
+
 
 config = DotDict(data)
 
@@ -241,13 +241,7 @@ PROVIDER_CONFIGS = [
     ProviderTestConfig(
         name="chameleon",
         provider_class=ChameleonProvider,
-        cloud_config={
-            "image": config.clouds.chameleon.image,
-            "flavor": config.clouds.chameleon.flavor,
-            "username": config.clouds.chameleon.username,
-            "key_name": config.clouds.chameleon.key_name,
-            "key_path": config.clouds.chameleon.key_path,
-        },
+        cloud_config=dict(data.get("clouds", {}).get("chameleon", {})),
         running_status="active",
         stopped_status="stopped",
         connectivity_strategy="ssh_execute",
@@ -255,10 +249,7 @@ PROVIDER_CONFIGS = [
     ProviderTestConfig(
         name="jetstream",
         provider_class=OpenstackManager,
-        cloud_config={
-            "image": "Featured-Ubuntu22",
-            "flavor": config.clouds.jetstream.flavor,
-        },
+        cloud_config=dict(data.get("clouds", {}).get("jetstream", {})),
         running_status="active",
         stopped_status="Stopped",
         connectivity_strategy="run_command",
@@ -313,7 +304,7 @@ def create_temp_config(tmp_path, provider_cfg, pub_key_path=None):
     config_dir.mkdir(parents=True)
     config_file = config_dir / "clouds.yaml"
     cloud_config = dict(provider_cfg.cloud_config)
-    cloud_config.setdefault("username", "smoke_test_user")
+    cloud_config.setdefault("username", data.get("username", "smoke_test_user"))
 
     # If a temporary public key is provided for the test we inject its path
     # into the provider configuration. For Chameleon we also need to set the
