@@ -130,6 +130,17 @@ def smoke(
     """
 
     # Resolve the list of clouds to test.
+    # The original implementation always iterated over all supported providers when
+    # ``provider`` was omitted. This caused the command to attempt operations on
+    # cloud providers (e.g., AWS) for which the user may not have any configuration
+    # or credentials, leading to noisy errors in local environments.  The expected
+    # behaviour for ``cmx vm smoke`` without an explicit provider is to run the
+    # smoke test only for the *active* provider – i.e. the one that would be used
+    # by other ``cmx vm`` commands (derived from ``--cloud`` flag, ``OS_CLOUD``
+    # environment variable, or the ``default_cloud`` entry in the configuration).
+    #
+    # If a provider name is supplied we continue to honour it, validating that it
+    # is a known internal provider.
     if provider:
         if provider not in INTERNAL_PROVIDERS:
             raise click.ClickException(
@@ -137,7 +148,19 @@ def smoke(
             )
         clouds = [provider]
     else:
-        clouds = INTERNAL_PROVIDERS
+        # Determine the active provider based on the same precedence rules used by
+        # the rest of the CLI (CLI override, OS_CLOUD, config default, fallback).
+        # ``get_active_provider`` returns a provider instance, from which we take the
+        # canonical cloud name.
+        from cloudmesh.ai.command._shared.context import get_active_provider
+
+        active_provider = get_active_provider(ctx)
+        default_cloud_name = getattr(active_provider, "cloud_name", None)
+        if not default_cloud_name:
+            # Fallback to the historic default if for some reason the provider
+            # instance does not expose ``cloud_name``.
+            default_cloud_name = "multipass"
+        clouds = [default_cloud_name]
 
     for cloud_name in clouds:
         click.echo(f"=== Smoke test for cloud: {cloud_name} ===")

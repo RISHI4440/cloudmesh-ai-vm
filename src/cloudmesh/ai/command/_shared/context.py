@@ -122,14 +122,28 @@ def resolve_vm_name(ctx: click.Context, name: str | None) -> str:
     cloud_name = provider.cloud_name
 
     # 1. Try the cached last VM
+    #    Historically, most providers expose a ``State`` key (capitalized) in the
+    #    info dictionary, but the Lima provider returns a different structure:
+    #    `{"Name": <name>, "RawInfo": {"status": <status>, ...}}`.  To support
+    #    all providers we inspect several possible locations for the VM's status.
+    #    If the status indicates the VM is active (``active`` or ``running``) we
+    #    consider the cached name valid.
     last_vm = state.get_last_vm(cloud_name)
     if last_vm:
-        # Verify it still exists and is ACTIVE
         try:
             info = provider.info(last_vm)
-            if info and info.get("State", "").lower() in ("active", "running"):
+            # Extract status from any known representation.
+            status = (
+                info.get("State")
+                or info.get("state")
+                or info.get("Status")
+                or info.get("status")
+                or (info.get("RawInfo") or {}).get("status")
+            )
+            if status and status.lower() in ("active", "running"):
                 return last_vm
         except Exception:
+            # If the provider raises (e.g., VM not found) ignore and fall back.
             pass
 
     # 2. Fallback: If there's exactly one active VM, use it
