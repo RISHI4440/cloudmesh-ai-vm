@@ -42,6 +42,9 @@ def smoke_cleanup():
     """
     yield
 
+    if os.getenv("CLOUDMESH_SKIP_GLOBAL_CLEANUP") == "1":
+        return
+
     try:
         # Use the default StateManager config path if available
         default_config = os.path.expanduser("~/.config/cloudmesh/clouds.yaml")
@@ -108,11 +111,15 @@ def ssh_key():
     """
     banner("SSH Key Availability and Agent Check")
 
-    priv_key = Path(os.path.expanduser("~/.ssh/id_rsa"))
+    cloud = os.getenv("OS_CLOUD") or global_config.get("default_cloud")
+    clouds = global_config.get("clouds", {})
+    cloud_cfg = clouds.get(cloud, {})
+    key_path = cloud_cfg.get("key_path", "~/.ssh/id_rsa")
+    priv_key = Path(key_path).expanduser()
     pub_key = priv_key.with_suffix(".pub")
 
     if not priv_key.is_file() or not pub_key.is_file():
-        raise RuntimeError("SSH private/public key files not found at ~/.ssh/id_rsa*")
+        raise RuntimeError("SSH private/public key files not found at configured key_path")
 
     # Ensure an SSH agent is running – the presence of SSH_AUTH_SOCK is the typical indicator.
     if not os.getenv("SSH_AUTH_SOCK"):
@@ -224,7 +231,7 @@ def _api_test_timer(request):
     CLI tests to run without being affected by the empty ``provider_cfg`` set.
     """
     # Only apply to API tests (skip CLI tests which have their own timers).
-    if "tests/smoke/api" not in str(request.node.fspath):
+    if "tests/smoke/api/" not in str(request.node.fspath):
         yield
         return
 
