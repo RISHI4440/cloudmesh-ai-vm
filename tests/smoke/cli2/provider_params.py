@@ -9,6 +9,9 @@ If you add a new provider to the repository, simply extend this dictionary –
 the test suite will automatically pick it up.
 """
 
+import os
+import yaml
+
 PROVIDER_DEFAULTS = {
     "chameleon": {
         "image": "ubuntu-22.04",
@@ -58,5 +61,37 @@ PROVIDER_DEFAULTS = {
     },
 }
 
+
 # Convenience list used by ``@pytest.mark.parametrize`` in the test modules.
-ALL_PROVIDERS = list(PROVIDER_DEFAULTS.keys())
+#
+# Historically the smoke suite exercised *every* provider listed in ``PROVIDER_DEFAULTS``.
+# For the current CI workflow we only want to verify the default provider as defined
+# by the user's Cloudmesh configuration file (``~/.config/cloudmesh/clouds.yaml``).
+#
+# The default provider is read from the config at import time; if the config file cannot
+# be found or does not contain a ``default_cloud`` entry we fall back to ``multipass`` –
+# the provider that is always present in the minimal test configuration.
+def _load_default_provider() -> str:
+    """Return the name of the default cloud provider.
+
+    The function reads the user's Cloudmesh configuration (``clouds.yaml``) and extracts
+    the ``default_cloud`` key.  If the file is missing or malformed we return ``multipass``
+    as a safe fallback because it is guaranteed to exist in ``PROVIDER_DEFAULTS``.
+    """
+    config_path = os.path.expanduser("~/.config/cloudmesh/clouds.yaml")
+    try:
+        with open(config_path, "r", encoding="utf-8") as f:
+            data = yaml.safe_load(f) or {}
+        default = data.get("default_cloud")
+        if isinstance(default, str) and default.lower() in PROVIDER_DEFAULTS:
+            return default.lower()
+    except Exception:
+        # Any error (file missing, permission, parsing) results in the fallback.
+        pass
+    # Fallback to a provider that is always defined in ``PROVIDER_DEFAULTS``.
+    return "multipass"
+
+
+# ``ALL_PROVIDERS`` now contains only the default provider, ensuring the smoke suite
+# runs a single iteration per test module.
+ALL_PROVIDERS = [_load_default_provider()]

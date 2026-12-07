@@ -143,7 +143,13 @@ def _format_benchmark_output(username: str) -> str:
         # representation.
         timers = StopWatch.keys()
         pretty_names = {t: t.replace("_", " ").title() for t in timers}
-        timer_width = max(len(name) for name in pretty_names.values())
+        # ``pretty_names`` may be empty if no timers were recorded (e.g., when a
+        # provider test is skipped).  ``max`` on an empty sequence raises ``ValueError``.
+        # We guard against this by falling back to the header column length.
+        if pretty_names:
+            timer_width = max(len(name) for name in pretty_names.values())
+        else:
+            timer_width = len("Timer")
         timer_width = max(timer_width, len("Timer"))
         status_width = max(len("Status"), len("unknown"))
         time_strings = [f"{StopWatch.get(t, 3)}" for t in timers]

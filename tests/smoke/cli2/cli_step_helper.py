@@ -22,35 +22,56 @@ from contextlib import contextmanager
 # F401 "imported but unused" warnings.
 from tests.smoke.cli_helper import cli_step, setup_cli_config
 from cloudmesh.ai.command import vm
+from cloudmesh.ai.vm.state_manager import StateManager
 
 
 @contextmanager
 def using_config(path: str):
-    """Temporarily point the Cloudmesh ``StateManager`` at ``path``."""
-    old_path = vm.state.CONFIG_PATH
-    vm.state.CONFIG_PATH = path
-    vm.state.load_config()
+    """Temporarily replace the ``StateManager`` used by ``vm.state``.
+
+    The original ``cli_step_helper`` implementation attempted to mutate a
+    non‑existent ``CONFIG_PATH`` attribute on ``vm.state`` and called a missing
+    ``load_config`` method.  The ``StateProxy`` provided by the ``cloudmesh``
+    library encapsulates a ``StateManager`` instance that knows the location of
+    the configuration file.  To switch the configuration for a test we replace
+    the underlying manager with a new ``StateManager`` that points at the
+    temporary ``clouds.yaml`` file and restore the original manager afterwards.
+    """
+    # Preserve the original manager so we can restore it later.
+    original_manager = vm.state._manager  # Access the private attribute – acceptable for test helpers.
+    # Create a new manager for the temporary config path.
+    new_manager = StateManager(path)
+    vm.state.set_manager(new_manager)
     try:
         yield
     finally:
-        vm.state.CONFIG_PATH = old_path
-        vm.state.load_config()
+        # Restore the original manager to avoid side‑effects on other tests.
+        vm.state.set_manager(original_manager)
 
 
 def run_cli(config_path: str, runner, *args):
     """Execute a Cloudmesh CLI command using ``CliRunner``.
 
-    Parameters
-    ----------
-    config_path: str
-        Path to the temporary ``clouds.yaml`` that should be used for the run.
-    runner: click.testing.CliRunner
-        The test runner instance.
-    *args: str
-        Individual CLI arguments (e.g. ``"provider", "list"``).
+    The helper ensures that the ``OS_CLOUD`` environment variable does not leak
+    between test runs. Some commands (e.g. ``provider set``) set ``OS_CLOUD`` as a
+    side‑effect, which would cause subsequent CLI invocations to use the stale
+    value instead of the provider defined in ``clouds.yaml``. We therefore clear
+    the variable before the command and restore it afterwards.
     """
-    with using_config(config_path):
-        return runner.invoke(vm.vm_group, list(args))
+    import os
+
+    # Preserve any existing OS_CLOUD value and temporarily unset it.
+    original_os_cloud = os.environ.pop("OS_CLOUD", None)
+    try:
+        with using_config(config_path):
+            return runner.invoke(vm.vm_group, list(args))
+    finally:
+        # Restore the original value if it existed, otherwise ensure the variable is removed.
+        if original_os_cloud is not None:
+            os.environ["OS_CLOUD"] = original_os_cloud
+        else:
+            # The command may have set OS_CLOUD – clear it to avoid leaking state to later tests.
+            os.environ.pop("OS_CLOUD", None)
 
 
 # Export the public symbols of this helper module.  Including ``cli_step`` and

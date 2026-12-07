@@ -37,7 +37,7 @@ def provider(request):
     return request.param
 
 
-@pytest.fixture(scope="session")
+@pytest.fixture
 def cli_cfg(tmp_path_factory, provider):
     """Create a temporary ``clouds.yaml`` for the given ``provider``.
 

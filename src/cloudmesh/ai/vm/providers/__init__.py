@@ -137,6 +137,12 @@ PROVIDER_METADATA = {
         "remote_exec": "🟢 (GuestCtrl)",
         "status": "Fully Functional",
     },
+    "docker": {
+        "lifecycle": "🟢",
+        # Docker works via the Docker runtime rather than traditional SSH.
+        "remote_exec": "🟢 (Docker)",
+        "status": "Fully Functional",
+    },
     "aws": {
         "lifecycle": "🟢",
         "remote_exec": "🟢 (SSH)",

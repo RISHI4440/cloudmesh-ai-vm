@@ -85,8 +85,24 @@ def setup_cli_config(tmp_path, provider_name, config_data):
     config_file = config_dir / "clouds.yaml"
 
     # Merge provider config into the base config
+    # The temporary configuration must contain a ``default_cloud`` entry so that the
+    # CLI's ``vm_group`` bootstrap logic correctly sets ``OS_CLOUD``.  Without this
+    # the ``vm start`` command falls back to the historic ``multipass`` default,
+    # causing failures for providers such as ``wsl2`` that are not present in the
+    # temporary config.  We therefore include ``default_cloud`` pointing at the
+    # provider being exercised.
+    # ``wsl2`` requires a ``rootfs`` entry in the clouds.yaml configuration. The
+    # generic ``provider_params`` dictionary defines an ``image`` key for most
+    # providers (e.g., Multipass).  For WSL2 we translate ``image`` → ``rootfs`` so
+    # the temporary config satisfies the provider's validation logic.
+    if provider_name == "wsl2" and isinstance(config_data, dict) and "image" in config_data:
+        # Copy to avoid mutating the original fixture data.
+        config_data = dict(config_data)
+        config_data["rootfs"] = config_data.pop("image")
+
     full_config = {
         "username": "smoke_test_user",
+        "default_cloud": provider_name,
         "clouds": {provider_name: config_data},
     }
 

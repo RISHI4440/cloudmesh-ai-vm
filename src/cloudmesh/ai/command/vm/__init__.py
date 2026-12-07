@@ -90,12 +90,20 @@ def vm_group(ctx: click.Context, interactive: bool = False) -> None:
     # provider managers inherit the correct cloud context.
     if state.config:
         default_cloud = state.config.db.get("default_cloud", "multipass") or "multipass"
-        # Multipass is a local provider and does not require the OS_CLOUD
-        # environment variable. Setting it can interfere with test expectations
-        # (e.g., the Multipass smoke test prints "OS_CLOUD environment variable: None").
-        # Therefore, we only propagate OS_CLOUD for non‑local clouds.
-        # Exclude local providers (multipass and lima) from OS_CLOUD propagation.
-        if default_cloud.lower() not in {"multipass", "lima"}:
+        # Only propagate the ``OS_CLOUD`` environment variable when the default
+        # cloud is a *known* provider that is registered in ``PROVIDER_MAP``.
+        # This prevents setting ``OS_CLOUD=docker`` (Docker is listed in the
+        # provider matrix but is not a registered cloud provider in the CLI
+        # mapping). Previously, setting ``OS_CLOUD`` to an unknown provider
+        # caused the group callback to raise a ``ClickException`` after the
+        # sub‑command completed, resulting in a non‑zero exit code for commands
+        # like ``provider list`` that do not actually need a cloud context.
+        #
+        # ``PROVIDER_MAP`` is already imported at module level, so we can use it here.
+        provider_name = default_cloud.lower()
+        # Exclude local providers (multipass and lima) which do not require the
+        # environment variable, and also ensure the provider is known.
+        if provider_name not in {"multipass", "lima"} and provider_name in PROVIDER_MAP:
             os.environ["OS_CLOUD"] = default_cloud
 
     active_cloud = ctx.obj.cloud_override or os_cloud

@@ -206,19 +206,32 @@ def provider_obj(provider_cfg: ProviderTestConfig, tmp_path_factory: pytest.Temp
 
 
 @pytest.fixture(autouse=True)
-def _api_test_timer(request, provider_cfg):
-    """Wrap each API test in a timer.
+def _api_test_timer(request):
+    """Wrap each *API* test in a timer.
 
-    The fixture is only activated for test functions whose file path contains
-    ``/tests/smoke/api/`` – i.e., the modular API smoke tests. It starts a timer
-    before the test runs and stops it afterward. The timer name includes the
-    provider name to avoid collisions when multiple providers are exercised in
-    the same session.
+    The original implementation unconditionally required the ``provider_cfg``
+    fixture, which caused the global ``provider_cfg`` parametrisation to be
+    evaluated for *all* tests, including the CLI2 suite. When the default cloud
+    (``~/.config/cloudmesh/clouds.yaml``) is set to a provider not present in
+    the API test matrix (e.g., ``docker``), ``filtered_cfgs`` becomes empty.  The
+    ``provider_cfg`` fixture then has an empty parameter set, leading pytest to
+    skip unrelated tests with the message ``got empty parameter set for
+    (provider_cfg)``.
+
+    To avoid this, the fixture now lazily requests ``provider_cfg`` **only** for
+    tests that belong to the API suite (paths containing ``/tests/smoke/api/``).
+    This preserves the original timing behaviour for API tests while allowing
+    CLI tests to run without being affected by the empty ``provider_cfg`` set.
     """
     # Only apply to API tests (skip CLI tests which have their own timers).
     if "tests/smoke/api" not in str(request.node.fspath):
         yield
         return
+
+    # Resolve the provider configuration lazily – this fixture is only needed for
+    # API tests, so we request it here to avoid triggering the empty‑parameter‑set
+    # situation when running the CLI2 suite.
+    provider_cfg = request.getfixturevalue("provider_cfg")
 
     timer_name = f"{provider_cfg.name}_{request.node.originalname}"
     StopWatch.start(timer_name)
