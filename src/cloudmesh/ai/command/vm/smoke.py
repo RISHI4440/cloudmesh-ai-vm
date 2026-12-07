@@ -24,6 +24,7 @@ from __future__ import annotations
 import click
 import shlex
 
+from cloudmesh.ai.common.io import banner
 from cloudmesh.ai.command._shared.context import vm_options
 from cloudmesh.ai.command._shared.exceptions import handle_errors
 
@@ -39,8 +40,8 @@ SMOKE_SCRIPT = """
 cmx cloud {provider}
 cmx vm list
 cmx vm start
+cmx vm list
 cmx vm run hostname
-cmx vm ssh --help
 cmx vm delete
 cmx vm list
 """
@@ -67,6 +68,7 @@ def _execute_line(ctx: click.Context, line: str) -> None:
     of commands used by the smoke test. Unsupported commands are ignored with a
     warning so that future extensions to the script do not cause a hard failure.
     """
+    banner(line.strip())
     parts = shlex.split(line.strip())
     if not parts:
         return
