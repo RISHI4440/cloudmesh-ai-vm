@@ -121,7 +121,7 @@ fabric==3.2.3
     #   python-chi
 fastapi==0.142.2
     # via yamldb
-filelock==4.2.6
+filelock>=4.3.0
     # via
     #   python-discovery
     #   virtualenv

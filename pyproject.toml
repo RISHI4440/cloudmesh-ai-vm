@@ -43,6 +43,7 @@ dependencies = [
     # Pin known vulnerable transitive dependencies to fixed versions (exact versions so Dependabot can resolve correctly)
     "certifi==2026.10.23",
     "opentelemetry-api==1.45.2",
+    "filelock>=4.3.0",
 ]
 
 [project.scripts]
