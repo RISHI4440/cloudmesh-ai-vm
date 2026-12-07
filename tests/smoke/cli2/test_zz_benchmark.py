@@ -7,4 +7,4 @@ from tests.smoke.cli2.provider_params import ALL_PROVIDERS
 def test_benchmark_output(provider, cli_cfg):
     """Final phase – write benchmark payload after all other phases."""
     # The tag includes the provider name for clarity.
-    save_benchmark(tag=f"{provider} CLI", config_path=cli_cfg)
+    save_benchmark(tag=f"{provider}-cli2", config_path=cli_cfg)

@@ -4,7 +4,6 @@ from tests.smoke.cli2.cli_step_helper import cli_step, run_cli
 from tests.smoke.cli2.banner_signature import banner_signature
 from tests.smoke.cli2.provider_params import ALL_PROVIDERS
 from tests.smoke.cli2 import shared_state
-from tests.smoke.benchmark_helper import save_benchmark
 
 
 @pytest.mark.parametrize("provider", ALL_PROVIDERS, indirect=True)
@@ -37,7 +36,6 @@ def test_stop_and_delete(provider):
     assert vm_name not in result.output
 
     # Persist benchmark results.
-    save_benchmark(tag=f"{provider} CLI", config_path=cfg)
 
     # Clear shared state for the next provider run.
     shared_state.state.clear()
