@@ -13,6 +13,7 @@ from cloudmesh.ai.command._shared.context import (
     console as rich_console,
     debug_callback,
     verbose_callback,
+    get_active_provider,
     state,
 )
 from cloudmesh.ai.vm.providers import PROVIDER_MAP
@@ -106,13 +107,23 @@ def vm_group(ctx: click.Context, interactive: bool = False) -> None:
         if provider_name not in {"multipass", "lima"} and provider_name in PROVIDER_MAP:
             os.environ["OS_CLOUD"] = default_cloud
 
-    active_cloud = ctx.obj.cloud_override or os_cloud
+    # Determine the active provider and its canonical cloud name.
+    # ``get_active_provider`` resolves the provider according to the same priority
+    # rules used elsewhere in the CLI (``--cloud`` override, ``OS_CLOUD`` env, then
+    # configuration ``default_cloud``, finally fallback to ``multipass``).  This
+    # ensures that the displayed name matches the actual provider used for the
+    # subsequent sub‑commands.
+    provider_for_prompt = get_active_provider(ctx)
+    active_cloud = provider_for_prompt.cloud_name
 
-    # We only enforce OS_CLOUD for commands that actually need a target cloud.
-    # Commands like 'provider list' should be allowed without it.
-    # Since we are in the group callback, we'll check if the command being called requires it.
-    # For now, we'll allow it to be None and let the specific command handle the error if needed.
-    if active_cloud:
+    # Always display the selected cloud. This replaces the previous conditional
+    # output that omitted the line when ``OS_CLOUD`` was not set, which caused the
+    # provider name to be missing in the typical user flow (e.g., ``cmx vm start``).
+    # Suppress the provider banner when the user is invoking a provider configuration
+    # command (e.g., ``cmx vm provider set`` or ``cmx vm cloud set``) because the
+    # displayed cloud would be the *previous* one, which is confusing. The sub‑command
+    # itself prints a confirmation message after updating the configuration.
+    if ctx.invoked_subcommand not in {"provider", "cloud"}:
         rich_console.print(f"Running on cloud: [bold blue]{active_cloud}[/bold blue]")
 
     if interactive:

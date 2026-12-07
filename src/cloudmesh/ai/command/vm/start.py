@@ -115,7 +115,8 @@ def start(
             username = raw_username.replace("_", "-")
             counter = state.increment_counter()
             vms_to_start = [f"{username}-{counter}"]
-            console.print(f"Generating VM name: [bold blue]{vms_to_start[0]}[/bold blue]")
+            # Updated wording to match new user-facing requirement.
+            console.print(f"Generating VM: [bold blue]{vms_to_start[0]}[/bold blue]")
 
     # Start the VMs
     started_vms = []
