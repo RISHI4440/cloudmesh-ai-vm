@@ -7,8 +7,14 @@ The `cmx` tool provides a consistent interface for managing VMs across all suppo
 ```bash
 cmx vm <command> [options]
 cmx key <command> [options]
+cmx cloud <provider>
 ```
 cmx container <command> [options]
+
+The `cmx cloud <provider>` command is a shorthand alias that directly sets the
+default cloud provider (equivalent to `cmx vm provider set <provider>`).  It is
+useful for scripts and quick interactive sessions where the longer `vm` prefix
+is unnecessary.
 
 
 ## Global Options

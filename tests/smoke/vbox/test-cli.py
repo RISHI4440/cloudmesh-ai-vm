@@ -42,7 +42,8 @@ def test_vbox_cli_lifecycle(runner, config):
         pytest.skip(f"VBox start failed: {result.output}")
 
     output = Text.from_ansi(result.output).plain
-    assert "Generating VM name" in output
+    # Updated CLI output now uses "Generating VM:" as the prefix.
+    assert "Generating VM:" in output
 
     # Extract the generated VM name
     match = re.search(r"Successfully started VM ([\w-]+)", output)

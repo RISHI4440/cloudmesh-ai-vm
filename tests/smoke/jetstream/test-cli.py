@@ -96,13 +96,15 @@ def test_jetstream_cli_lifecycle(runner, config):
         pytest.skip(f"Jetstream start failed (expected without real credentials): {result.output}")
 
     output = Text.from_ansi(result.output).plain
-    assert "Generating VM name" in output
+    # Updated CLI output now uses "Generating VM:" as the prefix.
+    assert "Generating VM:" in output
 
     # Extract the generated VM name
     # The output contains ANSI escape codes, so we search in the plain text version
     plain_output = Text.from_ansi(result.output).plain
     print(f"Plain output for VM name extraction:\n{plain_output}")
-    match = re.search(r"(?:Generating VM name: |Successfully started VM )([\w-]+)", plain_output)
+    # Adjust the regex to match the new "Generating VM:" phrasing.
+    match = re.search(r"(?:Generating VM: |Successfully started VM )([\\w-]+)", plain_output)
     if match:
         vm_name = match.group(1)
     else:

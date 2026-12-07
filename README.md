@@ -23,32 +23,35 @@ Gregor von Laszewski
  - **SDK Native**: OpenStack providers (Chameleon, Jetstream) are implemented using the official OpenStack SDK for maximum stability and feature support.
 - **Interactive VM Console**: `cmx vm console` displays the VM's serial/text console directly in the terminal (default). Use `--type novnc` or `--type spice` to open a graphical console in a browser, and `--follow` to stream live console output.
  - **Environment Diagnostics**: Use `cmx vm doctor` to validate provider requirements (including mandatory `chi` library for Chameleon and optional `openstack`), configuration, and diagnostic information. Add the `--config` flag to run exhaustive configuration validation (replicates the smoke test).
+ # Quick Start
 
-The full documentation is available at: <https://cloudmesh-ai.github.io/cloudmesh-ai-vm/>
+ ### 1. Installation
 
-## Quick Start
+ ```bash
+ git clone https://github.com/cloudmesh-ai/cloudmesh-ai-vm.git
+ cd cloudmesh-ai-vm
+ pip install -e .
+ ```
 
-### 1. Installation
+ ### 2. Configuration
 
-```bash
-git clone https://github.com/cloudmesh-ai/cloudmesh-ai-vm.git
-cd cloudmesh-ai-vm
-pip install -e .
-```
+ Configure your credentials in `~/.config/cloudmesh/clouds.yaml`. See the [Configuration Guide](docs/configuration.md) for details.
 
-### 2. Configuration
+ - **Container Management**: Full architectural symmetry with VM management for Docker containers.
+     - **Lifecycle**: Start, stop, restart, suspend (pause), resume (unpause), and delete containers.
+     - **Image Management**: Pull Docker images and list available images.
+     - **Networking**: Retrieve and list IP addresses for all running containers.
+ ### 2. Basic Usage
 
-Configure your credentials in `~/.config/cloudmesh/clouds.yaml`. See the [Configuration Guide](docs/configuration.md) for details.
+ ```bash
+ # Check current default cloud
+ cmx vm provider get
 
-- **Container Management**: Full architectural symmetry with VM management for Docker containers.
-    - **Lifecycle**: Start, stop, restart, suspend (pause), resume (unpause), and delete containers.
-    - **Image Management**: Pull Docker images and list available images.
-    - **Networking**: Retrieve and list IP addresses for all running containers.
-### 2. Basic Usage
+ # Set your default cloud (long form)
+ cmx vm provider set multipass
 
-```bash
-# Check current default cloud
-cmx vm provider get
+ # Set your default cloud using the short alias
+ cmx cloud multipass
 
 # Set your default cloud
 cmx vm provider set multipass

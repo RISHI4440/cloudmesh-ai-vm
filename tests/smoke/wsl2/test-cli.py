@@ -42,7 +42,8 @@ def test_wsl2_cli_lifecycle(runner, config):
         pytest.skip(f"WSL2 start failed: {result.output}")
 
     output = Text.from_ansi(result.output).plain
-    assert "Generating VM name" in output
+    # Updated CLI output now uses "Generating VM:" as the prefix.
+    assert "Generating VM:" in output
 
     # Extract the generated VM name
     match = re.search(r"Successfully started VM ([\w-]+)", output)

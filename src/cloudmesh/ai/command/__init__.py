@@ -81,10 +81,14 @@ def init_cmx():
     # Import the new chameleon command group
     from .chameleon import chameleon_group
 
+    # Import the newly added top‑level ``cloud`` command (alias for ``vm cloud set``)
+    from .cloud import cmd as cloud_cmd
+
     # Register the groups. ``container`` is omitted to prevent circular imports.
     cmx.add_command(vm_group, name="vm")
     cmx.add_command(key_group, name="key")
     cmx.add_command(chameleon_group, name="chameleon")
+    cmx.add_command(cloud_cmd, name="cloud")
 
 
 # NOTE: Previously the command groups were eagerly initialised on module import.
